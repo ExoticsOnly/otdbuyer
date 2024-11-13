@@ -1,11 +1,14 @@
-import React from "react";
+import React, { Suspense } from "react";
 import InvitedSignin from "@/components/Auth/InvitedSignin";
+import Loader from "@/components/Common/PreLoader";
 
 const InvitedSigninPage = () => {
 	return (
-		<main className='pt-[150px]'>
-			<InvitedSignin />
-		</main>
+		<Suspense fallback={<Loader />}>
+			<main className='pt-[150px]'>
+				<InvitedSignin />
+			</main>
+		</Suspense>
 	);
 };
 
