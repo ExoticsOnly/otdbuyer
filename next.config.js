@@ -2,7 +2,7 @@
 
 const nextConfig = {
 	images: {
-		domains: ["localhost"],
+		domains: ["localhost", "outthedoor.ai"],
 		remotePatterns: [
 			{
 				protocol: "https",
