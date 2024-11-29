@@ -1,9 +1,9 @@
 {
-	"name": "saasbold",
-	"version": "1.3.3",
+	"name": "OTD",
+	"version": "1.0.0",
 	"private": true,
 	"engines": {
-		"node": ">=14.0.0"
+		"node": ">=23.3.0"
 	},
 	"scripts": {
 		"dev": "next dev",
