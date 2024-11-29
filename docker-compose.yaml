@@ -1,0 +1,36 @@
+version: '3.8'
+
+networks:
+  otd-network:
+    driver: bridge
+
+services:
+  postgres:
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ADMIN
+      POSTGRES_PASSWORD: PASS
+      POSTGRES_DB: OTD
+    expose: 
+      - 5432
+    image: postgres:latest
+    networks:
+      - otd-network
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  prisma:
+    build: 
+      context: ./prisma
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: "postgresql://ADMIN:PASS@postgres:5432/OTD?schema=public"
+    networks:
+      - otd-network
+
+volumes:
+  postgres_data:
+    driver: local
