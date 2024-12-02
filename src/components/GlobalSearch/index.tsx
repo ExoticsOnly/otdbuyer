@@ -1,4 +1,4 @@
-import algoliasearch from "algoliasearch";
+// import algoliasearch from "algoliasearch";
 import React, { useEffect } from "react";
 import { Hits, InstantSearch } from "react-instantsearch-dom";
 import CustomHits from "./CustomHits";
@@ -6,11 +6,11 @@ import SearchBox from "./CustomSearchBox";
 import EmptyState from "./EmptyState";
 import { integrations } from "../../../integrations.config";
 
-const appID = process.env.NEXT_PUBLIC_ALGOLIA_PROJECT_ID as string;
-const apiKEY = process.env.NEXT_PUBLIC_ALGOLIA_API_KEY as string;
-const INDEX = process.env.NEXT_PUBLIC_ALGOLIA_INDEX as string;
+// const appID = process.env.NEXT_PUBLIC_ALGOLIA_PROJECT_ID as string;
+// const apiKEY = process.env.NEXT_PUBLIC_ALGOLIA_API_KEY as string;
+// const INDEX = process.env.NEXT_PUBLIC_ALGOLIA_INDEX as string;
 
-const algoliaClient = algoliasearch(appID, apiKEY);
+// const algoliaClient = algoliasearch(appID, apiKEY);
 
 type Props = {
 	searchModalOpen: boolean;
@@ -47,12 +47,12 @@ const GlobalSearchModal = (props: Props) => {
 								// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 								// @ts-ignore
 								insights={false}
-								searchClient={algoliaClient}
+								// searchClient={algoliaClient}
 								indexName={INDEX}
 							>
 								<SearchBox />
 								<EmptyState />
-								{integrations?.isAlgoliaEnabled && (
+								{/* {integrations?.isAlgoliaEnabled && (
 									<Hits
 										hitComponent={(props) => (
 											<CustomHits
@@ -61,7 +61,7 @@ const GlobalSearchModal = (props: Props) => {
 											/>
 										)}
 									/>
-								)}
+								)} */}
 							</InstantSearch>
 						</div>
 					</div>

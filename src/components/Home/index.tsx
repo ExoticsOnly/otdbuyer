@@ -4,7 +4,6 @@ import FeaturesWithImage from "./FeaturesWithImage";
 import Counter from "./Counter";
 import CallToAction from "./CallToAction";
 import Testimonials from "./Testimonials";
-import Pricing from "./Pricing";
 import FAQ from "./FAQ";
 import Blog from "./Blog";
 import Newsletter from "./Newsletter";
@@ -20,7 +19,6 @@ const Home = () => {
 			<Counter />
 			<CallToAction />
 			<Testimonials />
-			<Pricing />
 			<FAQ />
 			<Newsletter />
 			{integrations?.isSanityEnabled && <Blog />}
