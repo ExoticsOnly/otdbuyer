@@ -1,18 +1,20 @@
 "use client";
-import logoLight from "@/../public/images/logo/logo-light.svg";
-import logo from "@/../public/images/logo/logo.svg";
-import { Menu } from "@/types/menu";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import Dropdown from "./Dropdown";
-import ThemeSwitcher from "./ThemeSwitcher";
-import { menuData } from "./menuData";
-import GlobalSearchModal from "../GlobalSearch";
-import Account from "./Account";
-import { useSession } from "next-auth/react";
-import { onScroll } from "@/libs/scrollActive";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
+
+import { Menu } from "@/types/menu";
+import { menuData } from "./menuData";
+import { onScroll } from "@/libs/scrollActive";
+import Account from "./Account";
+import Dropdown from "./Dropdown";
+import GlobalSearchModal from "../GlobalSearch";
+import logo from "@/../public/images/logo/logo.svg";
+import logoLight from "@/../public/images/logo/logo-light.svg";
+import ThemeSwitcher from "./ThemeSwitcher";
 
 const Header = () => {
 	const [stickyMenu, setStickyMenu] = useState(false);
