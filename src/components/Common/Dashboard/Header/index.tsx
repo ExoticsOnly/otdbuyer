@@ -25,12 +25,12 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
       {/* <p className='hidden whitespace-nowrap font-satoshi text-xl font-medium capitalize text-dark dark:text-white lg:block'>
 				Welcome {session?.user?.name}! 👋
 			</p> */}
-      <div className="flex justify-between w-full">
+      <div className="items-center flex justify-between w-full">
         <div>
           <Image src={logo} alt="Logo" />
         </div>
 
-        <div className="align-center flex flex-row justify-around w-full">
+        <div className="items-center flex flex-row justify-around w-full">
           <a href="/find-your-car">Find your Car</a>
           <a href="/sell-your-car">Sell your Car</a>
           <a href="/about">About</a>

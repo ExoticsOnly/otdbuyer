@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { manufacturerOptions } from "./utils";
 import RangeSlider from "./RangeSlider";
@@ -13,14 +13,23 @@ const inputClasses =
 const labelClasses =
   "block mb-2 text-sm font-medium text-gray-900 dark:text-white";
 
-export default async function Sidebar() {
+export default function Sidebar() {
   const [search, setSearch] = useState({});
 
+  const pathname = usePathname();
   const router = useRouter();
 
   const submit = () => {
-    router.push();
+    const searchKeys = Object.entries(search).map(([key, val]) => {
+      return { [key]: val };
+    });
+
+    const queryString = `searchKeys=${encodeURIComponent(JSON.stringify(searchKeys))}&searchType=AND`;
+
+    router.push(`${pathname}?${queryString}`);
   };
+
+  console.log(search);
 
   return (
     <div className="h-auto p-5" id="sidebar" style={{ width: "350px" }}>
@@ -36,7 +45,7 @@ export default async function Sidebar() {
           }}
           value={search.make}
         >
-          <option selected>Choose a Make</option>
+          <option>Choose a Make</option>
           {manufacturerOptions.map(({ key, text, value }) => (
             <option key={key} value={value}>
               {text}
@@ -50,43 +59,80 @@ export default async function Sidebar() {
         <input
           className={inputClasses}
           onChange={(e) => {
+            console.log(e.target.value);
             setSearch({ ...search, model: e.target.value });
           }}
           value={search.model}
         />
         <br />
-        <label>Price Range</label> <br />
         <RangeSlider
           {...{
-            maxLabel: "$TBD",
+            label: `Price`,
+            max: 1000000,
+            maxLabel: "$1,000,000",
+            maxVal: search?.price?.max || 1000000,
             min: 0,
             minLabel: "$0",
-            onChange: (e) => {
-              setSearch({ ...search, price: e.target.value });
+            minVal: search?.price?.min || 0,
+            onChangeMin: (e) => {
+              setSearch({
+                ...search,
+                price: { ...search.price, min: e.target.value },
+              });
+            },
+            onChangeMax: (e) => {
+              setSearch({
+                ...search,
+                price: { ...search.price, max: e.target.value },
+              });
             },
           }}
         />
         <br />
-        <label>Mileage</label> <br />
         <RangeSlider
           {...{
-            maxLabel: "TBD miles",
+            label: `Mileage`,
+            max: 500000,
+            maxLabel: "500,000",
+            maxVal: search?.mileage?.max || 500000,
             min: 0,
-            minLabel: "0 miles",
-            onChange: (e) => {
-              setSearch({ ...search });
+            minLabel: "0",
+            minVal: search?.mileage?.min || 0,
+            onChangeMin: (e) => {
+              setSearch({
+                ...search,
+                mileage: { ...search.mileage, min: e.target.value },
+              });
+            },
+            onChangeMax: (e) => {
+              setSearch({
+                ...search,
+                mileage: { ...search.mileage, max: e.target.value },
+              });
             },
           }}
         />
         <br />
-        <label>Year</label>
         <RangeSlider
           {...{
+            label: `Year`,
+            max: new Date().getFullYear(),
             maxLabel: new Date().getFullYear(),
-            min: 0,
-            minLabel: "TBD",
-            onChange: (e) => {
-              setSearch({ ...search });
+            maxVal: search?.year?.max || new Date().getFullYear(),
+            min: 1940,
+            minLabel: 1940,
+            minVal: search?.year?.min ||1940,
+            onChangeMin: (e) => {
+              setSearch({
+                ...search,
+                year: { ...search.year, min: e.target.value },
+              });
+            },
+            onChangeMax: (e) => {
+              setSearch({
+                ...search,
+                year: { ...search.year, max: e.target.value },
+              });
             },
           }}
         />
@@ -96,7 +142,8 @@ export default async function Sidebar() {
         <input className={inputClasses} />
         <br />
         <button
-          onClick={() => {
+          onClick={(e) => {
+            e.preventDefault();
             submit();
           }}
         >

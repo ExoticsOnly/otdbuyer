@@ -1,13 +1,13 @@
 // @ts-nocheck
 import { redirect } from "next/navigation";
 
-import Card from "@/components/FindCar/Card";
-import { Pagination } from "./Pagination";
 import { getListings } from "./actions";
+import { Pagination } from "./Pagination";
+import Card from "@/components/FindCar/Card";
 import FindYourCarLayout from "./layout";
 
 export default async function FindYouCar({ searchParams }) {
-  const { data, totalPages } = await getListings({ ...searchParams });
+  const { data = [], totalPages = 0 } = await getListings({ searchParams });
 
   return (
     <div className="flex flex-col justify-center">
