@@ -1,3 +1,12 @@
+export interface ICard {
+  id: number,
+  listingPrice: number,
+  mileage: number,
+  model: string,
+  otdPrice: number,
+  thumbnailS3: string,
+  year: number
+}
 
 const Card = ({
   id,
@@ -7,7 +16,7 @@ const Card = ({
   otdPrice,
   thumbnailS3,
   year,
-}) => (
+}: ICard) => (
   <div className="block max-w-sm m-3 p-6 bg-white border border-gray-200 rounded-lg shadow-sm hover:bg-gray-100 dark:bg-gray-800 dark:border-gray-700 dark:hover:bg-gray-700 w-1/3">
     <div>
       <img src={thumbnailS3} />

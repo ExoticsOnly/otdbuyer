@@ -1,5 +1,4 @@
 import Header from "@/components/Common/Dashboard/Header/index";
-import Sidebar from "@/components/FindCar/Sidebar";
 
 export default function FindYourCarLayout({
   children,
@@ -9,10 +8,7 @@ export default function FindYourCarLayout({
   return (
     <div>
       <Header />
-      <div className="flex">
-        <Sidebar />
-        {children}
-      </div>
+      {children}
     </div>
   );
 }
