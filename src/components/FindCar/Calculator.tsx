@@ -22,7 +22,6 @@ export default function Calculator({
   const [downPayment, setDownPayment] = useState(0);
   const [term, setTerm] = useState<number>();
 
-
   return (
     <div className="flex justify-between">
       <div className="w-1/2 pr-5">
@@ -31,8 +30,11 @@ export default function Calculator({
         </h3>
         <br />
         <div className="flex flex-col">
-          <label>Down Payment ( {Math.round(otdPrice / downPayment)}% )</label>
-          <input placeholder="$" />
+          <label>Down Payment ( {(downPayment ? downPayment / otdPrice : 0) * 100}% )</label>
+          <input
+            onChange={(e) => setDownPayment(parseInt(e.target.value))}
+            placeholder="$"
+          />
         </div>
         <br />
         <div className="flex justify-between">
@@ -123,20 +125,21 @@ export default function Calculator({
             <p>Total Loan Interest Amount</p>
             <p>${(term / 12) * (otdPrice - downPayment) * apr}</p>
           </div>
-          <br/>
+          <br />
 
           <div className="flex justify-between">
             <b>OutTheDoor Financed Cost</b>
-            <b>${((term / 12) * (otdPrice - downPayment) * apr) + otdPrice}</b>
+            <b>${(term / 12) * (otdPrice - downPayment) * apr + otdPrice}</b>
           </div>
           <br />
 
           <div className="flex justify-between">
             <b>Estimated Monthly Cost</b>
-            <b>${(((term / 12) * (otdPrice - downPayment) * apr) + otdPrice)/term}</b>
+            <b>
+              $
+              {((term / 12) * (otdPrice - downPayment) * apr + otdPrice) / term}
+            </b>
           </div>
-
-
         </div>
       </div>
     </div>

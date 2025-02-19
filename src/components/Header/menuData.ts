@@ -5,7 +5,7 @@ export const menuData: Menu[] = [
     id: 0,
     title: "Find your Car",
     newTab: false,
-    path: "/find-your-car",
+    path: "/find-your-car?page=1",
   },
   {
     id: 1,

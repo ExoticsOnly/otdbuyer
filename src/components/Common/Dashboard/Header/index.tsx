@@ -31,7 +31,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
         </div>
 
         <div className="items-center flex flex-row justify-around w-full">
-          <a href="/find-your-car">Find your Car</a>
+          <a href="/find-your-car?page=1">Find your Car</a>
           <a href="/sell-your-car">Sell your Car</a>
           <a href="/about">About</a>
           <a href={process.env.DEALER_CLIENT_URL}>Dealer Sign Up</a>
