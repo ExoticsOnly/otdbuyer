@@ -34,7 +34,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
           <a href="/find-your-car?page=1">Find your Car</a>
           <a href="/sell-your-car">Sell your Car</a>
           <a href="/about">About</a>
-          <a href={process.env.DEALER_CLIENT_URL}>Dealer Sign Up</a>
+          <a href={process.env.NEXT_PUBLIC_DEALER_CLIENT_URL+"signup"}>Dealer Sign Up</a>
           <a href="">Research</a>
         </div>
 

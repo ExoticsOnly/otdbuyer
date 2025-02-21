@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
-import FormButton from "../Common/Dashboard/FormButton";
-import InputGroup from "../Common/Dashboard/InputGroup";
-import toast from "react-hot-toast";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import Loader from "../Common/Loader";
+import Link from "next/link";
+import toast from "react-hot-toast";
+
 import { integrations, messages } from "../../../integrations.config";
+import FormButton from "../Common/Dashboard/FormButton";
+import InputGroup from "../Common/Dashboard/InputGroup";
+import Loader from "../Common/Loader";
 
 export default function SigninWithPassword() {
 	const [data, setData] = useState({
@@ -50,7 +51,7 @@ export default function SigninWithPassword() {
 				toast.success("Logged in successfully");
 				setLoading(false);
 				setData({ email: "", password: "", remember: false });
-				router.push("/admin");
+				router.push("/find-your-car?page=1");
 			}
 		});
 	};

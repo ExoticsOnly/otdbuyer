@@ -27,7 +27,7 @@ services:
     depends_on:
       - postgres
     environment:
-      DATABASE_URL: "postgresql://ADMIN:PASS@postgres:5432/OTD?schema=public"
+      DATABASE_URL: "postgresql://ADMIN:PASS@localhost:5432/OTD?schema=public"
     networks:
       - otd-network
 

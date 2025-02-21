@@ -24,7 +24,7 @@ export const menuData: Menu[] = [
     id: 3,
     title: "Dealer Sign Up",
     newTab: true,
-    path: "http://localhost:5000/sign-up",
+    path: process.env.NEXT_PUBLIC_DEALER_CLIENT_URL + "signup",
   },
   {
     id: 4,
