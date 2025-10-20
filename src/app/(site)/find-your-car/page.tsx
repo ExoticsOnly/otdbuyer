@@ -8,11 +8,13 @@ export default async function FindYouCar({
 }: {
   searchParams: URLSearchParams;
 }) {
+  // Make sure getListings always returns an object
+  const listings = (await getListings({ searchParams })) || {};
   const {
     data = [],
     totalCount = 0,
     totalPages = 0,
-  } = await getListings({ searchParams });
+  } = listings;
 
   return (
     <div className="flex">
@@ -22,7 +24,7 @@ export default async function FindYouCar({
         <h1 className="ml-3 mt-5">Showing Results ({totalCount} Found)</h1>
         <div className="content-center flex flex-wrap justify-start max-w-screen-xl">
           {data.map((listing: ICard) => {
-            return <Card {...listing} />;
+            return <Card key={listing.id} {...listing} />;
           })}
         </div>
         <br />

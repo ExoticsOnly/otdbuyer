@@ -11,6 +11,8 @@ import logo from "@/../public/images/logo/logo.svg";
 export default function Header({ openSidebar, setOpenSidebar }: any) {
   const { data: session } = useSession();
 
+  const userRole = session?.user?.role;
+
   return (
     <div className="sticky top-0 z-999 flex items-center justify-center border-b border-stroke bg-white px-5 py-5 dark:border-stroke-dark dark:bg-gray-dark md:px-10">
       <div onClick={() => setOpenSidebar(!openSidebar)} className="lg:hidden ">
@@ -29,7 +31,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
         <div>
           <Image src={logo} alt="Logo" />
         </div>
-
+        {userRole === "USER" && (
         <div className="items-center flex flex-row justify-around w-full">
           <a href="/find-your-car?page=1">Find your Car</a>
           <a href="/sell-your-car">Sell your Car</a>
@@ -37,6 +39,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
           <a href={process.env.NEXT_PUBLIC_DEALER_CLIENT_URL+"signup"}>Dealer Sign Up</a>
           <a href="">Research</a>
         </div>
+        )}
 
         <div className="flex items-center justify-end gap-4">
           <ThemeToggler />

@@ -50,7 +50,10 @@ const AccountMenu = ({ user }: any) => {
 						</li>
 					))}
 					<li className='mt-2.5 border-t border-stroke pt-2.5 dark:border-stroke-dark'>
-						<button className='mx-2.5 w-[92%]' onClick={() => signOut()}>
+						<button className='mx-2.5 w-[92%]' onClick={() => signOut({
+							callbackUrl: "https://localhost:3000",
+							redirect: true // <-- force https
+						})}>
 							<span className='flex w-full items-center gap-2 rounded-lg px-3.5 py-2 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-primary dark:hover:text-white'>
 								<span>
 									<svg

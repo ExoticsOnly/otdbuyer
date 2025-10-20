@@ -8,6 +8,9 @@ generator client {
   provider = "prisma-client-js"
 }
 
+///////////////////////
+// Accounts and Auth
+
 model Account {
   id                String  @id @default(cuid())
   userId            String
@@ -21,6 +24,7 @@ model Account {
   scope             String?
   id_token          String? @db.Text
   session_state     String?
+  companyId         Int?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -53,28 +57,35 @@ model Invitation {
   expiresAt DateTime
   accepted  Boolean  @default(false)
   userId    String?
-  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model User {
   id                    String       @id @default(cuid())
-  name                  String?
+  address               String?
+  accounts              Account[]
+  apiKeys               ApiKey[]
+  createdAt             DateTime     @default(now())
+  currentPeriodEnd      DateTime?    @map(name: "current_period_end")
+  customerId            String?      @unique @map(name: "customer_id")
   email                 String?      @unique
   emailVerified         DateTime?
   image                 String?
+  invitation            Invitation[]
+  name                  String?
   password              String?
   passwordResetToken    String?      @unique
   passwordResetTokenExp DateTime?
-  role                  String?      @default("USER")
-  customerId            String?      @unique @map(name: "customer_id")
-  subscriptionId        String?      @unique @map(name: "subscription_id")
+  phone                 String?
   priceId               String?      @map(name: "price_id")
-  currentPeriodEnd      DateTime?    @map(name: "current_period_end")
-  createdAt             DateTime     @default(now())
-  accounts              Account[]
+  role                  String?      @default("User")
   sessions              Session[]
-  apiKeys               ApiKey[]
-  invitation            Invitation[]
+  status                String?
+  subscriptionId        String?      @unique @map(name: "subscription_id")
+  // relations
+  Company               Company?     @relation(fields: [companyId], references: [id])
+  companyId             Int?
+  leads                 Leads[]    // Added relation to Leads
 }
 
 model VerificationToken {
@@ -84,4 +95,176 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+///////////////////
+// Company
+
+model Company {
+  id                  Int          @id @default(autoincrement())
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  //
+  brands              Json?
+  dealerType          String?
+  email               String?
+  fees                Float?
+  integrationDealer   String?
+  integrationFacebook String?
+  integrationText     String?
+  integrationWhatsapp String?
+  license             String?
+  licenseS3           String?
+  name                String?
+  phone               String?
+  street              String?
+  state               String?
+  type                String?
+  zipcode             Int?
+  // relations One-to-many relationship
+  CarListings         CarListing[]
+  Leads               Leads[]
+  Users               User[]
+  // Subscriptions Subscriptions[]
+  // Analytics Analytics[]
+}
+
+//////////////////
+// Listings
+
+model CarListing {
+  id           Int         @id @default(autoincrement())
+  // dealer listing dashboard
+  dateAdded    DateTime    @default(now())
+  daysListed   Int         @default(0)
+  inquiries    Int         @default(0)
+  listingPrice Float?      @default(0)
+  make         String?
+  mileage      Int?
+  model        String?
+  otdPrice     Float?      @default(0)
+  status       String?     @default("draft")
+  stock        Int?
+  thumbnailS3   String?
+  vin          String?
+  year         Int?
+  // details
+  engine       String?
+  licensePlate String?
+  style        String?
+  trim         String?
+  zipcode      Int?
+  // relation
+  carDetails   CarDetails? @relation("CarListingToDetails")
+  Company      Company     @relation(fields: [companyId], references: [id])
+  companyId    Int
+}
+
+model CarDetails {
+  id                            Int        @id @default(autoincrement())
+  // color options
+  exteriorColor                 String?
+  interiorColor                 String?
+  package                       String[]
+  // history
+  title                         String?
+  ownershipOutright             Boolean?
+  ownershipFinancing            Json?
+  priorAccident                 Boolean?
+  priorStolen                   Boolean?
+  priorRepaint                  Boolean?
+  // condition
+  minorPanelDamage              Boolean?
+  minorPanelDamageDetails       Json?
+  significantPanelDamage        Boolean?
+  significantPanelDamageDetails Json?
+  brokenWindshield              Boolean?
+  accessoryDamage               Boolean?
+  accesoryDamageDetails         Json?
+  hailDamage                    Boolean?
+  undercarriageDamage           Boolean?
+  floodDamage                   Boolean?
+  fireDamage                    Boolean?
+  seatMaterial                  String?
+  smoking                       Boolean?
+  seatDamage                    Boolean?
+  inoperableItems               Boolean?
+  mechanicalIssues              Boolean?
+  fluidLeaks                    Boolean?
+  aftermarketParts              Boolean?
+  // additional information
+  keyCount                      Int?
+  openRecall                    String?
+  lastTireReplacement           String?
+  tireIssues                    Boolean?
+  wheelIssues                   Boolean?
+  s3Buckets                     String[]
+  // relation
+  carListingId                  Int        @unique
+  carListing                    CarListing @relation("CarListingToDetails", fields: [carListingId], references: [id], onDelete: Cascade)
+}
+
+model CarLibrary {
+  id                Int     @id @default(autoincrement())
+  make              String?
+  model             String?
+  year              Int?
+  trim              String?
+  trimDescription   String? @map("trim_description")
+  baseMsrp          Float?  @map("base_msrp")
+  imageUrls         String? @map("image_url")
+  bodyType          String? @map("body_type")
+  lengthInches      Float?  @map("length_in")
+  widthInches       Float?  @map("width_in")
+  heightInches      Float?  @map("height_in")
+  wheelbaseInches   Float?  @map("wheelbase_in")
+  curbWeight        Int?    @map("curb_weight_lbs")
+  cylinders         Int?
+  engineSizeLiters  Float?  @map("engine_size_l")
+  horsepower        Int?
+  horsepowerRpm     Int?    @map("horsepower_rpm")
+  torque            Int?
+  torqueRpm         Int?    @map("torque_rpm")
+  driveType         String? @map("drive_type")
+  transmission      String?
+  engineType        String? @map("engine_type")
+  fuelType          String? @map("fuel_type")
+  fuelTankCapacity  Float?  @map("fuel_tank_capacity_gal")
+  epaCombinedMpg    Float?  @map("epa_combined_mpg")
+  epaCityMpg        Float?  @map("epa_city_mpg")
+  epaHighwayMpg     Float?  @map("epa_highway_mpg")
+  rangeCity         Float?  @map("range_city_mi")
+  rangeHighway      Float?  @map("range_highway_mi")
+  domesticImported  String? @map("domestic_imported")
+  countryOfOrigin   String? @map("country_of_origin")
+  carClassification String? @map("car_classification")
+  platformCode      String? @map("platform_code")
+}
+
+//////////////////
+// Leads
+
+model Leads {
+  id     Int    @id @default(autoincrement()) // Primary key
+  createdAt DateTime @default(now())  // Automatically set creation time
+  updatedAt DateTime @updatedAt      // Automatically update on modification
+  //
+  type   String // Type of inquiry
+  name   String // Name of the person
+  email  String // Email address
+  phone  String // Phone number
+  priority String?
+  year   Int // Year of the car
+  make   String // Make of the car
+  model  String // Model of the car
+  note   String?
+  status String? // Status of the inquiry
+  followupMethod String?
+  followupDate DateTime?
+
+  // relation
+  Company   Company @relation(fields: [companyId], references: [id])
+  companyId Int
+  User      User?    @relation(fields: [userId], references: [id])
+  userId    String?   // User handling the lead (optional)
 }
