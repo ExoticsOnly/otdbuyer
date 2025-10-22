@@ -16,7 +16,7 @@ import {
   Modal,
   Row,
 } from "../../../../components";
-import { dispatchNotification } from "../../api";
+import { dispatchNotification } from "../../../api";
 import { formatDate } from "../../utils";
 import { IAssignModal } from "../types";
 import { putAssignedLead } from "../actions";

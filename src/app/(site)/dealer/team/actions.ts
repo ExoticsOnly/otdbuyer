@@ -1,6 +1,6 @@
 import { AxiosError } from "axios";
 
-import { del, dispatchNotification, get, post, put } from "../api";
+import { del, dispatchNotification, get, post, put } from "../../api";
 import { IUser } from "../types";
 import { IGetLeads } from "../leads/types";
 
@@ -19,7 +19,8 @@ const delUser = async ({ id }: { id: string }) => {
   } catch (err) {
     dispatchNotification({
       message:
-        (err as AxiosError<{message: string}>)?.response?.data?.message || (err as Error).message,
+        (err as AxiosError<{ message: string }>)?.response?.data?.message ||
+        (err as Error).message,
       type: "ERROR",
     });
   }
@@ -47,7 +48,8 @@ const getUsers = async ({
   } catch (err) {
     dispatchNotification({
       message:
-        (err as AxiosError<{message: string}>)?.response?.data?.message || (err as Error).message,
+        (err as AxiosError<{ message: string }>)?.response?.data?.message ||
+        (err as Error).message,
       type: "ERROR",
     });
   }
@@ -66,7 +68,8 @@ const postInvite = async ({ formData }: { formData: IUser }) => {
   } catch (err) {
     dispatchNotification({
       message:
-        (err as AxiosError<{message: string}>)?.response?.data?.message || (err as Error).message,
+        (err as AxiosError<{ message: string }>)?.response?.data?.message ||
+        (err as Error).message,
       type: "ERROR",
     });
   }
@@ -86,7 +89,8 @@ const postUser = async ({ formData }: { formData: Partial<IUser> }) => {
     console.log({ err });
     dispatchNotification({
       message:
-        (err as AxiosError<{message: string}>)?.response?.data?.message || (err as Error).message,
+        (err as AxiosError<{ message: string }>)?.response?.data?.message ||
+        (err as Error).message,
       type: "ERROR",
     });
   }
@@ -105,7 +109,8 @@ const putUser = async ({ formData }: { formData: IUser }) => {
   } catch (err) {
     dispatchNotification({
       message:
-        (err as AxiosError<{message: string}>)?.response?.data?.message || (err as Error).message,
+        (err as AxiosError<{ message: string }>)?.response?.data?.message ||
+        (err as Error).message,
       type: "ERROR",
     });
   }

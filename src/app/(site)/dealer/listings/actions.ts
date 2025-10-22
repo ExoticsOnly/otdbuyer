@@ -1,4 +1,4 @@
-import { BASE_URL, del, dispatchNotification, get, put } from "../api";
+import { BASE_URL, del, dispatchNotification, get, put } from "../../api";
 
 import { formatApiTypes } from "./utils";
 import { formatCurrency, formatDate } from "../../../utils";

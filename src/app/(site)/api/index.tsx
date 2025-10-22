@@ -2,11 +2,11 @@
 import axios from "axios";
 import qs from "qs";
 
-import store from "../../../redux/store";
+import store from "../../redux/store";
 import {
   addNotification,
   removeNotification,
-} from "../../../redux/notificationSlice";
+} from "../../redux/notificationSlice";
 
 // // mock jwt
 // if (import.meta.env.DEV) {

@@ -17,7 +17,7 @@ import {
   Modal,
   Row,
 } from "../../../../components";
-import { dispatchNotification } from "../../api";
+import { dispatchNotification } from "../../../api";
 import { formatCurrency, formatDate } from "../../utils";
 import { isCompleteForm } from "../utils";
 import { postUser, putUser } from "../actions";

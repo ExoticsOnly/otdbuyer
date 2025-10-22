@@ -2,7 +2,7 @@ import { SetStateAction, useState } from "react";
 import { ModalActions, ModalContent } from "semantic-ui-react";
 
 import { Button, Column, Modal } from "../../../../components";
-import { dispatchNotification } from "../../api";
+import { dispatchNotification } from "../../../api";
 import { IListing } from "../types";
 import { manufacturerOptions } from "../utils";
 import { putListing } from "../actions";
