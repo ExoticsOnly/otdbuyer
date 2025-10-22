@@ -16,13 +16,13 @@ import {
   Form,
   Modal,
   Row,
-} from "../../../components";
-import { dispatchNotification } from "../../../api";
+} from "../../../../components";
+import { dispatchNotification } from "../../api";
 import { formatCurrency, formatDate } from "../../utils";
 import { isCompleteForm } from "../utils";
 import { postUser, putUser } from "../actions";
-import { setUsers } from "../../../redux/usersSlice";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
+import { setUsers } from "../../../../redux/usersSlice";
+import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
 
 const FormField = styled(SemanticFormField)`
   width: 100% !important;

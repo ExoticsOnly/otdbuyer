@@ -20,16 +20,16 @@ export default function Sidebar({
 					<Image
 						src={"/images/logo/logo.svg"}
 						alt='logo'
-						className='block dark:hidden'
-						width={193}
-						height={34}
+						className='hidden dark:block'
+						width={160}
+						height={24}
 					/>
 					<Image
 						src={"/images/logo/logo-light.svg"}
 						alt='logo'
-						className='hidden dark:block'
-						width={193}
-						height={34}
+						className='block dark:hidden'
+						width={190}
+						height={32}
 					/>
 				</Link>
 				<div className='mb-6'>

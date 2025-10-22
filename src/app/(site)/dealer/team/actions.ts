@@ -1,7 +1,7 @@
 import { AxiosError } from "axios";
 
-import { del, dispatchNotification, get, post, put } from "../../api";
-import { IUser } from "../../layout/types";
+import { del, dispatchNotification, get, post, put } from "../api";
+import { IUser } from "../types";
 import { IGetLeads } from "../leads/types";
 
 const delUser = async ({ id }: { id: string }) => {

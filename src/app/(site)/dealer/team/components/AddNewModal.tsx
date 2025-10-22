@@ -14,12 +14,12 @@ import {
   Form,
   Modal,
   Row,
-} from "../../../components";
+} from "../../../../components";
 import { IAddNewModal } from "../types";
 import { isCompleteForm } from "../utils";
 import { postUser } from "../actions";
-import { setUsers } from "../../../redux/usersSlice";
-import { useAppDispatch } from "../../../redux/hooks";
+import { setUsers } from "../../../../redux/usersSlice";
+import { useAppDispatch } from "../../../../redux/hooks";
 
 const FormField = styled(SemanticFormField)`
   width: 100% !important;

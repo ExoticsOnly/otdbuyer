@@ -1,11 +1,11 @@
 import { ModalActions } from "semantic-ui-react";
 
-import { Button, Column, Modal } from "../../../components";
+import { Button, Column, Modal } from "../../../../components";
 import { delUser } from "../actions";
-import { dispatchNotification } from "../../../api";
+import { dispatchNotification } from "../../api";
 import { IRemoveUserModal } from "../types";
-import { setUsers } from "../../../redux/usersSlice";
-import { useAppDispatch } from "../../../redux/hooks";
+import { setUsers } from "../../../../redux/usersSlice";
+import { useAppDispatch } from "../../../../redux/hooks";
 
 const RemoveUserModal = ({
   row,

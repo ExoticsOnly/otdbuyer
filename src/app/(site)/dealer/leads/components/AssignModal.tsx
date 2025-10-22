@@ -15,13 +15,13 @@ import {
   Form,
   Modal,
   Row,
-} from "../../../components";
-import { dispatchNotification } from "../../../api";
+} from "../../../../components";
+import { dispatchNotification } from "../../api";
 import { formatDate } from "../../utils";
 import { IAssignModal } from "../types";
 import { putAssignedLead } from "../actions";
-import { ILead, setLeads } from "../../../redux/leadsSlice";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
+import { ILead, setLeads } from "../../../../redux/leadsSlice";
+import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
 
 const FormField = styled(SemanticFormField)`
   width: 100% !important;
@@ -30,7 +30,7 @@ const FormField = styled(SemanticFormField)`
 const AssignModal = ({ row, setShowAssignModal, users }: IAssignModal) => {
   const dispatch = useAppDispatch();
   const leads = useAppSelector((state) => state.leads);
-  const [formData, setFormData] = useState<ILead>({
+  const [formData, setFormData] = useState<any>({
     email: row?.email,
     id: row?.id,
     name: row?.name,
@@ -49,7 +49,7 @@ const AssignModal = ({ row, setShowAssignModal, users }: IAssignModal) => {
 
     let leadsCopy = JSON.parse(JSON.stringify(leads));
 
-    const idx = leadsCopy.findIndex((lead) => {
+    const idx = leadsCopy.findIndex((lead: any) => {
       return lead.id === data.id;
     });
 

@@ -16,13 +16,13 @@ import {
   Modal,
   Row,
   DateTimePicker,
-} from "../../../components";
-import { dispatchNotification } from "../../../api";
+} from "../../../../components";
+import { dispatchNotification } from "../../api";
 import { formatDate } from "../../utils";
 import { IScheduleModal } from "../types";
 import { putAssignedLead } from "../actions";
-import { ILead, setLeads } from "../../../redux/leadsSlice";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
+import { ILead, setLeads } from "../../../../redux/leadsSlice";
+import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
 
 const communicationOptions = ["Call", "Email", "Message"].map((item, idx) => {
   return { key: idx, text: item, value: item };
@@ -38,10 +38,10 @@ const DatePickerField = styled(FormField)`
   }
 `;
 
-const ScheduleModal = ({ row, setShowScheduleModal }: IScheduleModal) => {
+const ScheduleModal = ({ row, setShowScheduleModal }: any) => {
   const dispatch = useAppDispatch();
-  const leads = useAppSelector((state) => state.leads);
-  const [formData, setFormData] = useState<Partial<ILead>>({
+  const leads = useAppSelector((state: any) => state.leads);
+  const [formData, setFormData] = useState<any>({
     email: row?.email,
     id: row?.id,
     name: row?.name,
@@ -114,7 +114,7 @@ const ScheduleModal = ({ row, setShowScheduleModal }: IScheduleModal) => {
               <label>Date</label>
               <DateTimePicker
                 id="TEST"
-                onChange={(_, { value }) =>
+                onChange={(_: any, { value }: any) =>
                   setFormData({ ...formData, followupDate: value })
                 }
                 value={formData.followupDate}

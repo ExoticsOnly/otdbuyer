@@ -31,8 +31,8 @@ export default function Signup() {
           <br />
           <br />
           <br />
-          <div className="flex flex-col text-center">
-            <h1>Sign Up</h1>
+          <div className="flex flex-col text-center dark:text-white">
+            <h1 className="dark:text-white">Sign Up</h1>
             <p>
               Please enter your email address and create password to Sign Up
             </p>

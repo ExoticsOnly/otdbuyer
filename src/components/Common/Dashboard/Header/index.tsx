@@ -29,7 +29,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
 			</p> */}
       <div className="items-center flex justify-between w-full">
         <div>
-          <Image src={logo} alt="Logo" />
+          {/* <Image src={logo} alt="Logo" /> */}
         </div>
         {userRole === "USER" && (
         <div className="items-center flex flex-row justify-around w-full">
@@ -43,7 +43,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
 
         <div className="flex items-center justify-end gap-4">
           <ThemeToggler />
-          <Notifications role={session?.user?.role as string} />
+          {/* <Notifications role={session?.user?.role as string} /> */}
           <AccountButton user={session?.user} />
         </div>
       </div>

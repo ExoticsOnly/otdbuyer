@@ -1,3 +1,4 @@
+"use client"
 import { useEffect, useState } from "react";
 import { Icon } from "semantic-ui-react";
 
@@ -12,19 +13,19 @@ import {
   Row,
   Segment,
   Table,
-} from "../../components";
-import { formatDate } from "../utils";
+} from "../../../components";
+import { formatDate } from "../../../utils";
 import { getLeads, getUsers } from "./actions";
 import { IGetAndSetLeads } from "./types";
-import { ILead, setLeads } from "../../redux/leadsSlice";
-import { IUser } from "../../layout/types";
+import { ILead, setLeads } from "../../../redux/leadsSlice";
+import { IUser } from "../types";
 import { searchMap, sortByOptions } from "./utils";
-import { setUsers } from "../../redux/usersSlice";
-import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { setUsers } from "../../../redux/usersSlice";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import AssignModal from "./components/AssignModal";
 import ScheduleModal from "./components/ScheduleModal";
 
-export const columnMap = {
+export const columnMap: any = {
   createdAt: "Inquiry",
   email: "Email",
   followupMethod: "Follow Up",
@@ -76,7 +77,7 @@ const Leads = () => {
   const [paginateTo, setPaginateTo] = useState(1);
   const [search, setSearch] = useState("");
   const [searchKeys, setSearchKeys] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState({});
+  const [sortBy, setSortBy] = useState<Record<string, string | undefined>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
@@ -136,7 +137,7 @@ const Leads = () => {
     const { currentPage, data, pageSize, totalCount, totalPages } =
       await getLeads({ page, search, searchKeys, sortBy });
 
-    data.forEach((row: ILead, idx: number) => {
+    data.forEach((row: any, idx: number) => {
       // TODO: format if needed
       row.createdAt = formatDate(row.createdAt);
     });
@@ -275,7 +276,7 @@ const Leads = () => {
               </ActionMenu>
             ),
             columnOrder,
-            columns: columnOrder.map((key) => columnMap[key]),
+            columns: columnOrder.map((key: any) => columnMap[key]),
             currentPage,
             setPaginateTo,
             onPrev: () => {

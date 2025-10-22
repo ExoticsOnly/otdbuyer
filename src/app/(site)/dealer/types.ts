@@ -10,18 +10,18 @@ export interface IActiveIcon {
 }
 
 export interface ILayout {
-    children: ReactNode,
-    lightMode: boolean,
-    setLightMode: () => void
+  children: ReactNode;
+  lightMode: boolean;
+  setLightMode: () => void;
 }
 
 export interface IUser {
-    id: string,
-    address: string,
-    createdAt: string,
-    email: string,
-    name: string,
-    phone: string,
-    role: string,
-    companyId: number
+  id: string;
+  address: string;
+  createdAt: string;
+  email: string;
+  name: string;
+  phone: string;
+  role: string;
+  companyId: number;
 }

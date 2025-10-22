@@ -13,17 +13,17 @@ import {
   Row,
   Segment,
   Table,
-} from "../../components";
+} from "../../../components";
 import { getUsers } from "./actions";
 import { searchMap } from "./utils";
-import { setUsers } from "../../redux/usersSlice";
-import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { setUsers } from "../../../redux/usersSlice";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import AddNewModal from "./components/AddNewModal";
 import EditUserModal from "./components/EditUserModal";
 import InviteModal from "./components/InviteModal";
 import RemoveUserModal from "./components/RemoveUserModal";
 import { IGetAndSetLeads } from "../leads/types";
-import { IUser } from "../../layout/types";
+import { IUser } from "../types";
 
 export const columnMap = {
   email: "Email",
