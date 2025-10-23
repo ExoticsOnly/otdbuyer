@@ -19,7 +19,7 @@ const getUserCheck = async () => {
 };
 
 const postCompanyCreate = async ({
-  formData,
+  formData
 }: {
   formData: IDealerFormData;
 }) => {

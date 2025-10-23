@@ -1,7 +1,9 @@
+"use client";
 import { useState } from "react";
-import { Image } from "semantic-ui-react";
-
-import { Button, Column, Row, Segment } from "../../../../components";
+import Image from "next/image";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { putCompany } from "./actions";
 
 const mgmtIntegrations = [
@@ -20,62 +22,62 @@ const ManagementSoftware = ({
   const [integrationDealer, setIntegrationDealer] = useState("");
 
   const submit = async () => {
-    console.log("Integration Dealer", { integrationDealer });
     const update = await putCompany({ integrationDealer });
-
     if (update) {
       setStep(4);
     }
   };
 
   return (
-    <div style={{ display: "block", margin: "auto", padding: "30px 10%" }}>
-      <div style={{ textAlign: "center" }}>
-        <h1 style={{ fontSize: "35px" }}>
+    <div className="max-w-3xl mx-auto py-8 px-4">
+      <div className="text-center mb-12">
+        <h1 className="text-4xl font-bold mb-3">
           Select Your Dealer Management Software
         </h1>
-        <h4 style={{ fontSize: "16px" }}>
+        <p className="text-gray-600">
           Choose the software your dealership uses so we can ensure proper
           integration.
-        </h4>
+        </p>
       </div>
-      <br />
-      <Column>
+
+      <div className="space-y-3 mb-6">
         {mgmtIntegrations.map(({ logo, name }, idx) => (
-          <Segment
-            disabled={name !== "Dealer Center"}
-            color={name === integrationDealer ? "blue" : ""}
+          <Card
             key={idx}
+            className={cn(
+              "p-4 cursor-pointer transition-all hover:shadow-md",
+              name === integrationDealer && "border-blue-500 border-2 bg-blue-50",
+              name !== "Dealer Center" && "opacity-50 cursor-not-allowed"
+            )}
             onClick={() => {
-              setIntegrationDealer(name);
+              if (name === "Dealer Center") {
+                setIntegrationDealer(name);
+              }
             }}
-            raised={name === integrationDealer}
-            style={{ cursor: "pointer", width: "100%" }}
           >
-            <Row style={{ alignItems: "center", justifyContent: "flex-start" }}>
+            <div className="flex items-center gap-4">
               <Image
                 src={logo}
-                style={{ marginRight: "20px", width: "42px" }}
+                alt={name}
+                width={42}
+                height={42}
+                className="object-contain"
               />
-              {name}
-            </Row>
-          </Segment>
+              <span className="font-medium">{name}</span>
+            </div>
+          </Card>
         ))}
-      </Column>
-      <br />
-      <Button
-        primary
-        onClick={() => {
-          submit();
-        }}
-        style={{ width: "100%" }}
-      >
+      </div>
+
+      <Button onClick={submit} className="w-full" size="lg">
         Next
       </Button>
-      <br />
-      <br />
-      <p style={{ textAlign: "center" }}>
-        Already have an account? <a>Sign In</a>
+
+      <p className="text-center text-sm text-gray-600 mt-6">
+        Already have an account?{" "}
+        <a href="/login" className="text-blue-600 hover:underline">
+          Sign In
+        </a>
       </p>
     </div>
   );

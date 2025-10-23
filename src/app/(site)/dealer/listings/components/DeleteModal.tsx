@@ -5,6 +5,7 @@ import { delListing } from "../actions";
 import { IDeleteModal } from "../types";
 import { setListings } from "../../../../redux/listingsSlice";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { useSession } from "next-auth/react";
 
 const DeleteModal = ({ row, setActiveRow, setShowDeleteModal }: IDeleteModal) => {
   const dispatch = useAppDispatch();

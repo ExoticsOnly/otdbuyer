@@ -39,9 +39,11 @@ const getListings = async ({
 const delListing = async ({
   id,
   successCb,
+  session
 }: {
   id: number;
   successCb: Function;
+  session: any;
 }) => {
   try {
     const res = await del("listing", { params: { id } });

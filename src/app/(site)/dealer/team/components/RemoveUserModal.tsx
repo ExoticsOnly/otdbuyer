@@ -6,6 +6,7 @@ import { dispatchNotification } from "../../../api";
 import { IRemoveUserModal } from "../types";
 import { setUsers } from "../../../../redux/usersSlice";
 import { useAppDispatch } from "../../../../redux/hooks";
+import { useSession } from "next-auth/react";
 
 const RemoveUserModal = ({
   row,

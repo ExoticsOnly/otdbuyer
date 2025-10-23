@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Icon, Grid, GridColumn, GridRow } from "semantic-ui-react";
-import styled from "styled-components";
+import { Check, Circle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-import { Button, Column, Row, Segment } from "../../../../components";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { getUserCheck } from "./actions";
 import { ILayout } from "./types";
 import CreateAccount from "./CreateAccount";
@@ -12,10 +13,6 @@ import ManagementSoftware from "./ManagementSoftware";
 import Packages from "./Packages";
 import PaymentMethod from "./PaymentMethod";
 import RegisterDealer from "./RegisterDealer";
-
-const GridStyled = styled(Grid)`
-  color: ${(p) => p.theme.text};
-`;
 
 const sidebarData = [
   {
@@ -41,57 +38,69 @@ const sidebarData = [
 ];
 
 const Layout = ({ children, plan, step, setStep }: ILayout) => (
-  <GridStyled style={{ height: "100%", padding: "30px 100px", width: "100%" }}>
-    <GridRow>
-      <GridColumn width={4}>
-        <Segment>
-          <Column>
+  <div className="min-h-screen p-8 lg:px-24 lg:py-8">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Sidebar */}
+      <div className="lg:col-span-4">
+        <Card className="p-6">
+          <div className="space-y-6">
             {sidebarData.map(({ title, subtitle }, idx) => (
-              <>
-                <Row
-                  onClick={() => step > idx + 1 && setStep(idx + 1)}
-                  style={{ cursor: "pointer", justifyContent: "flex-start" }}
-                >
-                  <Icon
-                    // name={`circle ${step > idx + 1 ? "check" : "dot"}`}
-                    style={step >= idx + 1 ? { color: "#008CFF" } : {}}
-                  />
-                  <p>
-                    <b style={step >= idx + 1 ? { color: "#008CFF" } : {}}>
-                      {title}
-                    </b>
-                    <br />
-                    {subtitle}
+              <div
+                key={idx}
+                onClick={() => step > idx + 1 && setStep(idx + 1)}
+                className={cn(
+                  "flex gap-3 cursor-pointer transition-colors",
+                  step <= idx + 1 && "cursor-default"
+                )}
+              >
+                <div className="flex-shrink-0 mt-1">
+                  {step > idx + 1 ? (
+                    <Check className="w-5 h-5 text-blue-500" />
+                  ) : (
+                    <Circle
+                      className={cn(
+                        "w-5 h-5",
+                        step >= idx + 1 ? "text-blue-500 fill-blue-500" : "text-gray-400"
+                      )}
+                    />
+                  )}
+                </div>
+                <div>
+                  <p
+                    className={cn(
+                      "font-bold text-sm",
+                      step >= idx + 1 ? "text-blue-500" : "text-gray-700"
+                    )}
+                  >
+                    {title}
                   </p>
-                </Row>
-                <br />
-              </>
+                  <p className="text-sm text-gray-600">{subtitle}</p>
+                </div>
+              </div>
             ))}
-          </Column>
-        </Segment>
-      </GridColumn>
-      <GridColumn width={12}>
-        <Segment>
-          <Row style={{ alignItems: "center" }}>
-            <p style={{ marginBottom: "-3px" }}>
-              Car Listing {plan?.listings}
-              <br />
-              <b>${plan?.monthly}.00</b> /monthly
-            </p>
-            <Button
-              primary
-              onClick={() => {
-                setStep(0);
-              }}
-            >
-              Change Plan
-            </Button>
-          </Row>
-        </Segment>
-        <Segment>{children}</Segment>
-      </GridColumn>
-    </GridRow>
-  </GridStyled>
+          </div>
+        </Card>
+      </div>
+
+      {/* Main Content */}
+      <div className="lg:col-span-8 space-y-4">
+        <Card className="p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600">
+                Car Listing {plan?.listings}
+              </p>
+              <p className="text-lg font-bold">
+                ${plan?.monthly}.00 <span className="text-sm font-normal">/monthly</span>
+              </p>
+            </div>
+            <Button onClick={() => setStep(0)}>Change Plan</Button>
+          </div>
+        </Card>
+        <Card className="p-6">{children}</Card>
+      </div>
+    </div>
+  </div>
 );
 
 const Signup = () => {

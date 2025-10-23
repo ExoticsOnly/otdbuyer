@@ -1,9 +1,9 @@
-import { CardContent, CardHeader, Icon } from "semantic-ui-react";
-import styled from "styled-components";
-
-import { Button, Card, Row, Segment } from "../../../../components";
+import { Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { CarIcon } from "./components/Car";
 import { IPackages } from "./types";
+import { cn } from "@/lib/utils";
 
 export const mockPackages = [
   {
@@ -41,106 +41,71 @@ export const mockPackages = [
   },
 ];
 
-const StyledCard = styled(Card)`
-  min-width: 384px;
-  padding: 25px !important;
-
-  .content div {
-    justify-content: flex-start !important;
-    margin: 10px 0px;
-  }
-
-  .header {
-    font-size: 18px;
-    height: 100px !important;
-
-    div {
-      justify-content: flex-start;
-    }
-
-    .icon {
-      align-items: center;
-      background-color: rgba(0, 140, 255, 0.1);
-      border-radius: 16px;
-      display: flex;
-      height: 72px;
-      justify-content: center;
-      width: 72px;
-    }
-  }
-
-  button {
-    height: 52px;
-    margin-top: 50px !important;
-    width: 100%;
-  }
-
-  #monthly {
-    font-size: 20px;
-
-    span {
-      font-size: 35px;
-    }
-  }
-
-  #yearly {
-    font-size: 20px;
-
-    span {
-      font-size: 48px;
-    }
-  }
-`;
-
-const Packages = ({ setPlan, setStep, ...props }: IPackages) => {
+const Packages = ({ setPlan, setStep }: IPackages) => {
   return (
-    <Row style={{ justifyContent: "space-evenly" }}>
-      <Segment style={{ borderRadius: "12px", padding: "30px", width: "80%" }}>
-        {mockPackages.map((p, idx) => (
-          <StyledCard key={idx} primary={idx % 2}>
-            <CardHeader>
-              <Row>
-                <div className="icon">
-                  <CarIcon inverted={idx % 2 ? true : false} />
+    <div className="flex justify-center items-center min-h-screen p-8">
+      <Card className="w-full max-w-7xl p-8 min-h-[75vh]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 min-h-[70vh]">
+          {mockPackages.map((p, idx) => (
+            <Card
+              key={idx}
+              className={cn(
+                "flex flex-col p-18 transition-all hover:shadow-lg min-h-full",
+                idx % 2 === 1 && "border-blue-500 border-2"
+              )}
+            >
+              <CardHeader className="p-0 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center w-16 h-16 bg-blue-50 rounded-2xl">
+                    <CarIcon inverted={false} />
+                  </div>
+                  <p className="text-lg">
+                    <span className="font-bold">{p.listings}</span> Car
+                    Listings
+                  </p>
                 </div>
-                &nbsp;
-                <p>
-                  <b>{p.listings}</b>&nbsp;Car Listings
-                </p>
-              </Row>
-            </CardHeader>
-            <hr />
-            <CardContent>
-              <p id="monthly">
-                <span>${p.monthly}</span> /monthly
-              </p>
-              <p id="yearly">
-                <span>${p.yearly}</span> /yearly
-              </p>
-              <br />
-              {p.features.map((feature, idx2) => (
-                <Row key={idx2}>
-                  <Icon name="check circle" />
-                  {feature}
-                </Row>
-              ))}
-            </CardContent>
-            <br />
-            <CardContent>
-              <Button
-                primary={idx === 0 || idx === 2}
-                onClick={() => {
-                  setPlan(p);
-                  setStep(1);
-                }}
-              >
-                Get Started
-              </Button>
-            </CardContent>
-          </StyledCard>
-        ))}
-      </Segment>
-    </Row>
+              </CardHeader>
+
+              <hr className="my-4" />
+
+              <CardContent className="p-0 flex-1 space-y-6">
+                <div>
+                  <p className="text-lg">
+                    <span className="text-4xl font-bold">${p.monthly}</span>{" "}
+                    /monthly
+                  </p>
+                  <p className="text-lg mt-2">
+                    <span className="text-5xl font-bold">${p.yearly}</span>{" "}
+                    /yearly
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {p.features.map((feature, idx2) => (
+                    <div key={idx2} className="flex items-start gap-2">
+                      <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                      <span className="text-sm">{feature}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <Button
+                  variant={idx === 0 || idx === 2 ? "default" : "outline"}
+                  className="w-full mt-auto"
+                  size="lg"
+                  onClick={() => {
+                    setPlan(p);
+                    setStep(1);
+                  }}
+                >
+                  Get Started
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 };
 

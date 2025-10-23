@@ -26,7 +26,7 @@ const StyledCard = styled(Card)`
 
   .header {
     font-size: 18px;
-    height: 100px !important;
+    height: 140px !important;
 
     div {
       justify-content: flex-start;

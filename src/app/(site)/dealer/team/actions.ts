@@ -7,7 +7,7 @@ import { IGetLeads } from "../leads/types";
 const delUser = async ({ id }: { id: string }) => {
   try {
     const res = await del("team", {
-      params: { id },
+      params: { id }
     });
 
     dispatchNotification({

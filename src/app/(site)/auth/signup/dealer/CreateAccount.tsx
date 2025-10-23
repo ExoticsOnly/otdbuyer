@@ -1,27 +1,12 @@
+"use client";
 import { useState } from "react";
-import { FormField } from "semantic-ui-react";
-import styled from "styled-components";
-
-import { Button, Form, Input, Row } from "../../../../components";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { postSignUp, postSignUpCreateUser } from "./actions";
 import { dispatchNotification } from "../../../api";
 import { ICode } from "./types";
-
-const InputRow = styled(Row)`
-  justify-content: center;
-
-  input {
-    font-weight: bold;
-    text-align: center !important;
-  }
-
-  .input {
-    border: 1px solid ${(p) => p.theme.text};
-    border-radius: 0px;
-    height: 74px;
-    width: 87px;
-  }
-`;
+import { cn } from "@/lib/utils";
 
 const codeInitialState = {
   "0": "",
@@ -33,19 +18,16 @@ const codeInitialState = {
 };
 
 const CreateAccount = ({ setStep }: { setStep: (value: number) => void }) => {
-  // code verification
   const [code, setCode] = useState<ICode>(codeInitialState);
   const [codeSent, setCodeSent] = useState(false);
   const [serverCode, setServerCode] = useState();
-  // code issuance
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState();
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
 
   const confirmEmail = async () => {
     if (code && Object.values(code).join("") === String(serverCode)) {
       const created = await postSignUpCreateUser({ email, password });
-
       created && setStep(2);
     } else {
       dispatchNotification({ message: "Code did not match", type: "ERROR" });
@@ -60,86 +42,55 @@ const CreateAccount = ({ setStep }: { setStep: (value: number) => void }) => {
 
   if (codeSent) {
     return (
-      <div style={{ padding: "10%" }}>
-        <div style={{ textAlign: "center" }}>
-          <h1 style={{ fontSize: "35px" }}>Confirm Your Email</h1>
-          <h4 style={{ fontSize: "16px" }}>
+      <div className="max-w-xl mx-auto py-12 px-4">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold mb-3">Confirm Your Email</h1>
+          <p className="text-gray-600">
             We need to verify that this email address is actually yours. Enter
-            the 6-digits confirmation code sent to your email address.
-          </h4>
+            the 6-digit confirmation code sent to your email address.
+          </p>
         </div>
-        <br />
-        <br />
-        <br />
-        <InputRow>
-          <Input
-            onChange={(e) => {
-              if (e.target.value.length > 1) {
-                return formatAndSetCode({
-                  idx: 0,
-                  val: String(e.target.value).split("")[0],
-                });
-              }
 
-              formatAndSetCode({ idx: 0, val: e.target.value });
-            }}
-            onPaste={(e) => {
-              const codePaste: ICode = { ...codeInitialState };
-              String(e.clipboardData.getData("Text"))
-                .split("")
-                .forEach((n: string, idx: number) => {
-                  codePaste[`${idx}` as keyof ICode] = n;
-                });
-              setCode(codePaste);
-            }}
-            value={code["0"]}
-          />
-          <Input
-            onChange={(e) => {
-              formatAndSetCode({ idx: 1, val: e.target.value });
-            }}
-            value={code["1"]}
-          />
-          <Input
-            onChange={(e) => {
-              formatAndSetCode({ idx: 2, val: e.target.value });
-            }}
-            value={code["2"]}
-          />
-          <Input
-            onChange={(e) => {
-              formatAndSetCode({ idx: 3, val: e.target.value });
-            }}
-            value={code["3"]}
-          />
-          <Input
-            onChange={(e) => {
-              formatAndSetCode({ idx: 4, val: e.target.value });
-            }}
-            value={code["4"]}
-          />
-          <Input
-            onChange={(e) => {
-              formatAndSetCode({ idx: 5, val: e.target.value });
-            }}
-            value={code["5"]}
-          />
-        </InputRow>
-        <br />
-        <br />
-        <Button
-          primary
-          onClick={() => {
-            confirmEmail();
-          }}
-          style={{ width: "100%" }}
-        >
+        <div className="flex justify-center gap-2 mb-8">
+          {[0, 1, 2, 3, 4, 5].map((idx) => (
+            <Input
+              key={idx}
+              className="w-14 h-16 text-center text-xl font-bold"
+              maxLength={1}
+              value={code[`${idx}` as keyof ICode]}
+              onChange={(e) => {
+                if (e.target.value.length > 1) {
+                  return formatAndSetCode({
+                    idx,
+                    val: String(e.target.value).split("")[0],
+                  });
+                }
+                formatAndSetCode({ idx, val: e.target.value });
+              }}
+              onPaste={(e) => {
+                if (idx === 0) {
+                  const codePaste: ICode = { ...codeInitialState };
+                  String(e.clipboardData.getData("Text"))
+                    .split("")
+                    .forEach((n: string, i: number) => {
+                      codePaste[`${i}` as keyof ICode] = n;
+                    });
+                  setCode(codePaste);
+                }
+              }}
+            />
+          ))}
+        </div>
+
+        <Button onClick={confirmEmail} className="w-full" size="lg">
           Submit
         </Button>
-        <br />
-        <br />
-        <p style={{ textAlign: "center" }}>
-          Didn't recieve code? <a href="">Resend Code</a>
+
+        <p className="text-center text-sm text-gray-600 mt-6">
+          Didn't receive code?{" "}
+          <a href="#" className="text-blue-600 hover:underline">
+            Resend Code
+          </a>
         </p>
       </div>
     );
@@ -147,7 +98,6 @@ const CreateAccount = ({ setStep }: { setStep: (value: number) => void }) => {
 
   const submitForm = async () => {
     const data = await postSignUp({ email, password });
-
     if (data.code) {
       setServerCode(data.code);
       setCodeSent(true);
@@ -158,76 +108,70 @@ const CreateAccount = ({ setStep }: { setStep: (value: number) => void }) => {
   };
 
   return (
-    <div style={{ display: "block", margin: "auto", padding: "10%" }}>
-      <div style={{ textAlign: "center" }}>
-        <h1 style={{ fontSize: "35px" }}>Sign Up</h1>
-        <h4 style={{ fontSize: "16px" }}>
+    <div className="max-w-xl mx-auto py-12 px-4">
+      <div className="text-center mb-12">
+        <h1 className="text-4xl font-bold mb-3">Sign Up</h1>
+        <p className="text-gray-600">
           Please enter your email address and password to Signup
-        </h4>
+        </p>
       </div>
-      <br />
-      <br />
-      <br />
-      <Form>
-        <Row>
-          <FormField style={{ width: "100%" }}>
-            <label>Email</label>
-            <Input
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter Your Email"
-              search={false}
-              value={email}
-            />
-          </FormField>
-        </Row>
-        <br />
-        <Row>
-          <FormField style={{ width: "100%" }}>
-            <label>Password</label>
-            <Input
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter Password"
-              search={false}
-              type="password"
-              value={password}
-            />
-          </FormField>
-        </Row>
-        <br />
-        <Row>
-          <FormField style={{ width: "100%" }}>
-            <label>Password Confirmation</label>
-            <Input
-              onChange={(e) => setPasswordConfirmation(e.target.value)}
-              placeholder="Re-Enter Password"
-              search={false}
-              type="password"
-              value={passwordConfirmation}
-            />
-          </FormField>
-        </Row>
-        <br />
+
+      <form className="space-y-6">
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="Enter Your Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            placeholder="Enter Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="passwordConfirmation">Password Confirmation</Label>
+          <Input
+            id="passwordConfirmation"
+            type="password"
+            placeholder="Re-Enter Password"
+            value={passwordConfirmation}
+            onChange={(e) => setPasswordConfirmation(e.target.value)}
+          />
+        </div>
+
         <Button
+          type="button"
           disabled={
             !email ||
             !password ||
             !passwordConfirmation ||
             password !== passwordConfirmation
           }
-          primary
-          onClick={() => {
-            submitForm();
-          }}
-          style={{ width: "100%" }}
+          onClick={submitForm}
+          className="w-full"
+          size="lg"
         >
           Sign Up
         </Button>
-        <br />
-        <br />
-        <p style={{ textAlign: "center" }}>
-          Already have an account? <a href="/login">Sign In</a>
+
+        <p className="text-center text-sm text-gray-600">
+          Already have an account?{" "}
+          <a href="/login" className="text-blue-600 hover:underline">
+            Sign In
+          </a>
         </p>
-      </Form>
+      </form>
     </div>
   );
 };
