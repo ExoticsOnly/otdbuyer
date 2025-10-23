@@ -1,6 +1,8 @@
-// import "../styles/globals.css";
-// import "../styles/satoshi.css";
+"use client";
+
 import { Inter } from "next/font/google";
+import { ThemeProvider } from "next-themes";
+
 const inter = Inter({ subsets: ["latin"] });
 
 const layout = ({ children }: { children: React.ReactNode }) => {
@@ -9,7 +11,9 @@ const layout = ({ children }: { children: React.ReactNode }) => {
 			<body
 				className={`${inter.className} flex min-h-screen flex-col dark:bg-[#151F34]`}
 			>
-				{children}
+				<ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+					{children}
+				</ThemeProvider>
 			</body>
 		</html>
 	);

@@ -41,7 +41,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
         </div>
         )}
 
-        <div className="flex items-center justify-end gap-4">
+        <div className="flex items-center justify-end gap-2 w-[10%]">
           <ThemeToggler />
           {/* <Notifications role={session?.user?.role as string} /> */}
           <AccountButton user={session?.user} />

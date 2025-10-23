@@ -34,7 +34,7 @@ export default function Signin() {
           <br />
           <br />
           <div className="flex flex-col text-center">
-            <h1>Login</h1>
+            <h1 className="dark:text-white">Login</h1>
             <p>
               Please enter your email address and create password to Login
             </p>

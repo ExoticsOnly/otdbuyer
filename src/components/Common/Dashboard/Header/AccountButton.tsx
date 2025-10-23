@@ -9,8 +9,8 @@ export default function AccountButton({ user }: any) {
 		: "/images/dashboard/profile-avatar.png";
 
 	return (
-		<div className='group relative flex items-center'>
-			<div className='flex items-center gap-4'>
+		<div className='group relative flex items-center justify-center min-w-[6rem]'>
+			<div className='flex items-center justify-center gap-1'>
 				<img
 					src={profilePic}
 					alt='profile name'

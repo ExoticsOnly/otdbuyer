@@ -62,7 +62,7 @@ export default function Signup() {
                 : "text-dark dark:text-white"
                 }`}
             >
-              Buyer
+              For Buyer
             </button>
             <button
               onClick={() => setUserType("dealer")}
@@ -71,7 +71,7 @@ export default function Signup() {
                 : "text-dark dark:text-white"
                 }`}
             >
-              Dealer
+              For Dealer
             </button>
           </div>
 
