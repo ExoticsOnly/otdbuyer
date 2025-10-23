@@ -14,10 +14,10 @@ export default function AccountButton({ user }: any) {
 				<img
 					src={profilePic}
 					alt='profile name'
-					className='h-[48px] w-[48px] overflow-hidden rounded-full'
+					className='h-[48px] min-w-[48px] overflow-hidden rounded-full'
 				/>
 				<p className='font-satoshi text-base font-medium capitalize text-dark dark:text-white'>
-					{user?.name}
+					{user?.name.split(" ")[0]}
 				</p>
 
 				<svg

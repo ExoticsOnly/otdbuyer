@@ -24,25 +24,28 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
           </span>
         </span>
       </div>
-      {/* <p className='hidden whitespace-nowrap font-satoshi text-xl font-medium capitalize text-dark dark:text-white lg:block'>
-				Welcome {session?.user?.name}! 👋
-			</p> */}
+
       <div className="items-center flex justify-between w-full">
         <div>
           {/* <Image src={logo} alt="Logo" /> */}
         </div>
         {userRole === "USER" && (
-        <div className="items-center flex flex-row justify-around w-full">
-          <a href="/find-your-car?page=1">Find your Car</a>
-          <a href="/sell-your-car">Sell your Car</a>
-          <a href="/about">About</a>
-          <a href={process.env.NEXT_PUBLIC_DEALER_CLIENT_URL+"signup"}>Dealer Sign Up</a>
-          <a href="">Research</a>
-        </div>
+          <div className="items-center flex flex-row justify-around w-full">
+            <a href="/find-your-car?page=1">Find your Car</a>
+            <a href="/sell-your-car">Sell your Car</a>
+            <a href="/about">About</a>
+            <a href={process.env.NEXT_PUBLIC_DEALER_CLIENT_URL + "signup"}>
+              Dealer Sign Up
+            </a>
+            <a href="">Research</a>
+          </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 w-[10%]">
-          <ThemeToggler />
+        <div className="flex items-center justify-end gap-5 w-[30%]">
+          {/* Wrap ThemeToggler to prevent stretching */}
+          <div className="flex-shrink-0">
+            <ThemeToggler />
+          </div>
           {/* <Notifications role={session?.user?.role as string} /> */}
           <AccountButton user={session?.user} />
         </div>
