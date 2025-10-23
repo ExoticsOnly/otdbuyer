@@ -38,7 +38,7 @@ const AccountMenu = ({ user }: any) => {
 						<li key={item?.id} className='mx-2.5 mb-1'>
 							<Link
 								href={`${item?.path}`}
-								className={`flex w-full items-center gap-2 rounded-lg px-3.5 py-2.5 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-primary dark:hover:text-white ${
+								className={`flex w-full items-center gap-2 rounded-lg px-3.5 py-2.5 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-dark dark:hover:text-white ${
 									pathname === item?.path
 										? "bg-gray-2 text-dark dark:bg-primary dark:text-white"
 										: ""
@@ -49,12 +49,12 @@ const AccountMenu = ({ user }: any) => {
 							</Link>
 						</li>
 					))}
-					<li className='mt-2.5 border-t border-stroke pt-2.5 dark:border-stroke-dark'>
-						<button className='mx-2.5 w-[92%]' onClick={() => signOut({
-							callbackUrl: "https://localhost:3000",
-							redirect: true // <-- force https
+					<li className='mt-2.5 border-t px-1 border-stroke rounded-sm dark:border-stroke-dark w-full'>
+						<button className='mt-2 w-full flex items-center gap-2 py-3 px-1 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-dark dark:hover:text-white' onClick={() => signOut({
+							callbackUrl: process.env.SITE_URL || '/',
+							redirect: true
 						})}>
-							<span className='flex w-full items-center gap-2 rounded-lg px-3.5 py-2 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-primary dark:hover:text-white'>
+							{/* <span className='flex w-full items-center gap-2 rounded-lg py-3 px-1 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-dark dark:hover:text-white'> */}
 								<span>
 									<svg
 										width='18'
@@ -81,7 +81,7 @@ const AccountMenu = ({ user }: any) => {
 									</svg>
 								</span>
 								Logout
-							</span>
+							{/* </span> */}
 						</button>
 					</li>
 				</ul>

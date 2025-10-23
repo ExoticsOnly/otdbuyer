@@ -100,123 +100,23 @@ export const dealerMenuData: Sidebar[] = [
 		title: "Listings",
 		path: "/dealer/listings",
 		icon: (
-			<svg
-				width='20'
-				height='20'
-				viewBox='0 0 20 20'
-				fill='none'
-				xmlns='http://www.w3.org/2000/svg'
-			>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M3.33333 2.5C2.59695 2.5 2 3.09695 2 3.83333V16.1667C2 16.903 2.59695 17.5 3.33333 17.5H16.6667C17.403 17.5 18 16.903 18 16.1667V3.83333C18 3.09695 17.403 2.5 16.6667 2.5H3.33333ZM3.33333 1
-					C1.49295 1 0 2.49295 0 4.33333V15.6667C0 17.507 1.49295 19 3.33333 19H16.6667C18.507 19 20 17.507 20 15.6667V4.33333C20 2.49295 18.507 1 16.6667 1H3.33333Z'
-					fill='currentColor'
-				/>
-				<path
-
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M5 6.66667C4.58579 6.66667 4.25 7.00246 4.25 7.41667V12.5833C4.25 12.9975 4.58579 13.3333 5 13.3333C5.41421 13.3333 5.75 12.9975 5.75 12.5833V7.41667C5.75 7.00246 5.41421 6.66667 5 6.66667Z'
-					fill='currentColor'
-				/>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M10 6.66667C9.58579 6.66667 9.25 7.00246 9.25 7.41667V12.583
-					C9.25 12.9975 9.58579 13.3333 10 13.3333C10.4142 13.3333 10.75 12.9975 10.75 12.5833V7.41667C10.75 7.00246 10.4142 6.66667 10 6.66667Z'
-					fill='currentColor'
-				/>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M15 6.66667C14.5858 6.66667 14.25 7.00246 14.25 7.41667V12.5833C14.25 12.9975 14.5858 13.3333 15 13.3333C15.4142 13.3333 15.75 12.9975 15.75 12.5833V7.41667C15.75 7.00246 15.4142 6.66667 15 6.66667Z'
-					fill='currentColor'
-				/>
-			</svg>
+			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-layout-list-icon lucide-layout-list"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /><path d="M14 4h7" /><path d="M14 9h7" /><path d="M14 15h7" /><path d="M14 20h7" /></svg>
 		),
 	},
 	{
 		id: 2,
-		title: "Team",
-		path: "/dealer/team",
+		title: "Leads",
+		path: "/dealer/leads",
 		icon: (
-			<svg
-				width='20'
-				height='20'
-				viewBox='0 0 20 20'
-				fill='none'
-				xmlns='http://www.w3.org/2000/svg'
-			>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M3.33333 2.5C2.59695 2.5 2 3.09695 2 3.83333V16.1667C2 16.903 2.59695 17.5 3.33333 17.5H16.6667C17.403 17.5 18 16.903 18 16.1667V3.83333C18 3.09695 17.403 2.5 16.6667 2.5H3.33333ZM3.33333 1
-					C1.49295 1 0 2.49295 0 4.33333V15.6667C0 17.507 1.49295 19 3.33333 19H16.6667C18.507 19 20 17.507 20 15.6667V4.33333C20 2.49295 18.507 1 16.6667 1H3.33333Z'
-					fill='currentColor'
-				/>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M5 6.66667C4.58579 6.66667 4.25 7.00246 4.25 7.41667V12.5833C4.25 12.9975 4.58579 13.3333 5 13.3333C5.41421 13.3333 5.75 12.9975 5.75 12.5833V7.41667C5.75 7.00246 5.41421 6.66667 5 6.66667Z'
-					fill='currentColor'
-				/>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M10 6.66667C9.58579 6.66667 9.25 7.00246 9.25 7.41667V12.5833C9.25 12.9975 9.58579 13.3333 10 13.3333C10.4142 13.3333 10.75 12.9975 10.75 12.5833V7.41667C10.75 7.00246 10.4142 6.66667 10 6.66667Z'
-					fill='currentColor'
-				/>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M15 6.66667C14.5858 6.66667 14.25 7.00246 14.25 7.41667V12.5833C14.25 12.9975 14.5858 13.3333 15 13.3333C15.4142 13.3333 15.75 12.9975 15.75 12.5833V7.41667C15.75 7.00246 15.4142 6.66667 15 6.66667Z'
-					fill='currentColor'
-				/>
-			</svg>
+			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-users-icon lucide-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>
 		),
 	},
 	{
 		id: 3,
-		title: "Leads",
-		path: "/dealer/leads",
+		title: "Team",
+		path: "/dealer/team",
 		icon: (
-			<svg
-				width='20'
-				height='20'
-				viewBox='0 0 20 20'
-				fill='none'
-				xmlns='http://www.w3.org/2000/svg'
-			>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M3.33333 2.5C2.59695 2.5 2 3.09695 2 3.83333V16.1667C2 16.903 2.59695 17.5 3.33333 17.5H16.6667C17.403 17.5 18 16.903 18 16.1667V3.83333C18 3.09695 17.403 2.5 16.6667 2.5H3.33333ZM3.33333 1
-					C1.49295 1 0 2.49295 0 4.33333V15.6667C0 17.507 1.49295 19 3.33333 19H16.6667C18.507 19 20 17.507 20 15.6667V4.33333C20 2.49295 18.507 1 16.6667 1H3.33333Z'
-					fill='currentColor'
-				/>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M5 6.66667C4.58579 6.66667 4.25 7.00246 4.25 7.41667V12.5833C4.25 12.9975 4.58579 13.3333 5 13.3333C5.41421 13.3333 5.75 12.9975 5.75 12.5833V7.41667C5.75 7.00246 5.41421 6.66667 5 6.66667Z'
-					fill='currentColor'
-				/>
-				<path
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M10 6.66667C9.58579 6.66667 9.25 7.00246 9.25 7.41667V12.5833C9.25 12.9975 9.58579 13.3333 10 13.3333C10.4142 13.3333 10.75 12.9975 10.75 12.5833V7.41667C10.75 7.00246
-					10.4142 6.66667 10 6.66667Z'
-					fill='currentColor'
-				/>
-				<path
-
-					fillRule='evenodd'
-					clipRule='evenodd'
-					d='M15 6.66667C14.5858 6.66667 14.25 7.00246 14.25 7.41667V12.5833C14.25 12.9975 14.5858 13.3333 15 13.3333C15.4142 13.3333 15.75 12.9975 15.75 12.5833V7.41667C15.75 7.00246 15.4142 6.66667 15 6.66667Z'
-					fill='currentColor'
-				/>
-			</svg>
+			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building2-icon lucide-building-2"><path d="M10 12h4" /><path d="M10 8h4" /><path d="M14 21v-3a2 2 0 0 0-4 0v3" /><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></svg>
 		),
 	},
 ];

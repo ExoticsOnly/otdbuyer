@@ -29,7 +29,7 @@ export default function Sidebar({
 	return (
 		<div
 			ref={sidebarRef}
-			className='flex h-full flex-col border-r border-border bg-background px-6 py-10'
+			className='flex h-full flex-col border-r border-border px-6 py-10'
 		>
 			{/* Logo */}
 			<Link href='/' className='mb-10 inline-block'>
@@ -68,7 +68,7 @@ export default function Sidebar({
 										className={cn(
 											"flex w-full items-center gap-3 rounded-lg px-3.5 py-3 text-sm font-medium transition-colors",
 											isActive
-												? "bg-primary/10 text-primary dark:bg-white/10 dark:text-white"
+												? "bg-primary/10 text-primary dark:bg-dark dark:text-white"
 												: "text-foreground/80 hover:bg-primary/10 hover:text-primary dark:text-muted-foreground dark:hover:bg-white/10 dark:hover:text-white"
 										)}
 									>
@@ -115,7 +115,7 @@ export default function Sidebar({
 										className={cn(
 											"flex w-full items-center gap-3 rounded-lg px-3.5 py-3 text-sm font-medium transition-colors",
 											isActive
-												? "bg-primary/10 text-primary dark:bg-white/10 dark:text-white"
+												? "bg-primary/10 text-primary dark:bg-dark dark:text-white"
 												: "text-foreground/80 hover:bg-primary/10 hover:text-primary dark:text-muted-foreground dark:hover:bg-white/10 dark:hover:text-white"
 										)}
 									>
