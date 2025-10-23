@@ -1,7 +1,13 @@
 import { SetStateAction, useState } from "react";
-import { ModalActions, ModalContent } from "semantic-ui-react";
-
-import { Button, Column, Modal } from "../../../../components";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { dispatchNotification } from "../../../api";
 import { IListing } from "../types";
 import { manufacturerOptions } from "../utils";
@@ -21,19 +27,13 @@ const EditModal = ({ row, setActiveRow, setShowEditModal }: EditModalProps) => {
   const listings = useAppSelector((state: any) => state.listings);
   const [formData, setFormData] = useState({
     ...row,
-    make: manufacturerOptions.find((opt: any) => {
-      return opt.text === row.make;
-    })?.value,
-    listingPrice: row?.listingPrice && parseFloat(String(row.listingPrice)?.replace(/[$,]/g, "")),
-    otdPrice: row?.otdPrice && parseFloat(String(row.otdPrice)?.replace(/[$,]/g, "")),
+    make: manufacturerOptions.find((opt: any) => opt.text === row.make)?.value,
+    listingPrice:
+      row?.listingPrice &&
+      parseFloat(String(row.listingPrice)?.replace(/[$,]/g, "")),
+    otdPrice:
+      row?.otdPrice && parseFloat(String(row.otdPrice)?.replace(/[$,]/g, "")),
   });
-
-  // Adapter to match CarForm's expected setter signature: (value: IListing | undefined) => void
-  const handleSetFormData = (value: IListing | undefined) => {
-    // Cast to any because formData shape differs from IListing in this component;
-    // this adapter forwards the value into the local state setter.
-    setFormData(value as any);
-  };
 
   const onClick = async () => {
     const data = await putListing({ formData });
@@ -44,7 +44,6 @@ const EditModal = ({ row, setActiveRow, setShowEditModal }: EditModalProps) => {
 
       if (idx !== -1) {
         listingsCopy[idx] = data;
-
         dispatch(setListings(listingsCopy));
         setShowEditModal(false);
       } else {
@@ -61,40 +60,29 @@ const EditModal = ({ row, setActiveRow, setShowEditModal }: EditModalProps) => {
   };
 
   return (
-    <Modal close={() => setShowEditModal(false)} open={true} size="tiny">
-      <div>
-        <h1>Edit Car Listing</h1>
-        <p>Update car details as needed.</p>
-      </div>
-      <br />
-      <ModalContent>
-        <CarForm {...{ formData, setFormData: handleSetFormData }} />
-      </ModalContent>
-      <br />
-      <ModalActions>
-        <Column>
-          <Button
-            primary
-            onClick={async () => {
-              await onClick();
-            }}
-            style={{ width: "100%" }}
-          >
+    <Dialog open={true} onOpenChange={setShowEditModal}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Edit Car Listing</DialogTitle>
+          <DialogDescription>
+            Update car details as needed.
+          </DialogDescription>
+        </DialogHeader>
+        <CarForm {...{ formData, setFormData }} />
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
+          <Button onClick={onClick} className="w-full">
             Update
           </Button>
-          <br />
           <Button
-            secondary
-            onClick={() => {
-              setShowEditModal(false);
-            }}
-            style={{ width: "100%" }}
+            variant="outline"
+            onClick={() => setShowEditModal(false)}
+            className="w-full"
           >
             Cancel
           </Button>
-        </Column>
-      </ModalActions>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

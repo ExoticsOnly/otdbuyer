@@ -1,7 +1,14 @@
 import { useState } from "react";
-import { ModalActions, ModalContent } from "semantic-ui-react";
-
-import { Button, Column, Modal } from "../../../../components";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogPortal,
+} from "@/components/ui/dialog";
 import { formatDate } from "../../../../utils";
 import { IListing } from "../types";
 import { isCompleteForm } from "../utils";
@@ -14,6 +21,8 @@ const CreateModal = ({
   setShowCreateModal,
 }: {
   setShowCreateModal: (value: boolean) => void;
+  row?: IListing;
+  setActiveRow?: any;
 }) => {
   const dispatch = useAppDispatch();
   const listings = useAppSelector((state: any) => state.listings);
@@ -26,9 +35,7 @@ const CreateModal = ({
   const onClick = async () => {
     const successCb = (data: IListing) => {
       let listingsCopy = JSON.parse(JSON.stringify(listings));
-
       listingsCopy = [{ ...data }, ...listingsCopy];
-
       dispatch(setListings(listingsCopy));
       setShowCreateModal(false);
     };
@@ -37,41 +44,42 @@ const CreateModal = ({
   };
 
   return (
-    <Modal close={() => setShowCreateModal(false)} open={true} size="tiny">
-      <div>
-        <h1>Create Car Listing</h1>
-        <p>Create car listing as needed.</p>
-      </div>
-      <br />
-      <ModalContent>
+    <Dialog open={true} onOpenChange={setShowCreateModal} modal={true}>
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        style={{
+          position: 'fixed',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+          margin: 0,
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Create Car Listing</DialogTitle>
+          <DialogDescription>
+            Create car listing as needed.
+          </DialogDescription>
+        </DialogHeader>
         <CarForm {...{ formData, setFormData }} />
-      </ModalContent>
-      <br />
-      <ModalActions>
-        <Column>
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button
             disabled={!isCompleteForm(formData)}
-            primary
-            onClick={async () => {
-              await onClick();
-            }}
-            style={{ width: "100%" }}
+            onClick={onClick}
+            className="w-full"
           >
             Create
           </Button>
-          <br />
           <Button
-            secondary
-            onClick={() => {
-              setShowCreateModal(false);
-            }}
-            style={{ width: "100%" }}
+            variant="outline"
+            onClick={() => setShowCreateModal(false)}
+            className="w-full"
           >
             Cancel
           </Button>
-        </Column>
-      </ModalActions>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

@@ -1,126 +1,164 @@
-import { FormField } from "semantic-ui-react";
-
-import { Dropdown, Form, Input, Row } from "../../../../components";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { manufacturerOptions, statusOptions } from "../utils";
-import { ICarForm } from "../types";
 
 const CarForm = ({ formData, setFormData }: any) => (
-  <Form>
-    <Row>
-      <FormField>
-        <label>Thumbnail</label>
-        <Input
-          onChange={(e) => {
-            const file = e.target.files[0];
+  <div className="space-y-4">
+    {/* Thumbnail */}
+    <div className="space-y-2">
+      <Label htmlFor="thumbnail">Thumbnail</Label>
+      <Input
+        id="thumbnail"
+        type="file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            setFormData({ ...formData, thumbnail: file });
+          }
+        }}
+      />
+    </div>
 
-            if (file) {
-              setFormData({ ...formData, thumbnail: file });
-            }
-          }}
-          type="file"
-        />
-      </FormField>
-    </Row>
-    <Row>
-      <FormField>
-        <label>Make</label>
-        <Dropdown
-          onChange={(_, { value }) => setFormData({ ...formData, make: value })}
-          search
-          options={manufacturerOptions}
+    {/* Make and VIN */}
+    <div className="grid grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label>Make</Label>
+        <Select
           value={formData.make}
-        />
-      </FormField>
-      <FormField>
-        <label>Vin Number</label>
+          onValueChange={(value) => setFormData({ ...formData, make: value })}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Select make" />
+          </SelectTrigger>
+          <SelectContent>
+            {manufacturerOptions.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.text}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="vin">VIN Number</Label>
         <Input
+          id="vin"
+          value={formData.vin || ""}
           onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
-          value={formData.vin}
         />
-      </FormField>
-    </Row>
-    <Row>
-      <FormField>
-        <label>Stock Number</label>
+      </div>
+    </div>
+
+    {/* Stock and Model */}
+    <div className="grid grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="stock">Stock Number</Label>
         <Input
+          id="stock"
+          type="number"
+          value={formData.stock || ""}
           onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-          type="number"
-          value={formData.stock}
         />
-      </FormField>
-      <FormField>
-        <label>Model</label>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="model">Model</Label>
         <Input
+          id="model"
+          value={formData.model || ""}
           onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-          value={formData.model}
         />
-      </FormField>
-    </Row>
-    <Row>
-      <FormField>
-        <label>Year</label>
+      </div>
+    </div>
+
+    {/* Year and Mileage */}
+    <div className="grid grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="year">Year</Label>
         <Input
-          onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+          id="year"
           type="number"
-          value={formData.year}
+          value={formData.year || ""}
+          onChange={(e) => setFormData({ ...formData, year: e.target.value })}
         />
-      </FormField>
-      <FormField>
-        <label>Mileage</label>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="mileage">Mileage</Label>
         <Input
+          id="mileage"
+          type="number"
+          value={formData.mileage || ""}
           onChange={(e) =>
             setFormData({ ...formData, mileage: e.target.value })
           }
-          type="number"
-          value={formData.mileage}
         />
-      </FormField>
-    </Row>
-    <Row>
-      <FormField>
-        <label>Listing Price</label>
+      </div>
+    </div>
+
+    {/* Listing Price and OTD Price */}
+    <div className="grid grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="listingPrice">Listing Price</Label>
         <Input
+          id="listingPrice"
+          type="number"
+          value={formData.listingPrice || ""}
           onChange={(e) =>
             setFormData({ ...formData, listingPrice: e.target.value })
           }
-          type="number"
-          value={formData.listingPrice}
         />
-      </FormField>
-      <FormField>
-        <label>OTD Price</label>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="otdPrice">OTD Price</Label>
         <Input
+          id="otdPrice"
+          type="number"
+          value={formData.otdPrice || ""}
           onChange={(e) =>
             setFormData({ ...formData, otdPrice: e.target.value })
           }
-          type="number"
-          value={formData.otdPrice}
         />
-      </FormField>
-    </Row>
-    <Row>
-      <FormField>
-        <label>Date Added</label>
-        <Input disabled value={formData.dateAdded} />
-      </FormField>
-      <FormField>
-        <label>Days Listed</label>
-        <Input disabled value={formData.daysListed} />
-      </FormField>
-    </Row>
-    <Row style={{ position: "relative", width: "100%" }}>
-      <FormField style={{ width: "100%" }}>
-        <label>Status</label>
-        <Dropdown
-          onChange={(_, { value }) =>
-            setFormData({ ...formData, status: value })
-          }
-          options={statusOptions}
-          value={formData.status}
-        />
-      </FormField>
-    </Row>
-  </Form>
+      </div>
+    </div>
+
+    {/* Date Added and Days Listed */}
+    <div className="grid grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="dateAdded">Date Added</Label>
+        <Input id="dateAdded" disabled value={formData.dateAdded || ""} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="daysListed">Days Listed</Label>
+        <Input id="daysListed" disabled value={formData.daysListed || ""} />
+      </div>
+    </div>
+
+    {/* Status */}
+    <div className="space-y-2">
+      <Label>Status</Label>
+      <Select
+        value={formData.status}
+        onValueChange={(value) => setFormData({ ...formData, status: value })}
+      >
+        <SelectTrigger>
+          <SelectValue placeholder="Select status" />
+        </SelectTrigger>
+        <SelectContent>
+          {statusOptions.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value}>
+              {opt.text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  </div>
 );
 
 export default CarForm;

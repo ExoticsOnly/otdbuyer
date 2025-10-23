@@ -255,3 +255,21 @@
 .active {
   @apply bg-primary/5 text-primary dark:bg-white/5 dark:text-white;
 }
+
+
+/* Force Dialog overlay to cover main content area only */
+[data-radix-dialog-overlay] {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Center dialog content on visible viewport */
+[data-radix-dialog-content] {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  margin-left: 0 !important;
+  margin-top: 0 !important;
+}

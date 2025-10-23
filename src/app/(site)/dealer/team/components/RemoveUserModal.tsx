@@ -1,12 +1,18 @@
-import { ModalActions } from "semantic-ui-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-import { Button, Column, Modal } from "../../../../components";
 import { delUser } from "../actions";
 import { dispatchNotification } from "../../../api";
 import { IRemoveUserModal } from "../types";
 import { setUsers } from "../../../../redux/usersSlice";
 import { useAppDispatch } from "../../../../redux/hooks";
-import { useSession } from "next-auth/react";
 
 const RemoveUserModal = ({
   row,
@@ -39,37 +45,43 @@ const RemoveUserModal = ({
   };
 
   return (
-    <Modal close={() => setShowRemoveUserModal(false)} open={true} size="tiny">
-      <div style={{ textAlign: "center" }}>
-        <h1>Are you sure, you want to remove this user?</h1>
-        <p>You can't undo this action.</p>
-      </div>
-      <br />
-      <br />
-      <ModalActions>
-        <Column>
+    <Dialog open={true} onOpenChange={setShowRemoveUserModal}>
+      <DialogContent
+        className="sm:max-w-md"
+        style={{
+          position: "fixed",
+          left: "50%",
+          top: "50%",
+          transform: "translate(-50%, -50%)",
+          margin: 0,
+        }}
+      >
+        <DialogHeader className="text-center">
+          <DialogTitle>Remove User</DialogTitle>
+          <DialogDescription>
+            Are you sure you want to remove this user? This action cannot be
+            undone.
+          </DialogDescription>
+        </DialogHeader>
+
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button
-            error
-            onClick={async () => {
-              await onClick();
-            }}
-            style={{ width: "100%" }}
+            variant="destructive"
+            onClick={onClick}
+            className="w-full"
           >
             Yes, Remove
           </Button>
-          <br />
           <Button
-            secondary
-            onClick={() => {
-              setShowRemoveUserModal(false);
-            }}
-            style={{ width: "100%" }}
+            variant="outline"
+            onClick={() => setShowRemoveUserModal(false)}
+            className="w-full"
           >
             Cancel
           </Button>
-        </Column>
-      </ModalActions>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 
