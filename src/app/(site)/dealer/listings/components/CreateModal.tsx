@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -7,7 +7,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogPortal,
 } from "@/components/ui/dialog";
 import { formatDate } from "../../../../utils";
 import { IListing } from "../types";
@@ -32,6 +31,14 @@ const CreateModal = ({
     status: "draft",
   });
 
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, []);
+
   const onClick = async () => {
     const successCb = (data: IListing) => {
       let listingsCopy = JSON.parse(JSON.stringify(listings));
@@ -45,24 +52,20 @@ const CreateModal = ({
 
   return (
     <Dialog open={true} onOpenChange={setShowCreateModal} modal={true}>
-      <DialogContent
-        className="max-w-2xl max-h-[90vh] overflow-y-auto"
-        style={{
-          position: 'fixed',
-          left: '50%',
-          top: '50%',
-          transform: 'translate(-50%, -50%)',
-          margin: 0,
-        }}
-      >
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>Create Car Listing</DialogTitle>
           <DialogDescription>
             Create car listing as needed.
           </DialogDescription>
         </DialogHeader>
-        <CarForm {...{ formData, setFormData }} />
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
+
+        {/* Scrollable Form Container */}
+        <div className="overflow-y-auto flex-1 pr-2">
+          <CarForm {...{ formData, setFormData }} />
+        </div>
+
+        <DialogFooter className="flex-col gap-2 sm:flex-col mt-4">
           <Button
             disabled={!isCompleteForm(formData)}
             onClick={onClick}
