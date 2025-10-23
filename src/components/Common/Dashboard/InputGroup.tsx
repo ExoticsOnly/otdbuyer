@@ -12,14 +12,62 @@ export default function InputGroup(props: any) {
 		height = "52px",
 		required,
 		maxlength,
+		noSpaces = false,
 	} = props;
 	const [inputType, setInputType] = useState(type);
+
+	// Handle input change with space removal
+	const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		if (noSpaces) {
+			// Remove all spaces from the input value
+			const valueWithoutSpaces = e.target.value.replace(/\s/g, '');
+
+			// Create a new event with the cleaned value
+			const syntheticEvent = {
+				...e,
+				target: {
+					...e.target,
+					name: name,
+					value: valueWithoutSpaces,
+				},
+			} as React.ChangeEvent<HTMLInputElement>;
+
+			if (handleChange) {
+				handleChange(syntheticEvent);
+			}
+		} else {
+			if (handleChange) {
+				handleChange(e);
+			}
+		}
+	};
+
+	// Handle paste to remove spaces
+	const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+		if (noSpaces) {
+			e.preventDefault();
+			const pastedText = e.clipboardData.getData('text');
+			const textWithoutSpaces = pastedText.replace(/\s/g, '');
+
+			// Create a synthetic event
+			const syntheticEvent = {
+				target: {
+					name: name,
+					value: value + textWithoutSpaces, // Append to existing value
+				},
+			} as React.ChangeEvent<HTMLInputElement>;
+
+			if (handleChange) {
+				handleChange(syntheticEvent);
+			}
+		}
+	};
 
 	return (
 		<>
 			<label
 				htmlFor={name}
-				className='mb-2.5 block font-satoshi text-base font-medium text-dark dark:text-white'
+				className='mb-1 block font-satoshi text-base font-medium text-dark dark:text-white'
 			>
 				{label} {required && <span className='text-red-500'>*</span>}
 			</label>
@@ -29,15 +77,16 @@ export default function InputGroup(props: any) {
 					type={inputType}
 					placeholder={placeholder}
 					value={value}
-					onChange={handleChange ? (e) => handleChange(e) : undefined}
+					onChange={handleInputChange}
+					onPaste={handlePaste}
 					name={name}
-					className={`w-full rounded-lg border border-gray-3 px-5.5 py-3 text-dark outline-none ring-offset-1 duration-300 focus:shadow-input focus:ring-primary/20 dark:border-stroke-dark dark:bg-transparent dark:text-white dark:focus:border-transparent`}
+					className={`w-full rounded-lg border border-gray-3 px-5.5 py-3 text-dark outline-none ring-offset-1 duration-300 focus:shadow-input focus:ring-2 focus:ring-primary/20 dark:border-stroke-dark dark:bg-transparent dark:text-white dark:focus:border-transparent`}
 					style={{ height: height }}
 					required={required}
 					maxLength={maxlength}
 				/>
 				{type === "password" && (
-					<span className='absolute right-5 top-1/2 -translate-y-1/2 text-body dark:text-gray-6'>
+					<span className='absolute right-5 top-1/2 -translate-y-1/2 cursor-pointer text-body dark:text-gray-6'>
 						{inputType === "password" ? (
 							<svg
 								width='25'
