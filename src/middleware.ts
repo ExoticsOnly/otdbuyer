@@ -2,33 +2,46 @@ import { withAuth, NextRequestWithAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
 export default withAuth(
-	function middleware(req: NextRequestWithAuth) {
-		const pathname = req.nextUrl?.pathname;
-		const isAdmin = req.nextauth.token?.role === "ADMIN";
-		const isUser = req.nextauth.token?.role === "USER";
+  function middleware(req: NextRequestWithAuth) {
+    const pathname = req.nextUrl?.pathname;
+    const role =
+      typeof req.nextauth.token?.role === "string"
+        ? req.nextauth.token.role.toUpperCase()
+        : undefined; // Convert to uppercase if role is a string
 
-		if (pathname.includes("/admin") && !isAdmin) {
-			return NextResponse.redirect(new URL("/user", req.url));
-		}
+    // If no role assigned yet, redirect to home
+    if (!role) {
+      return NextResponse.redirect(new URL("/", req.url));
+    }
 
-		if (pathname.includes("/user") && !isUser) {
-			return NextResponse.redirect(new URL("/admin", req.url));
-		}
+    const isAdmin = role === "ADMIN";
+    const isUser = role === "USER";
 
-		// if logged in redirect to admin
-		return NextResponse.next();
-	},
-	{
-		secret: process.env.SECRET,
-		callbacks: {
-			authorized: (params) => {
-				const { token } = params;
-				return !!token;
-			},
-		},
-	}
+    // Block non-admins from admin routes
+    if (pathname.startsWith("/admin") && !isAdmin) {
+      return NextResponse.redirect(new URL("/user", req.url));
+    }
+
+    // Block non-users from user routes
+    if (pathname.startsWith("/user") && !isUser) {
+      return NextResponse.redirect(new URL("/admin", req.url));
+    }
+
+    return NextResponse.next();
+  },
+  {
+    secret: process.env.SECRET,
+    callbacks: {
+      authorized: ({ token }) => {
+        return !!token;
+      },
+    },
+    pages: {
+      signIn: "/auth/signin",
+    },
+  }
 );
 
 export const config = {
-	matcher: ["/user/:path*", "/admin/:path*"],
+  matcher: ["/user/:path*", "/admin/:path*"],
 };
