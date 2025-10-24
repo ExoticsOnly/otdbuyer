@@ -29,7 +29,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
         <div>
           {/* <Image src={logo} alt="Logo" /> */}
         </div>
-        {userRole === "USER" && (
+        {/* {userRole === "USER" && (
           <div className="items-center flex flex-row justify-around w-full">
             <a href="/find-your-car?page=1">Find your Car</a>
             <a href="/sell-your-car">Sell your Car</a>
@@ -39,7 +39,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
             </a>
             <a href="">Research</a>
           </div>
-        )}
+        )} */}
 
         <div className="flex items-center justify-end gap-5 w-[30%]">
           {/* Wrap ThemeToggler to prevent stretching */}

@@ -23,7 +23,7 @@ export default function Sidebar({
 	sidebarOthersData,
 	sidebarData,
 	sidebarRef,
-}: SidebarProps) {
+}: any) {
 	const pathname = usePathname();
 
 	return (
@@ -58,7 +58,7 @@ export default function Sidebar({
 						Main menu
 					</h3>
 					<ul className='space-y-1'>
-						{sidebarData.map((item, key) => {
+						{sidebarData.map((item: any, key: any) => {
 							const isActive = pathname === item.path;
 
 							return (
@@ -105,7 +105,7 @@ export default function Sidebar({
 						Others
 					</h3>
 					<ul className='space-y-1'>
-						{sidebarOthersData.map((item) => {
+						{sidebarOthersData.map((item: any) => {
 							const isActive = pathname === item.path;
 
 							return (

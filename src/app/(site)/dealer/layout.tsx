@@ -2,14 +2,17 @@
 import { useState } from "react";
 import Sidebar from "@/components/Common/Dashboard/Sidebar";
 import Header from "@/components/Common/Dashboard/Header";
-import { dealerMenuData } from "@/staticData/sidebarData";
+import { dealerMenuData, userMenuData } from "@/staticData/sidebarData";
 import { Provider } from "react-redux";
 
 import store from "../../redux/store";
+import { useSession } from "next-auth/react";
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
     const [openSidebar, setOpenSidebar] = useState(false);
+    const { data: session } = useSession();
 
+    const ROLE = session?.user?.role;
     return (
         <>
             <Provider store={store}>
@@ -19,7 +22,7 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
                         openSidebar ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
                     }`}
                 >
-                    <Sidebar sidebarData={dealerMenuData} />
+                    <Sidebar sidebarData={ROLE === "USER" ? userMenuData : dealerMenuData} />
                 </aside>
                 <div
                     onClick={() => setOpenSidebar(false)}
