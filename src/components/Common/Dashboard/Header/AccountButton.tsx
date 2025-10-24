@@ -17,7 +17,7 @@ export default function AccountButton({ user, company }: any) {
 					className='h-[48px] min-w-[48px] overflow-hidden rounded-full'
 				/>
 				<p className='font-satoshi text-base font-medium capitalize text-dark dark:text-white'>
-					{user && user.name ? user?.name.split(" ")[0] : user.company?.name && user.company?.name.split(" ")[0]}
+					{user && user.name ? user?.name.split(" ")[0] : user && user.company?.name && user.company?.name.split(" ")[0]}
 				</p>
 
 				<svg
