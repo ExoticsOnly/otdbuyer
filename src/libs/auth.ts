@@ -7,11 +7,21 @@ import GoogleProvider from "next-auth/providers/google";
 import EmailProvider from "next-auth/providers/email";
 import { getServerSession } from "next-auth";
 import bcrypt from "bcrypt";
-import { User } from "@prisma/client";
+import { User, Company } from "@prisma/client";
 
+// Extend the default session and JWT types
 declare module "next-auth" {
   interface Session extends DefaultSession {
-    user: User & DefaultSession["user"];
+    user: User &
+      DefaultSession["user"] & {
+        companyId?: number | null;
+        company?: Company | null;
+      };
+  }
+
+  interface JWT {
+    companyId?: number | null;
+    company?: Company | null;
   }
 }
 
@@ -36,7 +46,7 @@ export const authOptions: NextAuthOptions = {
       },
 
       async authorize(credentials) {
-        // check to see if eamil and password is there
+        // check to see if email and password is there
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Please enter an email or password");
         }
@@ -45,6 +55,9 @@ export const authOptions: NextAuthOptions = {
         const user = await prisma.user.findUnique({
           where: {
             email: credentials.email,
+          },
+          include: {
+            Company: true, // Include company data if exists
           },
         });
 
@@ -84,7 +97,7 @@ export const authOptions: NextAuthOptions = {
       },
 
       async authorize(credentials) {
-        // check to see if eamil and password is there
+        // check to see if email and password is there
         if (!credentials?.adminEmail || !credentials?.userEmail) {
           throw new Error("User email or Admin email is missing");
         }
@@ -99,6 +112,9 @@ export const authOptions: NextAuthOptions = {
           where: {
             email: credentials.userEmail.toLocaleLowerCase(),
           },
+          include: {
+            Company: true, // Include company data
+          },
         });
 
         if (!admin || admin.role !== "ADMIN") {
@@ -112,6 +128,7 @@ export const authOptions: NextAuthOptions = {
         return user;
       },
     }),
+
     CredentialsProvider({
       name: "fetchSession",
       id: "fetchSession",
@@ -124,7 +141,7 @@ export const authOptions: NextAuthOptions = {
       },
 
       async authorize(credentials) {
-        // check to see if eamil and password is there
+        // check to see if email and password is there
         if (!credentials?.email) {
           throw new Error("User email is missing");
         }
@@ -132,6 +149,9 @@ export const authOptions: NextAuthOptions = {
         const user = await prisma.user.findUnique({
           where: {
             email: credentials.email.toLocaleLowerCase(),
+          },
+          include: {
+            Company: true, // Include company data
           },
         });
 
@@ -166,18 +186,30 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
 
-  // In your authOptions
   callbacks: {
     jwt: async (payload: any) => {
       const { token, trigger, session, user, account } = payload;
 
       // Assign default role for new OAuth users
       if (account && user && !user.role) {
-        // Set default role based on your logic
-        token.role = "USER"; // or "ADMIN" based on your needs
+        token.role = "USER";
       }
 
+      // Handle session updates (e.g., when company is created)
       if (trigger === "update") {
+        // Fetch latest user data with company
+        if (session?.user?.email) {
+          const updatedUser = await prisma.user.findUnique({
+            where: { email: session.user.email },
+            include: { Company: true },
+          });
+
+          if (updatedUser) {
+            token.companyId = updatedUser.companyId;
+            token.company = updatedUser.Company;
+          }
+        }
+
         return {
           ...token,
           ...session.user,
@@ -190,18 +222,30 @@ export const authOptions: NextAuthOptions = {
         };
       }
 
+      // Initial login - add user data including company
       if (user) {
+        // Fetch company data if user is a DEALER
+        let companyData = null;
+        if (user.companyId) {
+          companyData = await prisma.company.findUnique({
+            where: { id: user.companyId },
+          });
+        }
+
         return {
           ...token,
           uid: user.id,
           priceId: user.priceId,
           currentPeriodEnd: user.currentPeriodEnd,
           subscriptionId: user.subscriptionId,
-          role: user.role || "USER", // Default to USER if no role
+          role: user.role || "USER",
           picture: user.image,
           image: user.image,
+          companyId: user.companyId || null,
+          company: companyData || (user as any).Company || null, // From include in authorize
         };
       }
+
       return token;
     },
 
@@ -215,8 +259,10 @@ export const authOptions: NextAuthOptions = {
             priceId: token.priceId,
             currentPeriodEnd: token.currentPeriodEnd,
             subscriptionId: token.subscriptionId,
-            role: token.role || "USER", // Ensure role is always set
+            role: token.role || "USER",
             image: token.picture,
+            companyId: token.companyId || null,
+            company: token.company || null,
           },
         };
       }
@@ -224,7 +270,7 @@ export const authOptions: NextAuthOptions = {
     },
   },
 
-  // debug: process.env.NODE_ENV === "developement",
+  // debug: process.env.NODE_ENV === "development",
 };
 
 export const getAuthSession = async () => {

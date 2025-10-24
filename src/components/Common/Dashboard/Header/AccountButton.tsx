@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import AccountMenu from "../../AccountMenu";
 
-export default function AccountButton({ user }: any) {
+export default function AccountButton({ user, company }: any) {
 	const profilePic = user?.image
 		? user.image.includes("http")
 			? user.image
@@ -17,7 +17,7 @@ export default function AccountButton({ user }: any) {
 					className='h-[48px] min-w-[48px] overflow-hidden rounded-full'
 				/>
 				<p className='font-satoshi text-base font-medium capitalize text-dark dark:text-white'>
-					{user?.name.split(" ")[0]}
+					{user && user.name ? user?.name.split(" ")[0] : user.company?.name && user.company?.name.split(" ")[0]}
 				</p>
 
 				<svg

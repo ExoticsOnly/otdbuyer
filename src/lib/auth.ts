@@ -1,4 +1,7 @@
 import { NextRequest } from "next/server";
+import jwt from "jsonwebtoken";
+
+const SECRET = process.env.SECRET || "your-secret-key";
 
 export interface AuthContext {
   id: string;
@@ -8,12 +11,36 @@ export interface AuthContext {
 }
 
 export function getAuthContext(req: NextRequest): AuthContext {
-  return {
-    id: req.headers.get("x-user-id") || "",
-    email: req.headers.get("x-user-email") || "",
-    companyId: parseInt(req.headers.get("x-company-id") || "0"),
-    role: req.headers.get("x-user-role") || "",
-  };
+  // Read JWT directly from cookies
+  const token = req.cookies.get("otdjwt")?.value;
+
+  if (!token) {
+    return {
+      id: "",
+      email: "",
+      companyId: 0,
+      role: "",
+    };
+  }
+
+  try {
+    const decoded = jwt.verify(token, SECRET) as any;
+
+    return {
+      id: decoded.id || "",
+      email: decoded.email || "",
+      companyId: decoded.companyId || 0,
+      role: decoded.role || "",
+    };
+  } catch (err) {
+    console.error("JWT verification failed:", err);
+    return {
+      id: "",
+      email: "",
+      companyId: 0,
+      role: "",
+    };
+  }
 }
 
 export function checkRole(
@@ -24,7 +51,7 @@ export function checkRole(
 }
 
 export const ROLES = {
-  ADMIN: "Administrator",
+  ADMIN: "DEALER",
   MANAGER: "Manager",
   USER: "User",
 };

@@ -34,7 +34,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
             <a href="/find-your-car?page=1">Find your Car</a>
             <a href="/sell-your-car">Sell your Car</a>
             <a href="/about">About</a>
-            <a href={process.env.NEXT_PUBLIC_DEALER_CLIENT_URL + "signup"}>
+            <a href={"/auth/signup/dealer"}>
               Dealer Sign Up
             </a>
             <a href="">Research</a>
@@ -47,7 +47,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
             <ThemeToggler />
           </div>
           {/* <Notifications role={session?.user?.role as string} /> */}
-          <AccountButton user={session?.user} />
+          <AccountButton user={session?.user} company={session?.user?.company} />
         </div>
       </div>
     </div>

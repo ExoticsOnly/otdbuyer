@@ -46,7 +46,7 @@ const Footer = () => {
                 <h2 className="mb-5 font-satoshi text-lg font-bold -tracking-[0.2px] text-white">
                   <a
                     className="text-gray-5 duration-200 ease-out hover:text-white"
-                    href={process.env.NEXT_PUBLIC_DEALER_CLIENT_URL + "signup"}
+                    href={process.env.SITE_URL + "/auth/signup/dealer"}
                   >
                     Dealer Sign Up
                   </a>
@@ -81,7 +81,7 @@ const Footer = () => {
                 <h2 className="mb-5 font-satoshi text-lg font-bold -tracking-[0.2px] text-white">
                   <a
                     className="text-gray-5 duration-200 ease-out hover:text-white"
-                    href={process.env.NEXT_PUBLIC_DEALER_CLIENT_URL + "login"}
+                    href={process.env.SITE_URL + "/login"}
                   >
                     Dealer Sign In
                   </a>
