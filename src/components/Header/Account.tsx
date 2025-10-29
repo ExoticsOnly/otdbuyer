@@ -11,7 +11,7 @@ const Account = ({ navbarOpen }: { navbarOpen: boolean }) => {
 		<div className='group relative block'>
 			<button
 				onClick={() => setDropdown(!dropdown)}
-				className={`ml-5 flex items-center rounded-lg bg-primary px-5 py-2 font-satoshi font-medium text-white hover:bg-primary-dark `}
+				className={`ml-5 flex items-center rounded-lg px-5 py-2 font-satoshi font-medium text-white bg-primary dark:bg-primary-dark`}
 			>
 				Account
 				<svg

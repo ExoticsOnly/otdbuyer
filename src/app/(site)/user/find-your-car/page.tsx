@@ -14,7 +14,7 @@ export default async function FindYouCar({
   const { data = [], totalCount = 0, totalPages = 0 } = listings;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background mt-20">
       <div className="container mx-auto px-4 py-8">
         <div className="flex gap-6">
           {/* Sidebar - Fixed Width */}
@@ -29,7 +29,7 @@ export default async function FindYouCar({
             {/* Header Section */}
             <div className="mb-6">
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-bold tracking-tight">
+                <h1 className="text-2xl font-bold tracking-tight dark:text-white">
                   Available Vehicles
                 </h1>
                 <Badge variant="secondary" className="text-sm">

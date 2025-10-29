@@ -53,5 +53,5 @@ export function checkRole(
 export const ROLES = {
   ADMIN: "DEALER",
   MANAGER: "Manager",
-  USER: "User",
+  USER: "USER",
 };

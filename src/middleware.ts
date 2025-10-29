@@ -19,7 +19,7 @@ export default withAuth(
 
     // Block non-admins from admin routes
     if (pathname.startsWith("/admin") && !isAdmin) {
-      return NextResponse.redirect(new URL("/user", req.url));
+      return NextResponse.redirect(new URL("/user/find-your-car?page=1", req.url));
     }
 
     // Block non-users from user routes

@@ -78,7 +78,7 @@ model User {
   passwordResetTokenExp DateTime?
   phone                 String?
   priceId               String?      @map(name: "price_id")
-  role                  String?      @default("User")
+  role                  String?      @default("USER")
   sessions              Session[]
   status                String?
   subscriptionId        String?      @unique @map(name: "subscription_id")
