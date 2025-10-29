@@ -38,6 +38,7 @@
 		"@radix-ui/react-slot": "^1.2.3",
 		"@reduxjs/toolkit": "^2.9.1",
 		"@sanity/block-content-to-react": "^3.0.0",
+		"@sendgrid/mail": "^8.1.6",
 		"apexcharts": "^3.45.2",
 		"axios": "^1.6.5",
 		"bcrypt": "^5.1.1",

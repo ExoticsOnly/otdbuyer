@@ -1,16 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+import sgMail from "@sendgrid/mail";
 
-// Configure Nodemailer transporter with SMTP credentials
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_SERVER, // e.g., "smtp.gmail.com"
-  port: parseInt(process.env.SMTP_PORT || "587"), // e.g., 587 or 465
-  secure: process.env.SMTP_PORT === "465", // true for 465, false for other ports
-  auth: {
-    user: process.env.SMTP_LOGIN, // your SMTP username/email
-    pass: process.env.SMTP_PASSWORD, // your SMTP password
-  },
-});
+// Configure SendGrid with API key
+console.log("SendGrid API Key:", process.env.SENDGRID_API_KEY);
+sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,22 +25,22 @@ Your email code is: ${tempPassword}
 
 `;
 
-    // Email details for Nodemailer
-    const mailOptions = {
-      from: '"OutTheDoor" <noreply@leadcentral.io>', // sender address
-      to: email, // recipient email address
+    // Email configuration for SendGrid
+    const msg = {
+      to: email,
+      from: "noreply@outthedoor.ai", // Must be verified in SendGrid
       subject: "Email Code from OutTheDoor",
-      text: body.replace(/<br\/>/g, "\n").replace(/<\/?b>/g, ""), // plain text version
-      html: `<p>${body.replace(/\n/g, "<br/>")}</p>`, // HTML version
+      text: body.replace(/<br\/>/g, "\n").replace(/<\/?b>/g, ""),
+      html: `<p>${body.replace(/\n/g, "<br/>")}</p>`,
     };
 
-    // Send the email using Nodemailer
+    // Send email using SendGrid
     try {
-      await transporter.sendMail(mailOptions);
-    } catch (err) {
+      await sgMail.send(msg);
+    } catch (err: any) {
       console.error("Email sending error:", err);
       return NextResponse.json(
-        { message: "Failed to send email" },
+        { message: "Failed to send email", error: err.message },
         { status: 500 }
       );
     }
