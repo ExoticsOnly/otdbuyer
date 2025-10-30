@@ -1,112 +1,91 @@
+// components/RangeSlider.tsx
 "use client";
 
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
+import { useEffect, useRef, useState } from "react";
+import "./RangeSlider.css";
 
 interface RangeSliderProps {
   label: string;
   min: number;
-  max: number;
-  minVal: number;
-  maxVal: number;
   minLabel: string | number;
+  max: number;
   maxLabel: string | number;
-  onChangeMin: (e: { target: { value: number } }) => void;
-  onChangeMax: (e: { target: { value: number } }) => void;
+  minVal: number | string;
+  maxVal: number | string;
+  onRangeChange: (min: number, max: number) => void;
 }
 
 export default function RangeSlider({
   label,
-  min = 0,
-  max = 100,
+  min,
+  minLabel,
+  max,
+  maxLabel,
   minVal,
   maxVal,
-  minLabel,
-  maxLabel,
-  onChangeMin,
-  onChangeMax,
+  onRangeChange,
 }: RangeSliderProps) {
-  const formatValue = (value: number) => {
-    if (label === "Price") {
-      return `$${value.toLocaleString()}`;
+  const [localMin, setLocalMin] = useState(Number(minVal));
+  const [localMax, setLocalMax] = useState(Number(maxVal));
+  const minInputRef = useRef<HTMLInputElement>(null);
+  const maxInputRef = useRef<HTMLInputElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const minGap = 0;
+
+  // Update track bar styling
+  useEffect(() => {
+    if (trackRef.current) {
+      const minPercent = ((localMin - min) / (max - min)) * 100;
+      const maxPercent = ((localMax - min) / (max - min)) * 100;
+      trackRef.current.style.left = `${minPercent}%`;
+      trackRef.current.style.right = `${100 - maxPercent}%`;
     }
-    if (label === "Mileage") {
-      return value.toLocaleString();
+  }, [localMin, localMax, min, max]);
+
+  const handleMinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = Number(e.target.value);
+    if (value <= localMax - minGap) {
+      setLocalMin(value);
+      onRangeChange(value, localMax);
     }
-    return value.toString();
   };
 
-  const getStep = () => {
-    if (label === "Year") return 1;
-    if (label === "Price") return 5000;
-    if (label === "Mileage") return 5000;
-    return 1;
+  const handleMaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = Number(e.target.value);
+    if (value >= localMin + minGap) {
+      setLocalMax(value);
+      onRangeChange(localMin, value);
+    }
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header with current range */}
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium text-foreground">{label}</Label>
-        <span className="text-sm font-semibold text-primary">
-          {formatValue(minVal || min)} - {formatValue(maxVal || max)}
-        </span>
+    <div className="range-slider-container">
+      <div className="range-slider-track">
+        <div ref={trackRef} className="range-slider-fill" />
+        <input
+          ref={minInputRef}
+          type="range"
+          min={min}
+          max={max}
+          value={localMin}
+          onChange={handleMinChange}
+          className="range-slider-input range-slider-input-min"
+        />
+        <input
+          ref={maxInputRef}
+          type="range"
+          min={min}
+          max={max}
+          value={localMax}
+          onChange={handleMaxChange}
+          className="range-slider-input range-slider-input-max"
+        />
       </div>
-
-      {/* Dual Range Slider */}
-      <div className="space-y-4">
-        {/* Min Slider */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor={`${label}-min`} className="text-xs text-muted-foreground">
-              Minimum
-            </Label>
-            <span className="text-xs font-medium">{formatValue(minVal || min)}</span>
-          </div>
-          <Slider
-            id={`${label}-min`}
-            min={min}
-            max={maxVal || max}
-            step={getStep()}
-            value={[minVal || min]}
-            onValueChange={([value]: any) => {
-              if (value < (maxVal || max)) {
-                onChangeMin({ target: { value } });
-              }
-            }}
-            className="w-full"
-          />
-        </div>
-
-        {/* Max Slider */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor={`${label}-max`} className="text-xs text-muted-foreground">
-              Maximum
-            </Label>
-            <span className="text-xs font-medium">{formatValue(maxVal || max)}</span>
-          </div>
-          <Slider
-            id={`${label}-max`}
-            min={minVal || min}
-            max={max}
-            step={getStep()}
-            value={[maxVal || max]}
-            onValueChange={([value]: any) => {
-              if (value > (minVal || min)) {
-                onChangeMax({ target: { value } });
-              }
-            }}
-            className="w-full"
-          />
-        </div>
-      </div>
-
-      {/* Min/Max Labels */}
-      <div className="flex justify-between text-xs text-muted-foreground">
-        <span>{minLabel}</span>
-        <span>{maxLabel}</span>
+      <div className="range-slider-labels">
+        <span className="range-slider-value">{localMin}</span>
+        <span className="range-slider-divider">-</span>
+        <span className="range-slider-value">{localMax}</span>
       </div>
     </div>
   );

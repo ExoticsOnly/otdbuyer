@@ -48,6 +48,14 @@ export default function Sidebar() {
     router.push(pathname);
   };
 
+  // Single handler for all range changes
+  const handleRangeChange = (filterName, min, max) => {
+    setSearch({
+      ...search,
+      [filterName]: { min, max },
+    });
+  };
+
   return (
     <Card className="w-full">
       <CardHeader>
@@ -86,87 +94,65 @@ export default function Sidebar() {
           />
         </div>
 
+        {/* Trim Input */}
+        <div className="space-y-2">
+          <Label htmlFor="trim">Trim</Label>
+          <Input
+            id="trim"
+            placeholder="Enter trim"
+            value={search.trim || ""}
+            onChange={(e) => setSearch({ ...search, trim: e.target.value })}
+          />
+        </div>
+
         <Separator />
 
-        {/* Price Range */}
+        {/* Price Range - Dual Knob Slider */}
         <div className="space-y-3">
           <Label className="text-base font-semibold">Price Range</Label>
           <RangeSlider
             label="Price"
             max={1000000}
             maxLabel="$1,000,000"
-            maxVal={search?.price?.max || 1000000}
             min={0}
             minLabel="$0"
             minVal={search?.price?.min || 0}
-            onChangeMin={(e) => {
-              setSearch({
-                ...search,
-                price: { ...search.price, min: e.target.value },
-              });
-            }}
-            onChangeMax={(e) => {
-              setSearch({
-                ...search,
-                price: { ...search.price, max: e.target.value },
-              });
-            }}
+            maxVal={search?.price?.max || 1000000}
+            onChange={(min, max) => handleRangeChange("price", min, max)}
           />
         </div>
 
         <Separator />
 
-        {/* Mileage Range */}
+        {/* Mileage Range - Dual Knob Slider */}
         <div className="space-y-3">
           <Label className="text-base font-semibold">Mileage Range</Label>
           <RangeSlider
             label="Mileage"
             max={500000}
             maxLabel="500,000"
-            maxVal={search?.mileage?.max || 500000}
             min={0}
             minLabel="0"
             minVal={search?.mileage?.min || 0}
-            onChangeMin={(e) => {
-              setSearch({
-                ...search,
-                mileage: { ...search.mileage, min: e.target.value },
-              });
-            }}
-            onChangeMax={(e) => {
-              setSearch({
-                ...search,
-                mileage: { ...search.mileage, max: e.target.value },
-              });
-            }}
+            maxVal={search?.mileage?.max || 500000}
+            onChange={(min, max) => handleRangeChange("mileage", min, max)}
           />
         </div>
 
         <Separator />
 
-        {/* Year Range */}
+        {/* Year Range - Dual Knob Slider */}
         <div className="space-y-3">
           <Label className="text-base font-semibold">Year Range</Label>
           <RangeSlider
             label="Year"
             max={new Date().getFullYear()}
             maxLabel={new Date().getFullYear()}
-            maxVal={search?.year?.max || new Date().getFullYear()}
             min={1940}
             minLabel={1940}
             minVal={search?.year?.min || 1940}
-            onChangeMin={(e) => {
-              setSearch({
-                ...search,
-                year: { ...search.year, min: e.target.value },
-              });
-            }}
-            onChangeMax={(e) => {
-              setSearch({
-                ...search,
-                year: { ...search.year, max: e.target.value },
-              });
-            }}
+            maxVal={search?.year?.max || new Date().getFullYear()}
+            onChange={(min, max) => handleRangeChange("year", min, max)}
           />
         </div>
 
