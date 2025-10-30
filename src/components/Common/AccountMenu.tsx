@@ -8,6 +8,7 @@ const AccountMenu = ({ user }: any) => {
 	const pathname = usePathname();
 	const sidebarData = user?.role === "USER" ? userMenuData : adminMenuData;
 
+	//test
 	const profilePic = user?.image
 		? user.image.includes("http")
 			? user.image
