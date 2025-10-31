@@ -1,110 +1,110 @@
 import Image from "next/image";
 import React from "react";
-import brandData from "./brandData";
 import Link from "next/link";
+import Header from "@/components/Header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { Search, Sparkles } from "lucide-react";
 
 const Hero = () => {
-	return (
-		<section className='relative z-1 overflow-hidden pb-17.5 pt-30 lg:pb-20 lg:pt-30 xl:pb-25 xl:pt-[170px]'>
-			<div className='mx-auto w-full max-w-[740px] px-4 text-center sm:px-8 xl:px-0'>
-				<h1 className='mb-5 font-satoshi text-heading-4 font-bold -tracking-[1.6px] text-black dark:text-white lg:text-heading-2 xl:text-[58px] xl:leading-[1.12]'>
-					Full-Stack{" "}
-					<span className='relative text-primary'>
-						SaaS Boilerplate
-						<span className='absolute bottom-0.5 left-0 h-2 w-full pl-1 pr-2'>
-							<svg
-								className='fill-current'
-								width='106%'
-								height='100%'
-								viewBox='0 0 100 7'
-								preserveAspectRatio='none'
-								xmlns='http://www.w3.org/2000/svg'
-							>
-								<path
-									fillRule='evenodd'
-									clipRule='evenodd'
-									d='M100 2.49998C100 1.50001 100 2.5 100 1.50001C64.2857 -0.240394 17.4603 3.99028 0 6.05927L0 2.05807C17.4603 0.641568 64.2857 0 100 2.49998Z'
-								/>
-							</svg>
-						</span>
-					</span>{" "}
-					Built on Next.js
-				</h1>
+  return (
+    <>
+      <Header />
+      <section className="relative z-10 overflow-hidden pb-20 pt-30 lg:pb-25 lg:pt-35 xl:pb-30 xl:pt-40">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8">
+          <div className="mx-auto max-w-4xl">
+            {/* Heading */}
+            <h1 className="mb-8 text-center font-satoshi text-4xl font-bold leading-tight tracking-tight text-black dark:text-white md:text-5xl lg:text-6xl xl:text-[58px] xl:leading-[1.12]">
+              Buy smarter. Drive happier.
+              <br />
+              <span className="text-primary">Know your total cost upfront.</span>
+            </h1>
 
-				<p className='mx-auto mb-7.5 w-full max-w-[580px] text-lg -tracking-[0.2px] dark:text-gray-5'>
-					A full-stack SaaS boilerplate and starter kit comes with all essential
-					integrations, pages, components, user/admin dashboards, landing page,
-					design source and everything you need to turn your feature-rich SaaS
-					startup idea into reality in a day!
-				</p>
+            {/* Search Card */}
+            <Card className="mb-4 p-6 shadow-lg">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Condition" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="used">Used</SelectItem>
+                    <SelectItem value="certified">Certified Pre-Owned</SelectItem>
+                  </SelectContent>
+                </Select>
 
-				<Link
-					href='/auth/signin'
-					className='inline-flex items-center gap-4 rounded-full bg-black py-2 pl-7.5 pr-2 font-satoshi font-medium text-white hover:bg-opacity-90 dark:bg-primary'
-				>
-					<span> Try Demo </span>
-					<span className='inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-white dark:bg-white dark:text-primary'>
-						<svg
-							className='fill-current'
-							width='20'
-							height='20'
-							viewBox='0 0 20 20'
-							fill='none'
-							xmlns='http://www.w3.org/2000/svg'
-						>
-							<path
-								fillRule='evenodd'
-								clipRule='evenodd'
-								d='M7.5 5.625C7.15482 5.625 6.875 5.34518 6.875 5C6.875 4.65482 7.15482 4.375 7.5 4.375H15C15.3452 4.375 15.625 4.65482 15.625 5V12.5C15.625 12.8452 15.3452 13.125 15 13.125C14.6548 13.125 14.375 12.8452 14.375 12.5V6.50888L5.44194 15.4419C5.19786 15.686 4.80214 15.686 4.55806 15.4419C4.31398 15.1979 4.31398 14.8021 4.55806 14.5581L13.4911 5.625H7.5Z'
-							/>
-						</svg>
-					</span>
-				</Link>
-			</div>
+                <Select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Any Makes" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="toyota">Toyota</SelectItem>
+                    <SelectItem value="honda">Honda</SelectItem>
+                    <SelectItem value="ford">Ford</SelectItem>
+                    <SelectItem value="chevrolet">Chevrolet</SelectItem>
+                  </SelectContent>
+                </Select>
 
-			{/* <!-- Hero brands --> */}
-			<div className='mx-auto mt-20 w-full max-w-[1170px] px-4 sm:px-8 lg:mt-25 xl:mt-32.5 xl:px-0'>
-				<h2 className='text-center font-satoshi text-lg font-medium text-black dark:text-white'>
-					Built by the same team behind numerous successful SaaS and digital
-					products
-				</h2>
+                <Select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Any Models" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Models</SelectItem>
+                    <SelectItem value="sedan">Sedan</SelectItem>
+                    <SelectItem value="suv">SUV</SelectItem>
+                    <SelectItem value="truck">Truck</SelectItem>
+                  </SelectContent>
+                </Select>
 
-				<div className='mt-9 flex flex-wrap items-center justify-center gap-7.5 xl:gap-16'>
-					{/* <!-- brand item --> */}
-					{brandData?.map((brand, key) => (
-						<Link
-							key={key}
-							href={brand.link}
-							aria-label={brand.name}
-							className='text-dark-4 duration-300 ease-in-out hover:text-dark-3 dark:hover:text-white'
-						>
-							{brand.image}
-						</Link>
-					))}
-				</div>
-			</div>
+                <Select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Price" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0-10000">Under $10,000</SelectItem>
+                    <SelectItem value="10000-20000">$10,000 - $20,000</SelectItem>
+                    <SelectItem value="20000-30000">$20,000 - $30,000</SelectItem>
+                    <SelectItem value="30000+">$30,000+</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-			{/* <!-- Hero Bg Shapes --> */}
-			<div className='hidden sm:block'>
-				<div className='absolute left-0 top-0 -z-1'>
-					<Image
-						src='/images/hero/hero-shape-01.svg'
-						alt='shape'
-						width={340}
-						height={480}
-					/>
-				</div>
-				<div className='absolute right-0 top-0 -z-1'>
-					<Image
-						src='/images/hero/hero-shape-02.svg'
-						alt='shape'
-						width={425}
-						height={682}
-					/>
-				</div>
-			</div>
-		</section>
-	);
+              <Button className="mt-4 w-full" size="lg">
+                <Search className="mr-2 h-4 w-4" />
+                Search Vehicles
+              </Button>
+            </Card>
+
+            {/* AI Recommendations */}
+            <Card className="p-4 shadow-md">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                <div className="relative flex-1">
+                  <Sparkles className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Not sure what you're looking for? Get AI recommendations..."
+                    className="pl-10"
+                  />
+                </div>
+                <Button variant="secondary" className="md:w-auto">
+                  Get Recommendations
+                </Button>
+              </div>
+            </Card>
+          </div>
+        </div>
+      </section>
+    </>
+  );
 };
 
 export default Hero;

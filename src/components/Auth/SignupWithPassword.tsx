@@ -10,13 +10,14 @@ import { integrations, messages } from "../../../integrations.config";
 
 const SignupWithPassword = () => {
 	const [data, setData] = useState({
-		name: "",
+		firstName: "",
+		lastName: "",
 		email: "",
 		password: "",
 	});
 
 	const [loading, setLoading] = useState(false);
-	const { name, email, password } = data;
+	const { firstName, lastName, email, password } = data;
 
 	const router = useRouter();
 
@@ -34,15 +35,18 @@ const SignupWithPassword = () => {
 			return toast.error(messages.auth);
 		}
 
-		if (!name.trim() || !email || !password) {
+		if (!firstName.trim() || !lastName.trim() || !email || !password) {
 			return toast.error("Please fill in all fields!");
 		}
 
 		setLoading(true);
 
 		try {
+			// Combine first name and last name with space
+			const fullName = `${firstName.trim()} ${lastName.trim()}`;
+
 			const res = await axios.post("/api/user/register", {
-				name,
+				name: fullName,
 				email,
 				password,
 			});
@@ -50,12 +54,20 @@ const SignupWithPassword = () => {
 			if (res.status === 200) {
 				toast.success("User has been registered");
 				setData({
-					name: "",
+					firstName: "",
+					lastName: "",
 					email: "",
 					password: "",
 				});
 				setLoading(false);
-				signIn("credentials", { ...data, redirect: false }).then((callback) => {
+
+				// Sign in with combined name
+				signIn("credentials", {
+					name: fullName,
+					email,
+					password,
+					redirect: false
+				}).then((callback) => {
 					if (callback?.error) {
 						toast.error(callback.error);
 						setLoading(false);
@@ -79,17 +91,30 @@ const SignupWithPassword = () => {
 
 	return (
 		<form onSubmit={handleSubmit}>
-			<div className='mb-5 space-y-4'>
+			<div className='mb-2 space-y-4'>
+				{/* First Name and Last Name in a row */}
 				<InputGroup
-					label='Name'
-					placeholder='Enter your username'
-					maxlength='10'
+					label='First Name'
+					placeholder='Enter your first name'
+					maxlength='20'
 					type='text'
-					name='name'
+					name='firstName'
 					required
 					height='50px'
 					handleChange={handleChange}
-					value={name}
+					value={firstName}
+				/>
+
+				<InputGroup
+					label='Last Name'
+					placeholder='Enter your last name'
+					maxlength='20'
+					type='text'
+					name='lastName'
+					required
+					height='50px'
+					handleChange={handleChange}
+					value={lastName}
 				/>
 
 				<InputGroup

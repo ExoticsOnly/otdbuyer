@@ -1,8 +1,8 @@
 const integrations = {
 	isAuthEnabled: true,
-	isMailchimpEnabled: true,
-	isOpenAIEnabled: true,
-	isSanityEnabled: true,
+	isMailchimpEnabled: false,
+	isOpenAIEnabled: false,
+	isSanityEnabled: false,
 };
 
 const messages = {

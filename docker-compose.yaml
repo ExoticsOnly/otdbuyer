@@ -6,18 +6,18 @@ networks:
 
 services:
   postgres:
-    container_name: postgres
+    container_name: postgres-buyer
     environment:
       POSTGRES_USER: ADMIN
       POSTGRES_PASSWORD: PASS
       POSTGRES_DB: OTD
     expose: 
-      - 5432
+      - 5433
     image: postgres:latest
     networks:
       - otd-network
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -27,7 +27,7 @@ services:
     depends_on:
       - postgres
     environment:
-      DATABASE_URL: "postgresql://ADMIN:PASS@postgres:5432/OTD?schema=public"
+      DATABASE_URL: "postgresql://ADMIN:PASS@localhost:5432/OTD?schema=public"
     networks:
       - otd-network
 

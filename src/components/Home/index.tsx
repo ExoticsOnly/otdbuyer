@@ -14,14 +14,6 @@ const Home = () => {
 	return (
 		<>
 			<Hero />
-			<Features />
-			<FeaturesWithImage />
-			<Counter />
-			<CallToAction />
-			<Testimonials />
-			<FAQ />
-			<Newsletter />
-			{integrations?.isSanityEnabled && <Blog />}
 		</>
 	);
 };

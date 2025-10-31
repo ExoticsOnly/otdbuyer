@@ -25,7 +25,7 @@ export default function RootLayout({
 						showSpinner={false}
 						shadow='none'
 					/>
-					<HeaderWrapper />
+					{/* <HeaderWrapper /> */}
 					{children}
 					<FooterWrapper />
 				</Providers>

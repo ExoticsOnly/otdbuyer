@@ -48,7 +48,7 @@ const DemoSignin = () => {
 
 			if (callback?.ok && !callback?.error) {
 				toast.success("Logged in successfully");
-				router.push("/user");
+				router.push("/user/find-your-car?page=1");
 
 				setLoading({ ...loading, [role]: true });
 			}

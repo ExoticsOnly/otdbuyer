@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { absoluteUrl } from "@/libs/uitls";
+import { absoluteUrl } from "@/libs/utils";
 import { isAuthorized } from "@/libs/isAuthorized";
 
 export async function POST(request: Request) {

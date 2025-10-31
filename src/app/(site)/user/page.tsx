@@ -2,6 +2,7 @@ import React from "react";
 import Breadcrumb from "@/components/Common/Dashboard/Breadcrumb";
 import AccountSettings from "@/components/User/AccountSettings";
 import { Metadata } from "next";
+import FindYouCar from "./find-your-car/page";
 
 export const metadata: Metadata = {
 	title: `User Dashboard - ${process.env.SITE_NAME}`,
@@ -12,8 +13,7 @@ export const metadata: Metadata = {
 const page = () => {
 	return (
 		<>
-			<Breadcrumb pageTitle='Account Settings' />
-			<AccountSettings />
+			{/* <FindYouCar searchParams={{data: [], totalCount: 0, totalPages: 0}} /> */}
 		</>
 	);
 };

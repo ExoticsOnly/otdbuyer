@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
+import { signIn, getSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+import toast from "react-hot-toast";
+
+import { integrations, messages } from "../../../integrations.config";
 import FormButton from "../Common/Dashboard/FormButton";
 import InputGroup from "../Common/Dashboard/InputGroup";
-import toast from "react-hot-toast";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Loader from "../Common/Loader";
-import { integrations, messages } from "../../../integrations.config";
 
 export default function SigninWithPassword() {
 	const [data, setData] = useState({
@@ -40,7 +41,7 @@ export default function SigninWithPassword() {
 
 		setLoading(true);
 
-		signIn("credentials", { ...data, redirect: false }).then((callback) => {
+		signIn("credentials", { ...data, redirect: false }).then(async (callback) => {
 			if (callback?.error) {
 				toast.error(callback.error);
 				setLoading(false);
@@ -48,9 +49,19 @@ export default function SigninWithPassword() {
 
 			if (callback?.ok && !callback?.error) {
 				toast.success("Logged in successfully");
+
+				// Get the session to access user role
+				const session = await getSession();
+
+				// Redirect based on role
+				if (session?.user?.role === "DEALER") {
+					router.push("/dealer");
+				} else {
+					router.push("/find-your-car?page=1");
+				}
+
 				setLoading(false);
 				setData({ email: "", password: "", remember: false });
-				router.push("/admin");
 			}
 		});
 	};

@@ -1,5 +1,16 @@
 /** @type {import('next').NextConfig} */
 
+// set origin header
+const originalFetch = global.fetch;
+
+global.fetch = async (url, options = {}) => {
+  options.headers = {
+    ...options.headers,
+    Origin: process.env.NEXT_PUBLIC_CLIENT_URL || 'http://localhost:3000',
+  };
+  return originalFetch(url, options);
+};
+
 const nextConfig = {
 	images: {
 		domains: ["localhost", "outthedoor.ai"],

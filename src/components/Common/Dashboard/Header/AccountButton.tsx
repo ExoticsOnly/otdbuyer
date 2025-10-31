@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import AccountMenu from "../../AccountMenu";
 
-export default function AccountButton({ user }: any) {
+export default function AccountButton({ user, company }: any) {
 	const profilePic = user?.image
 		? user.image.includes("http")
 			? user.image
@@ -9,15 +9,15 @@ export default function AccountButton({ user }: any) {
 		: "/images/dashboard/profile-avatar.png";
 
 	return (
-		<div className='group relative flex items-center'>
-			<div className='flex items-center gap-4'>
+		<div className='group relative flex items-center justify-center min-w-[6rem]'>
+			<div className='flex items-center justify-center gap-1'>
 				<img
 					src={profilePic}
 					alt='profile name'
-					className='h-[48px] w-[48px] overflow-hidden rounded-full'
+					className='h-[48px] min-w-[48px] overflow-hidden rounded-full'
 				/>
 				<p className='font-satoshi text-base font-medium capitalize text-dark dark:text-white'>
-					{user?.name}
+					{user && user.name ? user?.name.split(" ")[0] : user && user.company?.name && user.company?.name.split(" ")[0]}
 				</p>
 
 				<svg

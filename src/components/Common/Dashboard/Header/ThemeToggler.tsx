@@ -6,15 +6,13 @@ export default function ThemeToggler() {
 	return (
 		<button
 			onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-			className='relative z-10 hidden h-12 w-full max-w-24 cursor-pointer items-center justify-between rounded-3xl bg-gray-3 p-[5px] dark:bg-white/5 sm:flex'
+			className='theme-toggle relative z-10 hidden h-10 w-10 min-w-[40px] cursor-pointer items-center justify-center rounded-full bg-gray-3 dark:bg-white/5 sm:flex'
 		>
-			<span
-				className={`absolute left-[5px] top-1/2 -z-10 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-white text-dark transition-all duration-300 dark:translate-x-12 dark:bg-gray-dark dark:text-white`}
-			></span>
-			<span className='flex h-[38px] w-[38px] items-center justify-center text-dark dark:text-white'>
+			{/* Sun icon - shows in light mode */}
+			<span className='absolute flex items-center justify-center text-dark transition-opacity duration-300 dark:opacity-0'>
 				<svg
-					width='20'
-					height='20'
+					width='16'
+					height='16'
 					viewBox='0 0 20 20'
 					fill='none'
 					xmlns='http://www.w3.org/2000/svg'
@@ -28,10 +26,11 @@ export default function ThemeToggler() {
 				</svg>
 			</span>
 
-			<span className='flex h-[38px] w-[38px] items-center justify-center text-dark dark:text-white'>
+			{/* Moon icon - shows in dark mode */}
+			<span className='absolute flex items-center justify-center text-white opacity-0 transition-opacity duration-300 dark:opacity-100'>
 				<svg
-					width='20'
-					height='20'
+					width='16'
+					height='16'
 					viewBox='0 0 20 20'
 					fill='none'
 					xmlns='http://www.w3.org/2000/svg'

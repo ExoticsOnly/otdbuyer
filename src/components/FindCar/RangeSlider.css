@@ -1,0 +1,99 @@
+/* components/RangeSlider.css */
+.range-slider-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.range-slider-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  background-color: #e5e7eb;
+  border-radius: 3px;
+  outline: none;
+}
+
+.range-slider-fill {
+  position: absolute;
+  height: 100%;
+  background-color: #3b82f6;
+  border-radius: 3px;
+  left: 0;
+  right: 100%;
+  pointer-events: none;
+}
+
+.range-slider-input {
+  position: absolute;
+  width: 100%;
+  height: 6px;
+  top: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+  z-index: 5;
+}
+
+.range-slider-input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background-color: #3b82f6;
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 5;
+}
+
+.range-slider-input::-webkit-slider-thumb:hover {
+  background-color: #2563eb;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.range-slider-input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background-color: #3b82f6;
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.range-slider-input::-moz-range-thumb:hover {
+  background-color: #2563eb;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Hide default Firefox track */
+.range-slider-input::-moz-range-track {
+  background: none;
+  border: none;
+}
+
+.range-slider-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.range-slider-value {
+  padding: 0 4px;
+}
+
+.range-slider-divider {
+  margin: 0 4px;
+}
