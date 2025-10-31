@@ -123,13 +123,13 @@ export default function Calculator({
           <br />
           <div className="flex justify-between">
             <p>Total Loan Interest Amount</p>
-            <p>${(term / 12) * (otdPrice - downPayment) * apr}</p>
+            <p>${(term || 0) / 12 * (otdPrice - downPayment) * (apr || 1)}</p>
           </div>
           <br />
 
           <div className="flex justify-between">
             <b>OutTheDoor Financed Cost</b>
-            <b>${(term / 12) * (otdPrice - downPayment) * apr + otdPrice}</b>
+            <b>${(term || 0) / 12 * (otdPrice - downPayment) * (apr || 1) + otdPrice}</b>
           </div>
           <br />
 
@@ -137,7 +137,7 @@ export default function Calculator({
             <b>Estimated Monthly Cost</b>
             <b>
               $
-              {((term / 12) * (otdPrice - downPayment) * apr + otdPrice) / term}
+              {((term || 0) / 12 * (otdPrice - downPayment) * (apr || 1) + otdPrice) / (term || 1)}
             </b>
           </div>
         </div>

@@ -28,7 +28,9 @@ const ActionMenu = ({
     <Button
       icon="ellipsis vertical"
       style={{ borderRadius: "50%", margin: "auto" }}
-    />
+    >
+      {""}
+    </Button>
   </Popup>
 );
 

@@ -34,15 +34,15 @@ const BaseMessage = styled(SemanticMessage)`
   }
 `;
 
-const getIconName = (type: string): SemanticICONS | string => {
+const getIconName = (type: string): SemanticICONS | undefined => {
   if (type === "ERROR") {
-    return "times circle outline";
+    return "times circle outline" as SemanticICONS;
   } else if (type === "SUCCESS") {
-    return "check circle outline";
+    return "check circle outline" as SemanticICONS;
   } else if (type === "WARNING") {
-    return "warning circle";
+    return "warning circle" as SemanticICONS;
   } else {
-    return "";
+    return undefined;
   }
 };
 

@@ -1,4 +1,4 @@
-export async function getListings({ searchParams }) {
+export async function getListings({ searchParams }: { searchParams: Record<string, string> }) {
   try {
     const res = await fetch(
       process.env.NEXT_PUBLIC_DEALER_URL +

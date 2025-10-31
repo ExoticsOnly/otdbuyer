@@ -1,4 +1,4 @@
-import { IUser } from "../../layout/types";
+import { IUser } from "../types";
 
 export interface IAddNewModal {
   setShowAddNewModal: (value: boolean) => void;

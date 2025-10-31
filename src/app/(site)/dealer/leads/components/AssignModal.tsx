@@ -26,7 +26,7 @@ import { putAssignedLead } from "../actions";
 import { ILead, setLeads } from "../../../../redux/leadsSlice";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
 
-const AssignModal = ({ row, setShowAssignModal, users }: IAssignModal) => {
+const AssignModal = ({ row, setShowAssignModal, users }: any) => {
   const dispatch = useAppDispatch();
   const leads = useAppSelector((state) => state.leads);
   const [formData, setFormData] = useState<any>({

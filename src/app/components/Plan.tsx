@@ -66,7 +66,7 @@ const StyledCard = styled(Card)`
   }
 `;
 
-const Plan = ({ btnText = 'Get Started', idx, onClick, p }: IPlan) => {
+const Plan = ({ btnText = 'Get Started', idx, onClick, p }: any) => {
   return (
     <StyledCard key={idx} primary={idx % 2}>
       <CardHeader>

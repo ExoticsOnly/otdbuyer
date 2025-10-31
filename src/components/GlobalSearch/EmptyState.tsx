@@ -1,11 +1,11 @@
 import React from "react";
 import { connectHits } from "react-instantsearch-dom";
-import { integrations, messages } from "../../../integrations.config";
+// import { integrations, messages } from "../../../integrations.config";
 
 const EmptyState = ({ hits }: any) => {
 	return (
 		<>
-			{!integrations?.isAlgoliaEnabled ? (
+			{/* {!integrations?.isAlgoliaEnabled ? (
 				<div className='p-8'>{messages.algolia}</div>
 			) : hits?.length == 0 ? (
 				<div className='p-8'>
@@ -13,7 +13,7 @@ const EmptyState = ({ hits }: any) => {
 						No items found...
 					</p>
 				</div>
-			) : null}
+			) : null} */}
 		</>
 	);
 };

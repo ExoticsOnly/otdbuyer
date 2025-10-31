@@ -6,9 +6,7 @@ import SearchBox from "./CustomSearchBox";
 import EmptyState from "./EmptyState";
 import { integrations } from "../../../integrations.config";
 
-// const appID = process.env.NEXT_PUBLIC_ALGOLIA_PROJECT_ID as string;
-// const apiKEY = process.env.NEXT_PUBLIC_ALGOLIA_API_KEY as string;
-// const INDEX = process.env.NEXT_PUBLIC_ALGOLIA_INDEX as string;
+const INDEX: string = process.env.NEXT_PUBLIC_ALGOLIA_INDEX || "";
 
 // const algoliaClient = algoliasearch(appID, apiKEY);
 
@@ -48,7 +46,7 @@ const GlobalSearchModal = (props: Props) => {
 								// @ts-ignore
 								insights={false}
 								// searchClient={algoliaClient}
-								indexName={INDEX}
+								indexName={INDEX || ""}
 							>
 								<SearchBox />
 								<EmptyState />

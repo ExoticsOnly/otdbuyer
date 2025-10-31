@@ -38,7 +38,7 @@ import RemoveUserModal from "./components/RemoveUserModal";
 import { IGetAndSetLeads } from "../leads/types";
 import { IUser } from "../types";
 
-export const columnMap = {
+const columnMap = {
   email: "Email",
   make: "Make",
   name: "Full Name",

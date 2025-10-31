@@ -25,7 +25,7 @@ const getLeads = async ({
   }
 };
 
-const putAssignedLead = async ({ formData }: IPutAssignedLeadFormData) => {
+const putAssignedLead = async ({ formData }: any) => {
   try {
     const res = await put("assignedLead", formData);
 

@@ -24,7 +24,7 @@ import { statusOptions as listingStatusOptions } from "../(site)/dealer/listings
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 
 export interface ITable {
-  ActionCol: (props: { row: IUser }) => ReactNode;
+  ActionCol?: (props: { row: IUser }) => ReactNode;
   columnOrder: string[];
   columns: string[];
   count?: boolean;
@@ -169,7 +169,7 @@ const StatusLabel = ({ children, id }: { children: ReactNode; id: string }) => {
             onChange={(_, { value }: { value: string }) => {
               onStatusChange(value);
             }}
-            options={getStatus()}
+            options={getStatus() || []}
             placeholder="Select Status"
           />
         </Segment>
@@ -208,7 +208,7 @@ const Table = ({
 
       <TableBody>
         {rows &&
-          rows.map((row: object, idx: number) => (
+          rows.map((row: any, idx: number) => (
             <TableRow key={idx}>
               {count && <TableCell>{idx + 1}.</TableCell>}
               {columnOrder.map((key: string, idx2: number) => (

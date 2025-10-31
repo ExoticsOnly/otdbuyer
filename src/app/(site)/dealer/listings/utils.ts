@@ -1,5 +1,21 @@
-import { columnMap } from "./page";
+// import { columnMap } from "./page";
 import { IListing } from "./types";
+
+
+const columnMap = {
+  dateAdded: "Date Added",
+  inquiries: "Inquiries",
+  listingPrice: "Listing Price",
+  make: "Make",
+  model: "Model",
+  otdPrice: "OTD Price",
+  status: "Status",
+  stock: "Stock No.",
+  vin: "Vin No.",
+  year: "Year",
+};
+
+
 
 const formatApiTypes = (formData: Partial<IListing>) => {
   const fData = JSON.parse(JSON.stringify(formData));

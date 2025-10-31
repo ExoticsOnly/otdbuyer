@@ -37,7 +37,7 @@ import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import AssignModal from "./components/AssignModal";
 import ScheduleModal from "./components/ScheduleModal";
 
-export const columnMap: any = {
+const columnMap: any = {
   createdAt: "Inquiry",
   email: "Email",
   followupMethod: "Follow Up",

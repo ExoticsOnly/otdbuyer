@@ -38,7 +38,7 @@ import DeleteModal from "./components/DeleteModal";
 import EditModal from "./components/EditModal";
 import PauseModal from "./components/PauseModal";
 
-export const columnMap = {
+const columnMap = {
   dateAdded: "Date Added",
   inquiries: "Inquiries",
   listingPrice: "Listing Price",
