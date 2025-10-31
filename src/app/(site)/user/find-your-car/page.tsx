@@ -10,7 +10,7 @@ export default async function FindYouCar({
 }: {
   searchParams: URLSearchParams;
 }) {
-  const listings = (await getListings({ searchParams: Object.fromEntries(searchParams) })) || {};
+  const listings = (await getListings({ searchParams: Object.fromEntries(Object.entries(searchParams ?? [])) })) || {};
   const { data = [], totalCount = 0, totalPages = 0 } = listings;
 
   return (

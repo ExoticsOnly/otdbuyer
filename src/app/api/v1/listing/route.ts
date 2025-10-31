@@ -4,6 +4,8 @@ import { uploadToS3 } from "@/lib/s3";
 import { getAuthContext, checkRole, ROLES } from "@/lib/auth";
 import { v4 as uuid4 } from "uuid";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
