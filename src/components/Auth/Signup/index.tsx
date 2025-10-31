@@ -16,9 +16,9 @@ export default function Signup() {
   const router = useRouter();
 
   useEffect(() => {
-    if (userType === "DEALER") {
+    // if (userType === "DEALER") {
       router.push("/auth/signup/dealer");
-    }
+    // }
   }, [userType, router]);
 
   return (
