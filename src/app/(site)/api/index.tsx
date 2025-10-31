@@ -12,11 +12,7 @@ console.log("Environment:", process.env.NODE_ENV);
 // Next.js API routes are served from the same domain
 // For local development, point to localhost:3000 (your Next.js app)
 // For production, use relative path or your deployed domain
-export const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== 'undefined'
-    ? `${window.location.origin}/api/v1/`
-    : 'http://localhost:3000/api/v1/');
+export const BASE_URL = '/api/v1/';
 
 const api = axios.create({
   baseURL: BASE_URL,
