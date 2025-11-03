@@ -4,7 +4,7 @@ import Link from "next/link";
 
 const Footer = () => {
   return (
-    <footer className="relative mt-auto overflow-hidden bg-[#F7F7F7] dark:bg-background py-10 lg:py-10">
+    <footer className="relative mt-auto overflow-hidden bg-[#F7F7F7] dark:bg-background py-20 lg:py-20">
       {/* Background grid lines */}
       <div className="absolute inset-0 pointer-events-none">
         <svg
