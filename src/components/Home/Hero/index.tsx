@@ -17,7 +17,7 @@ const Hero = () => {
   return (
     <>
       <Header />
-      <section className="relative overflow-hidden bg-white dark:bg-background pb-20 pt-4 lg:pb-10 lg:pt-4 xl:pb-30 xl:pt-4 flex items-center justify-center min-h-screen">
+      <section className="relative overflow-hidden bg-white dark:bg-background pb-20 pt-5 lg:pb-10 lg:pt-5 xl:pb-30 xl:pt-5 flex items-center justify-center min-h-screen">
         <div className="container relative z-10 flex items-center justify-center px-4 md:px-6 lg:px-8">
           {/* Main Container */}
           <div className="relative w-[95vw] min-w-[95vw] rounded-[24px] bg-[#F7F7F7] dark:bg-card px-8 pb-[80px] pt-8 shadow-xl md:px-12 lg:px-16 xl:pb-[120px] overflow-hidden">
@@ -62,7 +62,7 @@ const Hero = () => {
               <div className="mb-4 rounded-lg bg-white dark:bg-secondary p-4 md:p-6">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <Select>
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-border text-black dark:text-foreground">
+                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
                       <SelectValue placeholder="Condition" />
                     </SelectTrigger>
                     <SelectContent>
@@ -73,7 +73,7 @@ const Hero = () => {
                   </Select>
 
                   <Select>
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-border text-black dark:text-foreground">
+                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
                       <SelectValue placeholder="Any Makes" />
                     </SelectTrigger>
                     <SelectContent>
@@ -85,7 +85,7 @@ const Hero = () => {
                   </Select>
 
                   <Select>
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-border text-black dark:text-foreground">
+                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
                       <SelectValue placeholder="Any Models" />
                     </SelectTrigger>
                     <SelectContent>
@@ -97,7 +97,7 @@ const Hero = () => {
                   </Select>
 
                   <Select>
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-border text-black dark:text-foreground">
+                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
                       <SelectValue placeholder="Price" />
                     </SelectTrigger>
                     <SelectContent>
