@@ -4,7 +4,7 @@ import Link from "next/link";
 
 const Footer = () => {
   return (
-    <footer className="relative mt-auto overflow-hidden bg-[#F7F7F7] dark:bg-background py-20 lg:py-20">
+    <footer className="relative mt-auto overflow-hidden bg-[#F7F7F7] dark:bg-background py-10 lg:py-10">
       {/* Background grid lines */}
       <div className="absolute inset-0 pointer-events-none">
         <svg
@@ -42,7 +42,7 @@ const Footer = () => {
 
       <div className="relative z-10 mx-auto max-w-[1272px] px-4 sm:px-8 xl:px-0">
         {/* Main content wrapper */}
-        <div className="flex flex-col items-center gap-[70px]">
+        <div className="flex flex-col items-center">
 
           {/* Top section with logo and navigation */}
           <div className="flex w-full flex-wrap justify-between gap-10 lg:flex-nowrap">
@@ -66,7 +66,7 @@ const Footer = () => {
                 />
               </Link>
 
-              <p className="text-[22px] leading-[30px] font-medium tracking-[-0.3px] text-[#424242] dark:text-foreground mb-6">
+              <p className="text-[16px] leading-[25x] font-medium tracking-[-0.3px] text-[#424242] dark:text-foreground mb-6">
                 No Surprises.<br />
                 Just Straightforward Pricing for Every Car
               </p>
@@ -137,7 +137,7 @@ const Footer = () => {
           <div className="flex items-center gap-12">
             <a
               href="#"
-              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
+              className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="LinkedIn"
             >
               <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none">
@@ -147,7 +147,7 @@ const Footer = () => {
 
             <a
               href="#"
-              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
+              className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="Instagram"
             >
               <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none">
@@ -157,7 +157,7 @@ const Footer = () => {
 
             <a
               href="#"
-              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
+              className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="Facebook"
             >
               <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none">
@@ -167,7 +167,7 @@ const Footer = () => {
 
             <a
               href="#"
-              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
+              className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="Twitter"
             >
               <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none">
@@ -179,9 +179,9 @@ const Footer = () => {
         </div>
 
         {/* Bottom section - Copyright */}
-        <div className="mt-[70px] flex flex-col items-center gap-8">
+        <div className="mt-[70px] flex flex-col items-center">
           <div className="h-px w-full bg-[#B1B1B1] dark:bg-border opacity-50"></div>
-          <p className="text-base leading-6 tracking-[-0.2px] text-[#7E7E7E] dark:text-muted-foreground">
+          <p className="text-balance text-sm leading-4 tracking-[-0.2px] text-[#7E7E7E] dark:text-muted-foreground">
             Copyright ©_{new Date().getFullYear()} OutTheDoor
           </p>
         </div>
