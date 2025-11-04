@@ -11,7 +11,7 @@ const layout = ({ children }: { children: React.ReactNode }) => {
 			<body
 				className={`${inter.className} flex min-h-screen flex-col dark:bg-[#151F34]`}
 			>
-				<ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+				<ThemeProvider attribute="class" defaultTheme="light" enableSystem>
 					{children}
 				</ThemeProvider>
 			</body>

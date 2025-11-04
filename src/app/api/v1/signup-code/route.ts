@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import sgMail from "@sendgrid/mail";
+import nodemailer from "nodemailer";
 
-sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
+// Configure Nodemailer transporter with SMTP credentials
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_SERVER, // e.g., "smtp.gmail.com"
+  port: parseInt(process.env.SMTP_PORT || "587"), // e.g., 587 or 465
+  secure: process.env.SMTP_PORT === "465", // true for 465, false for other ports
+  auth: {
+    user: process.env.SMTP_LOGIN, // your SMTP username/email
+    pass: process.env.SMTP_PASSWORD, // your SMTP password
+  },
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,26 +28,28 @@ export async function POST(req: NextRequest) {
 
     const body = `This is the email code to OutTheDoor, a dealer management platform.
 
+
 Your email code is: ${tempPassword}
+
 
 `;
 
-    // Email configuration for SendGrid
-    const msg = {
-      to: email,
-      from: "noreply@outthedoor.ai", // Must be verified in SendGrid
+    // Email details for Nodemailer
+    const mailOptions = {
+      from: '"OutTheDoor" <noreply@leadcentral.io>', // sender address
+      to: email, // recipient email address
       subject: "Email Code from OutTheDoor",
-      text: body.replace(/<br\/>/g, "\n").replace(/<\/?b>/g, ""),
-      html: `<p>${body.replace(/\n/g, "<br/>")}</p>`,
+      text: body.replace(/<br\/>/g, "\n").replace(/<\/?b>/g, ""), // plain text version
+      html: `<p>${body.replace(/\n/g, "<br/>")}</p>`, // HTML version
     };
 
-    // Send email using SendGrid
+    // Send the email using Nodemailer
     try {
-      await sgMail.send(msg);
-    } catch (err: any) {
+      await transporter.sendMail(mailOptions);
+    } catch (err) {
       console.error("Email sending error:", err);
       return NextResponse.json(
-        { message: "Failed to send email", error: err.message },
+        { message: "Failed to send email" },
         { status: 500 }
       );
     }
