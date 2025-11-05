@@ -13,4 +13,5 @@ export type Price = {
 	icon: string;
 	icon2?: string;
 	active?: boolean;
+	link?: string;
 };

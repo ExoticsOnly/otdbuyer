@@ -107,7 +107,7 @@ const Footer = () => {
                   Pricing
                 </Link>
                 <Link
-                  href={process.env.SITE_URL + "/auth/signup/dealer"}
+                  href={"/auth/signup/dealer"}
                   className="text-lg font-medium leading-7 tracking-[-0.2px] text-[#424242] dark:text-foreground hover:text-[#008CFF] dark:hover:text-primary transition-colors whitespace-nowrap"
                 >
                   Become a seller
@@ -122,12 +122,12 @@ const Footer = () => {
                 >
                   Contact us
                 </Link>
-                <Link
+                {/* <Link
                   href="/privacy-policy"
                   className="text-lg font-medium leading-7 tracking-[-0.2px] text-[#424242] dark:text-foreground hover:text-[#008CFF] dark:hover:text-primary transition-colors whitespace-nowrap"
                 >
                   Privacy Policy
-                </Link>
+                </Link> */}
               </div>
 
             </div>

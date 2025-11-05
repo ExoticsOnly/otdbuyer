@@ -4,13 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Integration } from "../../../../components";
 import { socialIntegrations } from "../../../../components/Integration";
 
-const Integrations = () => {
+const Integrations = ({ setStep }: any) => {
   const [formData, setFormData] = useState({ socialIntegrations: [] });
+
+  const handleClick = () => {
+    console.log("clicked");
+    setStep(5);
+  }
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4">
       <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold mb-3">Set Up Integrations</h1>
+        <h1 className="text-4xl font-bold mb-3 dark:text-white">Set Up Integrations</h1>
         <p className="text-gray-600">
           Integrate text messaging, Facebook Messenger, and WhatsApp to
           streamline communication.
@@ -31,7 +36,7 @@ const Integrations = () => {
         ))}
       </div>
 
-      <Button onClick={() => { }} className="w-full" size="lg">
+      <Button onClick={handleClick} className="w-full" size="lg">
         Next
       </Button>
 

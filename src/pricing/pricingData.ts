@@ -1,57 +1,56 @@
 import { Price } from "@/types/priceItem";
 
 export const pricingData: Price[] = [
-	{
-		priceId: "price_1ObHbkLtGdPVhGLem0CLA5iT",
-		// priceId: "pri_01hzmcag0dnd53x9kn78bs5vz0",
-		// priceId: "375601",
-		unit_amount: 99 * 100,
-		nickname: "Basic",
-		description:
-			"Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
-		subtitle: "For individuals",
-		includes: [
-			"All basic features",
-			"Up to 1,000,000 tracked visits",
-			"Premium email support",
-			"Up to 03 team members",
-		],
-		icon: `/images/pricing/pricing-icon-01.svg`,
-	},
-	{
-		priceId: "price_1ObHcJLtGdPVhGLeBp9hB4nv",
-		// priceId: "pri_01hzmkbh0ya1zaw2g8cyr3r90f",
-		// priceId: "376599",
-		unit_amount: 199 * 100,
-		nickname: "Pro",
-		description:
-			"Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
-		subtitle: "For startups",
-		includes: [
-			"All basic features",
-			"Up to 1,000,000 tracked visits",
-			"Premium email support",
-			"Up to 10 team members",
-		],
-		icon: `/images/pricing/pricing-icon-02.svg`,
-		icon2: `/images/pricing/pricing-icon-02-2.svg`,
-		active: true,
-	},
-	{
-		priceId: "price_1ObHcXLtGdPVhGLejTMpdiT8",
-		// priceId: "pri_01hzmkcdbb3kdvvqjgt259nds1",
-		// priceId: "376601",
-		unit_amount: 399 * 100,
-		nickname: "Enterprise",
-		description:
-			"Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
-		subtitle: "For big companies",
-		includes: [
-			"All basic features",
-			"Up to 1,000,000 tracked visits",
-			"Premium email support",
-			"Up to 50 team members",
-		],
-		icon: `/images/pricing/pricing-icon-03.svg`,
-	},
+  {
+    priceId: "price_1SQ3oQGW6x5Hh7nDxLCXyIZA",
+    unit_amount: 90,
+    nickname: "Basic",
+    description:
+      "Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
+    subtitle: "For individuals",
+    includes: [
+      "Access to analytics dashboard",
+      "OutTheDoor pricing",
+      "Basic lead generation",
+      "0-20 active listing",
+    ],
+    link: "https://buy.stripe.com/test_eVq14ngK8cjSccq8LIasg00",
+    icon: `/images/pricing/pricing-icon-01.svg`,
+  },
+  {
+    priceId: "price_1SQ3p5GW6x5Hh7nDgdM6cDqp",
+    unit_amount: 299,
+    nickname: "Standard",
+    description:
+      "Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
+    subtitle: "For startups",
+    includes: [
+      "Access to analytics dashboard",
+      "Enhanced OutTheDoor pricing",
+      "Priority lead generation",
+	  "Basic customer support",
+      "21-50 active listing",
+    ],
+    link: "https://buy.stripe.com/test_14AcN58dC5Vu1xM1jgasg01",
+    icon: `/images/pricing/pricing-icon-02.svg`,
+    icon2: `/images/pricing/pricing-icon-02-2.svg`,
+    active: true,
+  },
+  {
+    priceId: "price_1SQ3pWGW6x5Hh7nDEn7OpON8",
+    unit_amount: 599,
+    nickname: "Professional",
+    description:
+      "Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
+    subtitle: "For big companies",
+    includes: [
+      "Access to analytics dashboard",
+      "Advanced out-the-door pricing",
+      "Premium lead generation",
+      "Priority customer support",
+      "51-99 active listing",
+    ],
+    link: "https://buy.stripe.com/test_7sY9AT79y0Ba7Wa4vsasg02",
+    icon: `/images/pricing/pricing-icon-03.svg`,
+  },
 ];
