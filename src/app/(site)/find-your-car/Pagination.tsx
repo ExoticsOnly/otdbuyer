@@ -54,25 +54,37 @@ export const PaginationComponent = ({ searchParams, totalPages }: PaginationProp
 
   return (
     <Pagination>
-      <PaginationContent>
+      <PaginationContent className="gap-2">
         <PaginationItem>
           <PaginationPrevious
             onClick={() => page > 1 && navigateToPage(page - 1)}
-            className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            className={`
+              h-[30px] px-3 rounded-[3px] text-sm font-medium transition-colors
+              ${page === 1
+                ? "pointer-events-none opacity-50 bg-white dark:bg-slate-900 text-[#606882] dark:text-slate-500"
+                : "cursor-pointer bg-white dark:bg-slate-900 text-[#606882] dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+              }
+            `}
           />
         </PaginationItem>
 
         {getPageNumbers().map((pageNum, idx) =>
           pageNum === "ellipsis" ? (
             <PaginationItem key={`ellipsis-${idx}`}>
-              <PaginationEllipsis />
+              <PaginationEllipsis className="bg-white dark:bg-slate-900 text-[#606882] dark:text-slate-400 rounded-[3px] h-[30px] flex items-center px-2" />
             </PaginationItem>
           ) : (
             <PaginationItem key={pageNum}>
               <PaginationLink
                 onClick={() => navigateToPage(pageNum as number)}
                 isActive={page === pageNum}
-                className="cursor-pointer"
+                className={`
+                  h-[30px] px-3 rounded-[3px] text-sm font-medium cursor-pointer transition-colors
+                  ${page === pageNum
+                    ? "bg-[#008CFF] dark:bg-blue-600 text-white border border-[#008CFF] dark:border-blue-600"
+                    : "bg-white dark:bg-slate-900 text-[#606882] dark:text-slate-400 border border-transparent hover:bg-gray-50 dark:hover:bg-slate-800"
+                  }
+                `}
               >
                 {pageNum}
               </PaginationLink>
@@ -83,7 +95,13 @@ export const PaginationComponent = ({ searchParams, totalPages }: PaginationProp
         <PaginationItem>
           <PaginationNext
             onClick={() => page < totalPages && navigateToPage(page + 1)}
-            className={page === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            className={`
+              h-[30px] px-3 rounded-[3px] text-sm font-medium transition-colors
+              ${page === totalPages
+                ? "pointer-events-none opacity-50 bg-white dark:bg-slate-900 text-[#606882] dark:text-slate-500"
+                : "cursor-pointer bg-white dark:bg-slate-900 text-[#606882] dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+              }
+            `}
           />
         </PaginationItem>
       </PaginationContent>

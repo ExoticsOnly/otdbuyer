@@ -17,13 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
 export default function Sidebar() {
@@ -57,25 +50,45 @@ export default function Sidebar() {
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Filter Vehicles</CardTitle>
-        <CardDescription>Refine your search to find the perfect car</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <div className="w-full p-8 bg-white dark:bg-slate-900">
+      <div className="space-y-6">
+        {/* Header */}
+        <div>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-slate-50 mb-1">
+            Filter Vehicles
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-slate-400">
+            Refine your search to find the perfect car
+          </p>
+        </div>
+
+        <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
+
         {/* Make Selection */}
         <div className="space-y-2">
-          <Label htmlFor="make">Make</Label>
+          <Label
+            htmlFor="make"
+            className="text-sm font-medium text-gray-900 dark:text-slate-50"
+          >
+            Make
+          </Label>
           <Select
             value={search.make || ""}
             onValueChange={(value) => setSearch({ ...search, make: value })}
           >
-            <SelectTrigger id="make">
+            <SelectTrigger
+              id="make"
+              className="w-full h-12 border border-[#E8E8E8] dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-50"
+            >
               <SelectValue placeholder="Choose a Make" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-white dark:bg-slate-900 border border-[#E8E8E8] dark:border-slate-700">
               {manufacturerOptions.map(({ key, text, value }) => (
-                <SelectItem key={key} value={value}>
+                <SelectItem
+                  key={key}
+                  value={value}
+                  className="text-gray-900 dark:text-slate-50 dark:focus:bg-slate-800"
+                >
                   {text}
                 </SelectItem>
               ))}
@@ -85,31 +98,45 @@ export default function Sidebar() {
 
         {/* Model Input */}
         <div className="space-y-2">
-          <Label htmlFor="model">Model</Label>
+          <Label
+            htmlFor="model"
+            className="text-sm font-medium text-gray-900 dark:text-slate-50"
+          >
+            Model
+          </Label>
           <Input
             id="model"
             placeholder="Enter model name"
             value={search.model || ""}
             onChange={(e) => setSearch({ ...search, model: e.target.value })}
+            className="h-12 border border-[#E8E8E8] dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-50 placeholder:text-gray-500 dark:placeholder:text-slate-500"
           />
         </div>
 
         {/* Trim Input */}
         <div className="space-y-2">
-          <Label htmlFor="trim">Trim</Label>
+          <Label
+            htmlFor="trim"
+            className="text-sm font-medium text-gray-900 dark:text-slate-50"
+          >
+            Trim
+          </Label>
           <Input
             id="trim"
             placeholder="Enter trim"
             value={search.trim || ""}
             onChange={(e) => setSearch({ ...search, trim: e.target.value })}
+            className="h-12 border border-[#E8E8E8] dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-50 placeholder:text-gray-500 dark:placeholder:text-slate-500"
           />
         </div>
 
-        <Separator />
+        <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
 
-        {/* Price Range - Dual Knob Slider */}
+        {/* Price Range */}
         <div className="space-y-3">
-          <Label className="text-base font-semibold">Price Range</Label>
+          <Label className="text-base font-semibold text-gray-900 dark:text-slate-50">
+            Price Range
+          </Label>
           <RangeSlider
             label="Price"
             max={1000000}
@@ -122,11 +149,13 @@ export default function Sidebar() {
           />
         </div>
 
-        <Separator />
+        <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
 
-        {/* Mileage Range - Dual Knob Slider */}
+        {/* Mileage Range */}
         <div className="space-y-3">
-          <Label className="text-base font-semibold">Mileage Range</Label>
+          <Label className="text-base font-semibold text-gray-900 dark:text-slate-50">
+            Mileage Range
+          </Label>
           <RangeSlider
             label="Mileage"
             max={500000}
@@ -139,11 +168,13 @@ export default function Sidebar() {
           />
         </div>
 
-        <Separator />
+        <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
 
-        {/* Year Range - Dual Knob Slider */}
+        {/* Year Range */}
         <div className="space-y-3">
-          <Label className="text-base font-semibold">Year Range</Label>
+          <Label className="text-base font-semibold text-gray-900 dark:text-slate-50">
+            Year Range
+          </Label>
           <RangeSlider
             label="Year"
             max={new Date().getFullYear()}
@@ -156,24 +187,29 @@ export default function Sidebar() {
           />
         </div>
 
-        <Separator />
+        <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
 
         {/* Zip Code */}
         <div className="space-y-2">
-          <Label htmlFor="zipcode">Zip Code</Label>
+          <Label
+            htmlFor="zipcode"
+            className="text-sm font-medium text-gray-900 dark:text-slate-50"
+          >
+            Zip Code
+          </Label>
           <Input
             id="zipcode"
             placeholder="Enter zip code"
             value={search.zipcode || ""}
             onChange={(e) => setSearch({ ...search, zipcode: e.target.value })}
+            className="h-12 border border-[#E8E8E8] dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-50 placeholder:text-gray-500 dark:placeholder:text-slate-500"
           />
         </div>
 
         {/* Action Buttons */}
         <div className="flex gap-3 pt-4">
           <Button
-            className="flex-1"
-            size="lg"
+            className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0078DD] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-medium rounded-lg"
             onClick={(e) => {
               e.preventDefault();
               submit();
@@ -184,7 +220,7 @@ export default function Sidebar() {
           </Button>
           <Button
             variant="outline"
-            size="lg"
+            className="flex-1 h-12 border border-[#E8E8E8] dark:border-slate-700 text-gray-700 dark:text-slate-50 font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-900"
             onClick={(e) => {
               e.preventDefault();
               resetFilters();
@@ -193,7 +229,7 @@ export default function Sidebar() {
             Reset
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

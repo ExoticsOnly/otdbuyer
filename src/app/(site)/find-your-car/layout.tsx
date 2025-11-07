@@ -6,7 +6,7 @@ export default function FindYourCarLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className="">
       <Header />
       {children}
     </div>
