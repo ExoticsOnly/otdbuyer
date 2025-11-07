@@ -210,6 +210,7 @@ const Layout = ({ children, plan, step, setStep }: any) => {
 const Signup = () => {
   const [plan, setPlan] = useState<any>();
   const [step, setStep] = useState(0);
+  const [email, setEmail] = useState("");
 
   console.log("Current Step:", step);
   console.log("Selected Plan:", plan);
@@ -233,13 +234,13 @@ const Signup = () => {
   return (
     <>
       {step === 0 && <Packages {...{ setPlan, setStep }} />}
-      {step === 1 && <CreateAccount {...{ plan, setStep }} />}
+      {step === 1 && <CreateAccount {...{ plan, setStep, email, setEmail }} />}
       {step > 1 && (
         <Layout {...{ plan, step, setStep }}> 
           {step === 2 && <RegisterDealer {...{ setStep }} />}
           {step === 3 && <ManagementSoftware {...{ setStep }} />}
           {step === 4 && <Integrations {...{ setStep }} />}
-          {step === 5 && <PaymentMethod {...{ plan }} />}
+          {step === 5 && <PaymentMethod {...{ plan, email }} />}
         </Layout>
       )}
     </>

@@ -1,120 +1,204 @@
 import { prisma } from "@/libs/prismaDb";
-import { stripe } from "@/stripe/stripe";
+import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
 import formatPassword from "@/libs/formatPassword";
 
 export async function POST(request: Request) {
-	const body = await request.text();
-	const signature = headers().get("Stripe-Signature") ?? "";
+  const body = await request.text();
+  const signature = headers().get("Stripe-Signature") ?? "";
 
-	let event: Stripe.Event;
+  let event: Stripe.Event;
 
-	try {
-		event = stripe.webhooks.constructEvent(
-			body,
-			signature,
-			process.env.STRIPE_WEBHOOK_SECRET || ""
-		);
-	} catch (err) {
-		return new Response(
-			`Webhook Error: ${err instanceof Error ? err.message : "Unknown Error"}`,
-			{ status: 400 }
-		);
-	}
+  try {
+    event = stripe.webhooks.constructEvent(
+      body,
+      signature,
+      process.env.STRIPE_WEBHOOK_SECRET || ""
+    );
+  } catch (err) {
+    console.error("Webhook signature verification failed:", err);
+    return new Response(
+      `Webhook Error: ${err instanceof Error ? err.message : "Unknown Error"}`,
+      { status: 400 }
+    );
+  }
 
-	const session = event.data.object as Stripe.Checkout.Session;
-	const email = session.customer_details?.email?.toLowerCase() as string;
+  try {
+    switch (event.type) {
+      case "checkout.session.completed":
+        await handleCheckoutCompleted(
+          event.data.object as Stripe.Checkout.Session
+        );
+        break;
 
-	if (!email) {
-		return new Response(null, {
-			status: 200,
-		});
-	}
+      case "invoice.payment_succeeded":
+        await handleInvoicePaymentSucceeded(
+          event.data.object as Stripe.Invoice
+        );
+        break;
 
-	// when first purchased
-	if (event.type === "checkout.session.completed") {
-		const subscription = await stripe.subscriptions.retrieve(
-			session.subscription as string
-		);
+      case "customer.subscription.updated":
+        await handleSubscriptionUpdated(
+          event.data.object as Stripe.Subscription
+        );
+        break;
 
-		// Update the price id and set the new period end.
-		const exist = await prisma.user.findUnique({
-			where: {
-				email,
-			},
-		});
+      case "customer.subscription.deleted":
+        await handleSubscriptionDeleted(
+          event.data.object as Stripe.Subscription
+        );
+        break;
 
-		const formatedPassword = await formatPassword("guset-user");
+      default:
+        console.log(`Unhandled event type: ${event.type}`);
+    }
 
-		if (!exist) {
-			await prisma.user.create({
-				data: {
-					name: "guest",
-					email,
-					password: formatedPassword,
-					subscriptionId: subscription.id,
-					customerId: subscription.customer as string,
-					priceId: subscription.items.data[0].price.id,
-					currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-				},
-			});
-		} else {
-			await prisma.user.update({
-				where: {
-					email: session.customer_details?.email as string,
-				},
-				data: {
-					subscriptionId: subscription.id,
-					customerId: subscription.customer as string,
-					priceId: subscription.items.data[0].price.id,
-					currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-				},
-			});
-		}
-	}
+    revalidatePath("/user/billing");
+    return new Response(JSON.stringify({ received: true }), { status: 200 });
+  } catch (error) {
+    console.error("Webhook handler error:", error);
+    return new Response(
+      `Webhook handler failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+      { status: 500 }
+    );
+  }
+}
 
-	// when renewed the subscription
-	if (event.type === "invoice.payment_succeeded") {
-		// Retrieve the subscription details from Stripe.
-		const subscription = await stripe.subscriptions.retrieve(
-			session.subscription as string
-		);
+async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+  if (!session.subscription || !session.customer) {
+    console.log("No subscription or customer in checkout session");
+    return;
+  }
 
-		// Update the price id and set the new period end.
-		await prisma.user.update({
-			where: {
-				subscriptionId: subscription.id,
-			},
-			data: {
-				priceId: subscription.items.data[0].price.id,
-				currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-			},
-		});
-	}
+  const subscription = await stripe.subscriptions.retrieve(
+    session.subscription as string
+  );
 
-	// When a payment fails (subscription expires)
-	if (event.type === "customer.subscription.updated") {
-		const subscription = await stripe.subscriptions.retrieve(
-			session.subscription as string
-		);
+  const subscriptionItem = subscription.items.data[0];
+  const customerId =
+    typeof session.customer === "string"
+      ? session.customer
+      : session.customer.id;
 
-		await prisma.user.update({
-			where: {
-				subscriptionId: subscription.id,
-			},
-			data: {
-				currentPeriodEnd: subscription?.current_period_end
-					? new Date(subscription.current_period_end * 1000)
-					: null,
-				subscriptionId: null,
-				priceId: null,
-			},
-		});
-	}
+  // Get email from metadata or customer details
+  const email = session.metadata?.email || session.customer_details?.email;
 
-	revalidatePath("/user/billing");
+  if (!email) {
+    console.error("No email found in session");
+    return;
+  }
 
-	return new Response(null, { status: 200 });
+  // Find user by email (not customer ID initially, since they might not have it yet)
+  let user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase() },
+  });
+
+  if (!user) {
+    // Create new user
+    const formattedPassword = await formatPassword("guest-user");
+
+    user = await prisma.user.create({
+      data: {
+        name: session.customer_details?.name || "Guest User",
+        email: email.toLowerCase(),
+        password: formattedPassword,
+        subscriptionId: subscription.id,
+        customerId: customerId,
+        priceId: subscriptionItem.price.id,
+        currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
+        status: subscription.status,
+      },
+    });
+    console.log(`New user created with email: ${email}`);
+  } else {
+    // Update existing user
+    await prisma.user.update({
+      where: { email: email.toLowerCase() },
+      data: {
+        subscriptionId: subscription.id,
+        customerId: customerId,
+        priceId: subscriptionItem.price.id,
+        currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
+        status: subscription.status,
+      },
+    });
+    console.log(`Subscription linked to user: ${email}`);
+  }
+}
+
+async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
+  const inv = invoice as any;
+
+  if (!inv.subscription || !inv.customer) {
+    console.log("No subscription or customer in invoice");
+    return;
+  }
+
+  const subscriptionId =
+    typeof inv.subscription === "string"
+      ? inv.subscription
+      : inv.subscription.id;
+
+  const customerId =
+    typeof inv.customer === "string"
+      ? inv.customer
+      : inv.customer.id;
+
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  const subscriptionItem = subscription.items.data[0];
+
+  // Find user by customer ID
+  const user = await prisma.user.findUnique({
+    where: { customerId: customerId },
+  });
+
+  if (!user) {
+    console.error(`No user found with customer ID: ${customerId}`);
+    return;
+  }
+
+  await prisma.user.update({
+    where: { customerId: customerId },
+    data: {
+      priceId: subscriptionItem.price.id,
+      currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
+      status: subscription.status,
+    },
+  });
+}
+
+async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
+  const subscriptionItem = subscription.items.data[0];
+  const customerId =
+    typeof subscription.customer === "string"
+      ? subscription.customer
+      : subscription.customer.id;
+
+  await prisma.user.update({
+    where: { customerId: customerId },
+    data: {
+      priceId: subscriptionItem.price.id,
+      currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
+      status: subscription.status,
+    },
+  });
+}
+
+async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
+  const customerId =
+    typeof subscription.customer === "string"
+      ? subscription.customer
+      : subscription.customer.id;
+
+  await prisma.user.update({
+    where: { customerId: customerId },
+    data: {
+      subscriptionId: null,
+      priceId: null,
+      currentPeriodEnd: null,
+      status: "inactive",
+    },
+  });
 }

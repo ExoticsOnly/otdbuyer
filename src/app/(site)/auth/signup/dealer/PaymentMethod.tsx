@@ -4,17 +4,52 @@ import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { Price } from "@/types/priceItem";
+import { useSession } from "next-auth/react";
 
 
-const PaymentMethod = ({ plan }: { plan?: Price }) => {
+const PaymentMethod = ({ plan, email }: { plan?: Price; email?: string }) => {
   const { theme } = useTheme();
+  const { data: session } = useSession();
 
-  const handlePayNow = () => {
-    if (plan?.link) {
-      // Redirect to Stripe checkout link
-      window.location.href = plan.link;
-    } else {
-      console.error("No payment link available for this plan");
+  console.log("SSession", session);
+
+  const handlePayNow = async () => {
+    if (!plan?.priceId) {
+      console.log("No pricing plan selected");
+      return;
+    }
+
+    // setLoading(true);
+    // setError(null);
+
+    try {
+      const response = await fetch('/api/stripe/payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          priceId: plan.priceId,
+          email: email, // Add actual userId if available from session/context
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create checkout session');
+      }
+
+      if (data.url) {
+        // Redirect to Stripe Checkout
+        window.location.href = data.url;
+      } else {
+        throw new Error('No checkout URL received');
+      }
+    } catch (err) {
+      console.error('Payment error:', err);
+      // setError(err instanceof Error ? err.message : 'Payment failed');
+      // setLoading(false);
     }
   };
 

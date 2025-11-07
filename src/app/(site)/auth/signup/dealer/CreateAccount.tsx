@@ -20,12 +20,12 @@ const codeInitialState = {
   "5": "",
 };
 
-const CreateAccount = ({ setStep }: { setStep: (value: number) => void }) => {
+const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) => void; email: string; setEmail: (value: string) => void }) => {
   const [code, setCode] = useState<ICode>(codeInitialState);
   const [codeSent, setCodeSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [serverCode, setServerCode] = useState();
-  const [email, setEmail] = useState("");
+
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
