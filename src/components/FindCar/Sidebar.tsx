@@ -129,6 +129,7 @@ const interiorColors = [
 interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
+  listings?: any[]; // Add this
 }
 
 export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
@@ -142,6 +143,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     distanceMeter: { min: 0, max: 500 },
   });
 
+  
 
   const [expandedSections, setExpandedSections] = useState({
     year: true,
@@ -290,13 +292,14 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
   const CategoryLabel = ({ text }) => (
     <span
+      className="dark:text-white text-[#424242]"
       style={{
         fontFamily: "Satoshi, sans-serif",
         fontWeight: 500,
         fontSize: "14px",
         lineHeight: "20px",
         letterSpacing: "-0.1px",
-        color: "#424242",
+        color: "",
       }}
     >
       {text}
@@ -812,7 +815,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                 className="flex flex-col items-start w-full"
                 style={{ padding: "12px", gap: "16px" }}
               >
-                <CategoryLabel text="Exterior Features" />
+                <CategoryLabel text="Exterior Features" className="dark:text-white" />
                 {exteriorFeatures.map((feature) => (
                   <div
                     key={feature.value}

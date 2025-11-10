@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Filter } from "lucide-react";
-import { getListings } from "./actions"; // Import the function
+import { getListings, getAllListings } from "./actions"; // Import both functions
 
 interface FindYouCarProps {
   searchParams: any;
@@ -23,11 +23,19 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     currentPage?: number;
   }>({ data: [] as ICard[], totalCount: 0, totalPages: 0, currentPage: 1 });
 
+  const [allListings, setAllListings] = useState<ICard[]>([]); // Add this for counting
+
   // Calculate items per page based on sidebar state
   const itemsPerPage = sidebarOpen ? 9 : 12;
 
   useEffect(() => {
-    // Fetch listings with dynamic page size
+    // Fetch all listings for counting (only once)
+    const all = getAllListings();
+    setAllListings(all);
+  }, []);
+
+  useEffect(() => {
+    // Fetch filtered listings with dynamic page size
     const result = getListings({
       searchParams,
       pageSize: itemsPerPage
@@ -46,10 +54,13 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
             } fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-slate-900 transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
         >
           <div className="lg:sticky rounded-xl lg:top-24 border-r border-[#E8E8E8] dark:border-slate-800 rounded-r-2xl">
-            <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+            <Sidebar
+              isOpen={sidebarOpen}
+              onClose={() => setSidebarOpen(false)}
+              listings={allListings}
+            />
           </div>
         </aside>
-
 
         {/* Backdrop for mobile */}
         {sidebarOpen && (

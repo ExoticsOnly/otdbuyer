@@ -811,3 +811,8 @@ export function getListings({
     };
   }
 }
+
+
+export function getAllListings() {
+  return generateFakeListings();
+}
