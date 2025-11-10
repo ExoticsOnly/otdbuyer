@@ -1,37 +1,92 @@
-import { getListings } from "./actions";
-import { PaginationComponent } from "./Pagination";
+"use client";
+
+import { useState, useEffect } from "react";
 import Card, { ICard } from "@/components/FindCar/Card";
 import Sidebar from "@/components/FindCar/Sidebar";
+import { PaginationComponent } from "./Pagination";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Filter } from "lucide-react";
+import { getListings } from "./actions"; // Import the function
 
-export default async function FindYouCar({
-  searchParams,
-}: {
-  searchParams: URLSearchParams;
-}) {
-  const listings =
-    (await getListings({
-      searchParams: Object.fromEntries(Object.entries(searchParams ?? [])),
-    })) || {};
+interface FindYouCarProps {
+  searchParams: any;
+}
+
+export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [listings, setListings] = useState<{
+    data: ICard[];
+    totalCount: number;
+    totalPages: number;
+    currentPage?: number;
+  }>({ data: [] as ICard[], totalCount: 0, totalPages: 0, currentPage: 1 });
+
+  // Calculate items per page based on sidebar state
+  const itemsPerPage = sidebarOpen ? 9 : 12;
+
+  useEffect(() => {
+    // Fetch listings with dynamic page size
+    const result = getListings({
+      searchParams,
+      pageSize: itemsPerPage
+    } as any);
+    setListings(result);
+  }, [searchParams, itemsPerPage]);
+
   const { data = [], totalCount = 0, totalPages = 0 } = listings;
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] dark:bg-slate-950 mt-20 px-20 py-20">
-      <div className="flex">
-        {/* Sidebar - Fixed Width with Border */}
-        <aside className="hidden lg:block w-[350px] shrink-0 bg-white dark:bg-slate-900">
-          <div className="sticky top-24 border-r border-[#E8E8E8] dark:border-slate-800 rounded-r-2xl">
-            <Sidebar />
+    <div className="min-h-screen bg-[#F9FAFB] dark:bg-slate-950 mt-20 px-4 md:px-8 lg:px-20 py-8 lg:py-20">
+      <div className="flex relative">
+        {/* Sidebar - Closable */}
+        <aside
+          className={`${sidebarOpen ? "block" : "hidden"
+            } fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-slate-900 transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
+        >
+          <div className="lg:sticky rounded-xl lg:top-24 border-r border-[#E8E8E8] dark:border-slate-800 rounded-r-2xl">
+            <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
           </div>
         </aside>
 
+
+        {/* Backdrop for mobile */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 px-8 py-8">
+        <main className="flex-1 min-w-0 px-4 md:px-8 py-8">
           {/* Header Section */}
           <div className="mb-8">
-            <div className="flex items-center gap-3 mb-6">
-              <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
+            <div className="flex items-center gap-3 mb-6 flex-wrap">
+              {!sidebarOpen && (
+                <Button
+                  onClick={() => setSidebarOpen(!sidebarOpen)}
+                  variant="outline"
+                  className="flex items-center bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800"
+                  style={{
+                    padding: "8px 18px",
+                    gap: "5px",
+                    border: "1px solid #008CFF",
+                    borderRadius: "30px",
+                    fontFamily: "Satoshi, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    lineHeight: "22px",
+                    letterSpacing: "-0.1px",
+                    color: "#008CFF",
+                  }}
+                >
+                  <Filter className="w-[14px] h-[14px]" />
+                  Filters
+                </Button>
+              )}
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
                 Available Vehicles
               </h1>
               <Badge
@@ -47,8 +102,13 @@ export default async function FindYouCar({
           {/* Results Section */}
           {data.length > 0 ? (
             <div className="space-y-8">
-              {/* Cards Grid - 3 columns on large screens, 2 on medium, 1 on small */}
-              <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-max">
+              {/* Cards Grid - Responsive based on sidebar state */}
+              <div
+                className={`grid gap-6 auto-rows-max ${sidebarOpen
+                    ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  }`}
+              >
                 {data.map((listing: ICard) => (
                   <Card key={listing.id} {...listing} />
                 ))}
@@ -57,10 +117,7 @@ export default async function FindYouCar({
               {/* Pagination - Centered */}
               {totalPages > 1 && (
                 <div className="flex justify-center pt-8">
-                  <PaginationComponent
-                    searchParams={searchParams}
-                    totalPages={totalPages}
-                  />
+                  <PaginationComponent searchParams={searchParams} totalPages={totalPages} />
                 </div>
               )}
             </div>

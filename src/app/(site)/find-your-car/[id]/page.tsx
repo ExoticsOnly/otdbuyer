@@ -245,27 +245,27 @@ function IndividualListing({ data }: { data: any }) {
                   <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-50 mb-6">OutTheDoor Price Breakdown</h3>
 
                   <div className="space-y-4">
-                    <div className="bg-[#F4F4F5] dark:bg-slate-800 rounded py-3 flex justify-between">
+                    <div className="bg-[#F4F4F5] dark:bg-slate-800 rounded p-3 flex justify-between">
                       <span className="font-bold text-gray-900 dark:text-slate-50">Listing Price</span>
                       <span className="font-bold text-gray-900 dark:text-slate-50">${data?.listingPrice?.toLocaleString()}</span>
                     </div>
 
-                    <div className="py-3 flex justify-between">
+                    <div className="p-3 flex justify-between">
                       <span className="text-gray-900 dark:text-slate-300">Taxes</span>
                       <span className="text-gray-900 dark:text-slate-300">${data?.taxes?.toLocaleString() || "0"}</span>
                     </div>
 
-                    <div className="py-3 flex justify-between border-b border-[#E8E8E8] dark:border-slate-700">
+                    <div className="p-3 flex justify-between border-b border-[#E8E8E8] dark:border-slate-700">
                       <span className="text-gray-900 dark:text-slate-300">Registration and Title Fees</span>
                       <span className="text-gray-900 dark:text-slate-300">${data?.registrationFees?.toLocaleString() || "0"}</span>
                     </div>
 
-                    <div className="py-3 flex justify-between">
+                    <div className="p-3 flex justify-between">
                       <span className="text-gray-900 dark:text-slate-300">Dealer Fees</span>
                       <span className="text-gray-900 dark:text-slate-300">${data?.dealerFees?.toLocaleString() || "0"}</span>
                     </div>
 
-                    <div className="bg-[#F4F4F5] dark:bg-slate-800 rounded py-3 flex justify-between mt-6">
+                    <div className="bg-[#F4F4F5] dark:bg-slate-800 rounded p-3 flex justify-between mt-6">
                       <span className="font-bold text-gray-900 dark:text-slate-50">OutTheDoor Price</span>
                       <span className="font-bold text-[#008CFF] dark:text-blue-400 text-lg">${data?.otdPrice?.toLocaleString()}</span>
                     </div>

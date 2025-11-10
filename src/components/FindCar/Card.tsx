@@ -26,7 +26,7 @@ const Card = ({
       <div className="relative w-full h-[240px] bg-gray-200 dark:bg-slate-700 overflow-hidden">
         <img
           src={thumbnailS3}
-          alt={`${year} ${model}`}
+          alt={`${model}`}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
         />
       </div>
@@ -35,7 +35,7 @@ const Card = ({
         {/* Title and Mileage */}
         <div className="flex flex-col gap-0">
           <h2 className="text-base font-bold text-[#424242] dark:text-slate-50 leading-[18px] tracking-tight">
-            {year} {model}
+            {model}
           </h2>
           <p className="text-xs font-medium text-[#737373] dark:text-slate-400 leading-[14px] mt-[4px]">
             {(mileage || 0).toLocaleString()} miles
@@ -79,7 +79,10 @@ const Card = ({
         {/* Contact Icons */}
         <div className="flex items-center gap-2">
           <button className="w-7 h-7 rounded-md bg-white dark:bg-slate-700 flex items-center justify-center hover:scale-110 transition-transform">
-            <span className="text-[#22AD5C] text-base">📞</span>
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8.62875 12.0169C9.79875 14.3162 11.6838 16.2012 13.9831 17.3712L15.7706 15.5837C15.9981 15.3562 16.315 15.2913 16.5994 15.3806C17.5094 15.6813 18.4844 15.8438 19.5 15.8438C19.7155 15.8438 19.9222 15.9294 20.0745 16.0817C20.2269 16.2341 20.3125 16.4408 20.3125 16.6562V19.5C20.3125 19.7155 20.2269 19.9222 20.0745 20.0745C19.9222 20.2269 19.7155 20.3125 19.5 20.3125C15.8367 20.3125 12.3234 18.8573 9.73309 16.2669C7.14274 13.6766 5.6875 10.1633 5.6875 6.5C5.6875 6.28451 5.7731 6.07785 5.92548 5.92548C6.07785 5.7731 6.28451 5.6875 6.5 5.6875H9.34375C9.55924 5.6875 9.7659 5.7731 9.91827 5.92548C10.0706 6.07785 10.1562 6.28451 10.1562 6.5C10.1562 7.51562 10.3187 8.49063 10.6194 9.40063C10.7087 9.685 10.6437 10.0019 10.4162 10.2294L8.62875 12.0169Z" fill="#22AD5C" />
+            </svg>
+
           </button>
           <button className="w-7 h-7 rounded-md bg-white dark:bg-slate-700 flex items-center justify-center hover:scale-110 transition-transform">
             <span className="text-[#008CFF] text-base">💬</span>

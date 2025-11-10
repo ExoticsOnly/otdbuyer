@@ -77,7 +77,7 @@ const Header = (style: object) => {
           {...style}
         >
           {/* Logo */}
-          <Link href="/" className="flex items-center">
+          <Link href="/" className="flex items-center -z-20">
             <Image
               src={logo}
               alt="Logo"

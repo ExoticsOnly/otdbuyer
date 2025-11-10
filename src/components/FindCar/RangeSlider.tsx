@@ -33,6 +33,12 @@ export default function RangeSlider({
 
   const minGap = 0;
 
+  // Sync with prop changes
+  useEffect(() => {
+    setLocalMin(Number(minVal));
+    setLocalMax(Number(maxVal));
+  }, [minVal, maxVal]);
+
   // Update track bar styling
   useEffect(() => {
     if (trackRef.current) {
@@ -50,6 +56,14 @@ export default function RangeSlider({
       onRangeChange(value, localMax);
     }
   };
+
+  const formatMaxValue = (value: number) => {
+    if (value >= max) {
+      return `${value.toLocaleString()}+`;
+    }
+    return value.toLocaleString();
+  };
+
 
   const handleMaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(e.target.value);
@@ -83,9 +97,9 @@ export default function RangeSlider({
         />
       </div>
       <div className="range-slider-labels">
-        <span className="range-slider-value">{localMin}</span>
+        <span className="range-slider-value">{localMin.toLocaleString()}</span>
         <span className="range-slider-divider">-</span>
-        <span className="range-slider-value">{localMax}</span>
+        <span className="range-slider-value">{formatMaxValue(localMax)}</span>
       </div>
     </div>
   );
