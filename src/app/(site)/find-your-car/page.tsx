@@ -8,13 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Filter } from "lucide-react";
-import { getListings, getAllListings } from "./actions";
+import { getAllListings } from "./actions";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 
 interface FindYouCarProps {
@@ -29,78 +25,154 @@ type SortOption =
   | "distance-closest"
   | "default";
 
+function parseFilters(searchKeys?: string) {
+  if (!searchKeys) return [];
+  try {
+    return JSON.parse(decodeURIComponent(searchKeys)) as Array<Record<string, any>>;
+  } catch {
+    return [];
+  }
+}
+
+function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
+  if (!filters.length) return list;
+  return list.filter((item) => {
+    return filters.every((f) => {
+      const [key, value] = Object.entries(f)[0] ?? [];
+      if (!key) return true;
+      switch (key) {
+        case "make":
+          return item.make?.toLowerCase() === String(value).toLowerCase();
+        case "model":
+          return item.model?.toLowerCase().includes(String(value).toLowerCase());
+        case "trim":
+          return item.trim?.toLowerCase() === String(value).toLowerCase();
+        case "price":
+          return (
+            (item.otdPrice ?? 0) >= (value?.min ?? 0) &&
+            (value?.max < 200000 ? (item.otdPrice ?? 0) <= value.max : true)
+          );
+        case "mileage":
+          return (
+            (item.mileage ?? 0) >= (value?.min ?? 0) &&
+            (item.mileage ?? 0) <= (value?.max ?? Number.MAX_SAFE_INTEGER)
+          );
+        case "year": {
+          const currentYear = new Date().getFullYear();
+          const min = value?.min ?? 0;
+          const max = value?.max ?? currentYear;
+          return (item.year ?? 0) >= min && (max < currentYear ? (item.year ?? 0) <= max : true);
+        }
+        case "seats":
+          return (
+            (item.seats ?? 0) >= (value?.min ?? 0) &&
+            (item.seats ?? 0) <= (value?.max ?? Number.MAX_SAFE_INTEGER)
+          );
+        case "zipcode":
+          return item.zipcode?.startsWith(String(value));
+        case "distanceMeter":
+          return value?.max < 500
+            ? (item.distanceMeter ?? 0) >= (value?.min ?? 0) &&
+            (item.distanceMeter ?? 0) <= (value?.max ?? Number.MAX_SAFE_INTEGER)
+            : (item.distanceMeter ?? 0) >= (value?.min ?? 0);
+        case "fuelType":
+          return Array.isArray(value) ? value.includes(item.fuelType) : item.fuelType === value;
+        case "driveType":
+          return Array.isArray(value) ? value.includes(item.driveType) : item.driveType === value;
+        case "transmission":
+          return Array.isArray(value)
+            ? value.includes(item.transmission)
+            : item.transmission === value;
+        case "bodyType":
+          return Array.isArray(value) && value.length ? value.includes(item.bodyType) : true;
+        case "cylinders":
+          return Array.isArray(value) && value.length ? value.includes(item.cylinders) : true;
+        case "sellerType":
+          return item.sellerType === value;
+        case "exteriorColor":
+          return Array.isArray(value) && value.length ? value.includes(item.exteriorColor) : true;
+        case "interiorColor":
+          return Array.isArray(value) && value.length ? value.includes(item.interiorColor) : true;
+        case "exteriorFeatures":
+          return Array.isArray(value) && value.length
+            ? (item.exteriorFeatures ?? []).some((v) => value.includes(v))
+            : true;
+        case "interiorFeatures":
+          return Array.isArray(value) && value.length
+            ? (item.interiorFeatures ?? []).some((v) => value.includes(v))
+            : true;
+        case "technologyFeatures":
+          return Array.isArray(value) && value.length
+            ? (item.technologyFeatures ?? []).some((v) => value.includes(v))
+            : true;
+        case "safetyFeatures":
+          return Array.isArray(value) && value.length
+            ? (item.safetyFeatures ?? []).some((v) => value.includes(v))
+            : true;
+        case "otherFeatures":
+          return Array.isArray(value) && value.length
+            ? (item.otherFeatures ?? []).some((v) => value.includes(v))
+            : true;
+        default:
+          return true;
+      }
+    });
+  });
+}
+
 export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [listings, setListings] = useState<{
-    data: ICard[];
-    totalCount: number;
-    totalPages: number;
-    currentPage?: number;
-  }>({ data: [] as ICard[], totalCount: 0, totalPages: 0, currentPage: 1 });
-
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [isLoading, setIsLoading] = useState(false);
   const scrollPositionRef = useRef<number>(0);
   const shouldRestoreScroll = useRef(false);
 
-  // Calculate items per page based on sidebar state
+  // Items per page depends only on sidebar state
   const itemsPerPage = sidebarOpen ? 9 : 12;
 
-  // Disable browser's scroll restoration
+  // Disable browser scroll restoration
   useEffect(() => {
-    if ('scrollRestoration' in history) {
-      history.scrollRestoration = 'manual';
+    if ("scrollRestoration" in history) {
+      history.scrollRestoration = "manual";
     }
   }, []);
 
-  // Fetch all listings for counting (only once)
+  // In your client component
   useEffect(() => {
-    const fetchAllListings = async () => {
-      try {
-        const all = await getAllListings();
-        setAllListings(all);
-      } catch (error) {
-        console.error('Error fetching all listings:', error);
-      }
-    };
+    const controller = new AbortController();
+    let cancelled = false;
 
-    fetchAllListings();
+    setIsLoading(true);
+    fetch('/api/listings', { signal: controller.signal, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((all: ICard[]) => {
+        if (!cancelled) setAllListings(all);
+      })
+      .catch((e) => {
+        if (!cancelled && e.name !== 'AbortError') console.error('load all failed', e);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, []);
 
-  // Memoize searchParams as a string to detect real changes
-  const searchParamsKey = useMemo(() => {
-    return JSON.stringify(searchParams);
-  }, [searchParams]);
 
-  // Fetch filtered listings ONLY when searchParams change, not when sidebar toggles
+  // Keep only the filter key (searchKeys) separate from page so filtering doesn't recompute on page changes
+  const searchKeysStr = searchParams?.searchKeys ?? "";
+  const page = searchParams?.page ? parseInt(searchParams.page) : 1;
+
+  // Save and restore scroll when filters/page change
   useEffect(() => {
-    const fetchListings = async () => {
-      setIsLoading(true);
+    scrollPositionRef.current = window.scrollY;
+    shouldRestoreScroll.current = true;
+  }, [searchKeysStr, page, itemsPerPage, sortBy, sidebarOpen]);
 
-      // Save current scroll position
-      scrollPositionRef.current = window.scrollY;
-      shouldRestoreScroll.current = true;
-
-      try {
-        // Fetch filtered listings with dynamic page size
-        const result = await getListings({
-          searchParams,
-          pageSize: itemsPerPage
-        });
-        setListings(result);
-      } catch (error) {
-        console.error('Error fetching listings:', error);
-        setListings({ data: [], totalCount: 0, totalPages: 0, currentPage: 1 });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchListings();
-  }, [searchParamsKey]); // CHANGED: Only depend on searchParamsKey, not itemsPerPage
-
-  // Restore scroll position after render
   useLayoutEffect(() => {
     if (shouldRestoreScroll.current) {
       window.scrollTo(0, scrollPositionRef.current);
@@ -108,36 +180,45 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     }
   });
 
-  // Sort listings based on selected option
-  const sortListings = (data: ICard[], sortOption: SortOption) => {
-    const sortedData = [...data];
+  // 1) Filter once per searchKeys change
+  const filtered = useMemo(() => {
+    const filters = parseFilters(searchKeysStr);
+    return applyFilters(allListings, filters);
+  }, [allListings, searchKeysStr]);
 
-    switch (sortOption) {
+  // 2) Sort only when filtered or sort changes
+  const sorted = useMemo(() => {
+    const data = [...filtered];
+    switch (sortBy) {
       case "price-low":
-        return sortedData.sort((a, b) => (a.otdPrice || 0) - (b.otdPrice || 0));
+        return data.sort((a, b) => (a.otdPrice || 0) - (b.otdPrice || 0));
       case "price-high":
-        return sortedData.sort((a, b) => (b.otdPrice || 0) - (a.otdPrice || 0));
+        return data.sort((a, b) => (b.otdPrice || 0) - (a.otdPrice || 0));
       case "mileage-low":
-        return sortedData.sort((a, b) => (a.mileage || 0) - (b.mileage || 0));
+        return data.sort((a, b) => (a.mileage || 0) - (b.mileage || 0));
       case "mileage-high":
-        return sortedData.sort((a, b) => (b.mileage || 0) - (a.mileage || 0));
+        return data.sort((a, b) => (b.mileage || 0) - (a.mileage || 0));
       case "distance-closest":
-        return sortedData.sort((a, b) => (a.distanceMeter || 0) - (b.distanceMeter || 0));
+        return data.sort((a, b) => (a.distanceMeter || 0) - (b.distanceMeter || 0));
       default:
-        return sortedData;
+        return data;
     }
-  };
+  }, [filtered, sortBy]);
 
-  const { data = [], totalCount = 0, totalPages = 0 } = listings;
-  const sortedData = sortListings(data, sortBy);
+  // 3) Paginate only when page or itemsPerPage change
+  const totalCount = sorted.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / itemsPerPage));
+  const currentPage = Math.min(Math.max(page, 1), totalPages);
+  const pageSlice = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return sorted.slice(start, start + itemsPerPage);
+  }, [sorted, currentPage, itemsPerPage]);
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-slate-950 mt-20 px-4 md:px-8 lg:px-20 py-8 lg:py-20">
       <div className="flex relative">
-        {/* Sidebar - Closable */}
         <aside
-          className={`${sidebarOpen ? "block" : "hidden"
-            } fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-slate-900 transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
+          className={`${sidebarOpen ? "block" : "hidden"} fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-slate-900 transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
         >
           <div className="lg:sticky rounded-xl lg:top-24 border-r border-[#E8E8E8] dark:border-slate-800 rounded-r-2xl">
             <Sidebar
@@ -148,7 +229,6 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
           </div>
         </aside>
 
-        {/* Backdrop for mobile */}
         {sidebarOpen && (
           <div
             className="fixed inset-0 bg-black/50 z-30 lg:hidden"
@@ -156,15 +236,9 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
           />
         )}
 
-        {/* Main Content Area */}
-        <main
-          className="flex-1 min-w-0 px-4 md:px-8 py-8"
-          style={{ minHeight: 'calc(100vh - 100px)' }}
-        >
-          {/* Header Section */}
+        <main className="flex-1 min-w-0 px-4 md:px-8 py-8" style={{ minHeight: "calc(100vh - 100px)" }}>
           <div className="mb-8">
             <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
-              {/* Left Side - Filter Button + Title + Badge */}
               <div className="flex items-center gap-3 flex-wrap">
                 {!sidebarOpen && (
                   <Button
@@ -199,12 +273,11 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                 </Badge>
               </div>
 
-              {/* Right Side - Sort Dropdown */}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-600 dark:text-slate-400 font-medium hidden sm:block">
                   Sort by:
                 </span>
-                <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
                   <SelectTrigger className="w-[200px] bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700">
                     <SelectValue placeholder="Default" />
                   </SelectTrigger>
@@ -222,7 +295,6 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
             <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
           </div>
 
-          {/* Loading State */}
           {isLoading && (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="text-center">
@@ -232,29 +304,26 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
             </div>
           )}
 
-          {/* Results Section */}
-          {!isLoading && sortedData.length > 0 ? (
+          {!isLoading && pageSlice.length > 0 ? (
             <div className="space-y-8">
-              {/* Cards Grid - Responsive based on sidebar state */}
               <div
                 className={`grid gap-6 auto-rows-max ${sidebarOpen
                     ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
                     : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                   }`}
               >
-                {sortedData.map((listing: ICard) => (
+                {pageSlice.map((listing: ICard) => (
                   <Card key={listing.id} {...listing} />
                 ))}
               </div>
 
-              {/* Pagination - Centered */}
               {totalPages > 1 && (
                 <div className="flex justify-center pt-8">
                   <PaginationComponent searchParams={searchParams} totalPages={totalPages} />
                 </div>
               )}
             </div>
-          ) : !isLoading && (
+          ) : !isLoading ? (
             <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#F9FAFB] dark:bg-slate-900/50 p-8 text-center border-[#E8E8E8] dark:border-slate-800">
               <div className="mx-auto max-w-md">
                 <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-slate-50">
@@ -265,7 +334,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                 </p>
               </div>
             </div>
-          )}
+          ) : null}
         </main>
       </div>
     </div>
