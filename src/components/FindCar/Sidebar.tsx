@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp, Filter, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Filter } from "lucide-react";
 import Image from "next/image";
 
 import RangeSlider from "./RangeSlider";
@@ -21,7 +21,7 @@ import {
 // Import car hierarchy
 import { carHierarchy, getModelsForMake, getTrimsForModel } from "./carHierarchy";
 
-// Complete data from Figma
+// ---------- constants (same look-and-feel as before) ----------
 const fuelTypes = ["Gasoline", "Primary", "Diesel", "Hybrid", "Electric"];
 const driveTypes = ["FWD", "RWD", "AWD", "4WD"];
 const transmissionTypes = ["Automatic", "Manual", "CVT"];
@@ -33,64 +33,6 @@ const bodyTypes = [
   { label: "Coupe (5)", value: "coupe" },
   { label: "Hatchback (14)", value: "hatchback" },
   { label: "Convertible (14)", value: "convertible" },
-];
-
-const exteriorFeatures = [
-  { label: "Keyless Entry", value: "keyless_entry" },
-  { label: "Premium Wheels", value: "premium_wheels" },
-  { label: "Roof Rack", value: "roof_rack" },
-  { label: "Trailer Hitch", value: "trailer_hitch" },
-  { label: "Dual Rear Wheels", value: "dual_rear_wheels" },
-];
-
-const interiorFeatures = [
-  { label: "3rd Row Seats", value: "3rd_row_seats" },
-  { label: "Heated Seats", value: "heated_seats" },
-  { label: "Leather Seats", value: "leather_seats" },
-  { label: "Memory Seats", value: "memory_seats" },
-  { label: "Power Seats", value: "power_seats" },
-  { label: "Cooled Seats", value: "cooled_seats" },
-  { label: "Sunroof/Moonroof", value: "sunroof" },
-];
-
-const otherFeatures = [
-  { label: "Disability Equipped", value: "disability_equipped" },
-];
-
-const technologyFeatures = [
-  { label: "Android Auto", value: "android_auto" },
-  { label: "Apple CarPlay", value: "apple_carplay" },
-  { label: "Bluetooth, Hands-Free", value: "bluetooth" },
-  { label: "Cruise Control", value: "cruise_control" },
-  { label: "DVD Player", value: "dvd_player" },
-  { label: "Navigation", value: "navigation" },
-  { label: "Portable Audio Connection", value: "portable_audio" },
-  { label: "Premium Audio", value: "premium_audio" },
-  { label: "Satellite Radio", value: "satellite_radio" },
-  { label: "Steering Wheel Controls", value: "steering_wheel_controls" },
-  { label: "Rear Entertainment System", value: "rear_entertainment" },
-  { label: "Remote Engine Start", value: "remote_engine_start" },
-  { label: "Adaptive Cruise Control", value: "adaptive_cruise_control" },
-  { label: "WiFi Hotspot", value: "wifi_hotspot" },
-  { label: "Night Vision", value: "night_vision" },
-  { label: "Lane Departure Warning", value: "lane_departure_warning" },
-  { label: "Blind Spot Monitor", value: "blind_spot_monitor" },
-  { label: "Cross Traffic Alert", value: "cross_traffic_alert" },
-  { label: "Brake Assist", value: "brake_assist" },
-  { label: "Stability Control", value: "stability_control" },
-  { label: "Traction Control", value: "traction_control" },
-  { label: "Security System", value: "security_system" },
-  { label: "Keyless Start", value: "keyless_start" },
-  { label: "Head-Up Display", value: "head_up_display" },
-  { label: "Rain Sensing Wipers", value: "rain_sensing_wipers" },
-  { label: "Automatic Parking", value: "automatic_parking" },
-];
-
-const safetyFeatures = [
-  { label: "Brake Assist", value: "brake_assist" },
-  { label: "Stability Control", value: "stability_control" },
-  { label: "Traction Control", value: "traction_control" },
-  { label: "Security System", value: "security_system" },
 ];
 
 const cylinders = [
@@ -154,17 +96,112 @@ const interiorColors = [
   { name: "Cocoa", value: "#875D3A" },
 ];
 
+// ---------- dynamic features types ----------
+type FeatureBuckets = {
+  exteriorFeatures: string[];
+  interiorFeatures: string[];
+  technologyFeatures: string[];
+  safetyFeatures: string[];
+  otherFeatures: string[];
+};
 
-interface SidebarProps {
-  isOpen?: boolean;
-  onClose?: () => void;
-  listings?: any[]; // Add this
+type FeatureCounts = {
+  exteriorFeatures: Record<string, number>;
+  interiorFeatures: Record<string, number>;
+  technologyFeatures: Record<string, number>;
+  safetyFeatures: Record<string, number>;
+  otherFeatures: Record<string, number>;
+};
+
+// ---------- props ----------
+type SidebarProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  listings: any[]; // ICard[] in your project
+  availableFeatures?: FeatureBuckets; // optional from parent
+  featureCounts?: FeatureCounts; // optional from parent
+};
+
+// ---------- helpers ----------
+const norm = (s?: string) => s?.toLowerCase().trim() ?? "";
+
+function formatFeatureLabel(v: string) {
+  return v.replace(/[_-]+/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-export default function Sidebar({ isOpen = true, onClose, listings }: SidebarProps) {
+function FeatureGroup({
+  title,
+  options,
+  counts,
+  selected,
+  onToggle,
+}: {
+  title: string;
+  options: string[];
+  counts: Record<string, number>;
+  selected: string[];
+  onToggle: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-col items-start w-full" style={{ gap: "8px" }}>
+      <span
+        className="dark:text-white text-[#424242]"
+        style={{
+          fontFamily: "Satoshi, sans-serif",
+          fontWeight: 500,
+          fontSize: "14px",
+          lineHeight: "20px",
+          letterSpacing: "-0.1px",
+        }}
+      >
+        {title}
+      </span>
+      <div
+        className="flex flex-col items-start w-full"
+        style={{ padding: "12px", gap: "16px" }}
+      >
+        {options.map((opt) => {
+          const id = `${title.toLowerCase()}-${opt}`;
+          const checked = selected.includes(opt);
+          const count = counts[opt] ?? 0;
+          return (
+            <div key={opt} className="flex items-center gap-3 shrink-0">
+              <CircularCheckbox
+                id={id}
+                checked={checked}
+                onCheckedChange={() => onToggle(opt)}
+              />
+              <label
+                htmlFor={id}
+                className="cursor-pointer text-[#737373] dark:text-slate-50"
+                style={{
+                  fontFamily: "Satoshi, sans-serif",
+                  fontSize: "16px",
+                  lineHeight: "24px",
+                  letterSpacing: "-0.2px",
+                }}
+              >
+                {formatFeatureLabel(opt)} ({count})
+              </label>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---------- main component ----------
+export default function Sidebar({
+  isOpen = true,
+  onClose,
+  listings,
+  availableFeatures,
+  featureCounts: featureCountsProp,
+}: SidebarProps) {
   const currentYear = new Date().getFullYear();
 
-  const [search, setSearch] = useState({
+  const [search, setSearch] = useState<any>({
     year: { min: 1980, max: currentYear },
     mileage: { min: 0, max: 250000 },
     price: { min: 0, max: 250000 },
@@ -172,11 +209,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
     distanceMeter: { min: 0, max: 500 },
   });
 
-
-
-
-
-  const [expandedSections, setExpandedSections] = useState({
+  const [expandedSections, setExpandedSections] = useState<any>({
     year: true,
     make: true,
     model: true,
@@ -197,23 +230,24 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
     interiorColor: false,
   });
 
-
-  // Add state for dynamic model and trim options
-  const [availableModels, setAvailableModels] = useState<Array<{ value: string; label: string }>>([]);
-  const [availableTrims, setAvailableTrims] = useState<Array<{ value: string; label: string }>>([]);
+  // dynamic model/trim lists
+  const [availableModels, setAvailableModels] = useState<
+    Array<{ value: string; label: string }>
+  >([]);
+  const [availableTrims, setAvailableTrims] = useState<
+    Array<{ value: string; label: string }>
+  >([]);
 
   const pathname = usePathname();
   const router = useRouter();
 
-  // Update available models when make changes
+  // update models when make changes
   useEffect(() => {
     if (search.make) {
       const models = getModelsForMake(search.make);
       setAvailableModels(models);
-
-      // Reset model and trim if the selected make changes
-      if (search.model && !models.find(m => m.value === search.model)) {
-        setSearch(prev => ({ ...prev, model: undefined, trim: undefined }));
+      if (search.model && !models.find((m) => m.value === search.model)) {
+        setSearch((prev: any) => ({ ...prev, model: undefined, trim: undefined }));
       }
     } else {
       setAvailableModels([]);
@@ -221,42 +255,37 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
     }
   }, [search.make]);
 
-  // Update available trims when model changes
+  // update trims when model changes
   useEffect(() => {
     if (search.make && search.model) {
       const trims = getTrimsForModel(search.make, search.model);
       setAvailableTrims(trims);
-
-      // Reset trim if the selected model changes
-      if (search.trim && !trims.find(t => t.value === search.trim)) {
-        setSearch(prev => ({ ...prev, trim: undefined }));
+      if (search.trim && !trims.find((t) => t.value === search.trim)) {
+        setSearch((prev: any) => ({ ...prev, trim: undefined }));
       }
     } else {
       setAvailableTrims([]);
     }
   }, [search.make, search.model]);
 
-
-  // In your Sidebar component - Update the useEffect
+  // push URL searchKeys (debounced)
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       const searchKeys = Object.entries(search)
         .filter(([key, val]) => {
           if (!val) return false;
-          if (key === 'year' && val.min === 1980 && val.max === currentYear) return false;
-          if (key === 'mileage' && val.min === 0 && val.max === 250000) return false;
-          if (key === 'price' && val.min === 0 && val.max === 250000) return false;
-          if (key === 'seats' && val.min === 2 && val.max === 10) return false;
-          if (key === 'distanceMeter' && val.min === 0 && val.max === 500) return false;
+          if (key === "year" && val.min === 1980 && val.max === currentYear) return false;
+          if (key === "mileage" && val.min === 0 && val.max === 250000) return false;
+          if (key === "price" && val.min === 0 && val.max === 250000) return false;
+          if (key === "seats" && val.min === 2 && val.max === 10) return false;
+          if (key === "distanceMeter" && val.min === 0 && val.max === 500) return false;
           if (Array.isArray(val) && val.length === 0) return false;
           return true;
         })
-        .map(([key, val]) => {
-          return { [key]: val };
-        });
+        .map(([key, val]) => ({ [key]: val }));
 
       if (searchKeys.length === 0) {
-        router.push(pathname, { scroll: false }); // Add scroll: false here
+        router.push(pathname, { scroll: false });
         return;
       }
 
@@ -264,14 +293,13 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
         JSON.stringify(searchKeys)
       )}&searchType=AND`;
 
-      // Add scroll: false option here
       router.push(`${pathname}?${queryString}`, { scroll: false });
     }, 300);
 
     return () => clearTimeout(timeoutId);
   }, [search, pathname, router, currentYear]);
 
-
+  // general counts for many sections
   function calculateFeatureCounts(listings: any[]) {
     const counts = {
       bodyType: {} as Record<string, number>,
@@ -280,8 +308,8 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
       transmission: {} as Record<string, number>,
       cylinders: {} as Record<string, number>,
       sellerType: {} as Record<string, number>,
-      exteriorColor: {} as Record<string, number>,  // Add this
-      interiorColor: {} as Record<string, number>,  // Add this
+      exteriorColor: {} as Record<string, number>,
+      interiorColor: {} as Record<string, number>,
       exteriorFeatures: {} as Record<string, number>,
       interiorFeatures: {} as Record<string, number>,
       technologyFeatures: {} as Record<string, number>,
@@ -289,62 +317,54 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
       otherFeatures: {} as Record<string, number>,
     };
 
-    // Count each attribute in listings
     listings.forEach((listing) => {
-      // Body Type
       if (listing.bodyType) {
         counts.bodyType[listing.bodyType] = (counts.bodyType[listing.bodyType] || 0) + 1;
       }
-
-      // Fuel Type
       if (listing.fuelType) {
         counts.fuelType[listing.fuelType] = (counts.fuelType[listing.fuelType] || 0) + 1;
       }
-
-      // Drive Type
       if (listing.driveType) {
         counts.driveType[listing.driveType] = (counts.driveType[listing.driveType] || 0) + 1;
       }
-
-      // Transmission
       if (listing.transmission) {
-        counts.transmission[listing.transmission] = (counts.transmission[listing.transmission] || 0) + 1;
+        counts.transmission[listing.transmission] =
+          (counts.transmission[listing.transmission] || 0) + 1;
       }
-
-      // Cylinders
       if (listing.cylinders) {
-        counts.cylinders[listing.cylinders] = (counts.cylinders[listing.cylinders] || 0) + 1;
+        counts.cylinders[listing.cylinders] =
+          (counts.cylinders[listing.cylinders] || 0) + 1;
       }
-
-      // Seller Type
       if (listing.sellerType) {
-        counts.sellerType[listing.sellerType] = (counts.sellerType[listing.sellerType] || 0) + 1;
+        counts.sellerType[listing.sellerType] =
+          (counts.sellerType[listing.sellerType] || 0) + 1;
       }
-
-      // Exterior Color - Add this
       if (listing.exteriorColor) {
-        counts.exteriorColor[listing.exteriorColor] = (counts.exteriorColor[listing.exteriorColor] || 0) + 1;
+        counts.exteriorColor[listing.exteriorColor] =
+          (counts.exteriorColor[listing.exteriorColor] || 0) + 1;
       }
-
-      // Interior Color - Add this
       if (listing.interiorColor) {
-        counts.interiorColor[listing.interiorColor] = (counts.interiorColor[listing.interiorColor] || 0) + 1;
+        counts.interiorColor[listing.interiorColor] =
+          (counts.interiorColor[listing.interiorColor] || 0) + 1;
       }
 
-      // Features
-      if (listing.features && Array.isArray(listing.features)) {
+      if (Array.isArray(listing.features)) {
         listing.features.forEach((feature: string) => {
-          // Categorize features based on feature value
-          if (feature.includes('keyless') || feature.includes('wheels') || feature.includes('roof') || feature.includes('trailer')) {
+          const f = feature.toLowerCase();
+          if (f.includes("keyless") || f.includes("wheels") || f.includes("roof") || f.includes("trailer")) {
             counts.exteriorFeatures[feature] = (counts.exteriorFeatures[feature] || 0) + 1;
-          } else if (feature.includes('seats') || feature.includes('sunroof') || feature.includes('leather')) {
+          } else if (f.includes("seats") || f.includes("sunroof") || f.includes("leather")) {
             counts.interiorFeatures[feature] = (counts.interiorFeatures[feature] || 0) + 1;
-          } else if (feature.includes('carplay') || feature.includes('android') || feature.includes('bluetooth') ||
-            feature.includes('navigation') || feature.includes('audio') || feature.includes('cruise') ||
-            feature.includes('remote') || feature.includes('wifi') || feature.includes('entertainment')) {
+          } else if (
+            f.includes("carplay") || f.includes("android") || f.includes("bluetooth") ||
+            f.includes("navigation") || f.includes("audio") || f.includes("cruise") ||
+            f.includes("remote") || f.includes("wifi") || f.includes("entertainment")
+          ) {
             counts.technologyFeatures[feature] = (counts.technologyFeatures[feature] || 0) + 1;
-          } else if (feature.includes('assist') || feature.includes('control') || feature.includes('security') ||
-            feature.includes('monitor') || feature.includes('warning') || feature.includes('parking')) {
+          } else if (
+            f.includes("assist") || f.includes("control") || f.includes("security") ||
+            f.includes("monitor") || f.includes("warning") || f.includes("parking")
+          ) {
             counts.safetyFeatures[feature] = (counts.safetyFeatures[feature] || 0) + 1;
           } else {
             counts.otherFeatures[feature] = (counts.otherFeatures[feature] || 0) + 1;
@@ -356,34 +376,8 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
     return counts;
   }
 
-
-
-  // const submit = () => {
-  //   const searchKeys = Object.entries(search)
-  //     .filter(([key, val]) => {
-  //       if (!val) return false;
-  //       if (key === 'year' && val.min === 1980 && val.max === currentYear) return false;
-  //       if (key === 'mileage' && val.min === 0 && val.max === 250000) return false;
-  //       if (key === 'price' && val.min === 0 && val.max === 200000) return false;
-  //       if (key === 'seats' && val.min === 2 && val.max === 10) return false;
-  //       if (key === 'distanceMeter' && val.min === 0 && val.max === 500) return false;
-  //       if (Array.isArray(val) && val.length === 0) return false;
-  //       return true;
-  //     })
-  //     .map(([key, val]) => {
-  //       return { [key]: val };
-  //     });
-  //   if (searchKeys.length === 0) {
-  //     router.push(pathname);
-  //     return;
-  //   }
-
-  //   const queryString = `searchKeys=${encodeURIComponent(
-  //     JSON.stringify(searchKeys)
-  //   )}&searchType=AND`;
-
-  //   router.push(`${pathname}?${queryString}`);
-  // };
+  const getCount = (category: keyof ReturnType<typeof calculateFeatureCounts>, value: string) =>
+    (calculateFeatureCounts as any)(listings)[category]?.[value] ?? 0;
 
   const resetFilters = () => {
     setSearch({
@@ -396,39 +390,135 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
     router.push(pathname, { scroll: false });
   };
 
-
-  const handleRangeChange = (filterName, min, max) => {
-    setSearch({
-      ...search,
-      [filterName]: { min, max },
-    });
+  const handleRangeChange = (filterName: string, min: number, max: number) => {
+    setSearch((prev: any) => ({ ...prev, [filterName]: { min, max } }));
   };
 
-  const toggleSection = (section) => {
-    setExpandedSections({
-      ...expandedSections,
-      [section]: !expandedSections[section],
-    });
+  const toggleSection = (section: string) => {
+    setExpandedSections((prev: any) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  const handleCheckboxChange = (category, value) => {
+  const handleCheckboxChange = (category: string, value: string) => {
     const current = search[category] || [];
     const updated = current.includes(value)
-      ? current.filter((item) => item !== value)
+      ? current.filter((item: string) => item !== value)
       : [...current, value];
     setSearch({ ...search, [category]: updated });
   };
 
-  const featureCounts = useMemo(() => calculateFeatureCounts(listings), [listings]);
+  // ----- feature selection bridge -----
+  const selectedExteriorFeatures = search.exteriorFeatures ?? [];
+  const selectedInteriorFeatures = search.interiorFeatures ?? [];
+  const selectedTechnologyFeatures = search.technologyFeatures ?? [];
+  const selectedSafetyFeatures = search.safetyFeatures ?? [];
+  const selectedOtherFeatures = search.otherFeatures ?? [];
 
-
-  // Helper function to get count for a specific value
-  const getCount = (category: string, value: string) => {
-    return featureCounts[category as keyof typeof featureCounts]?.[value] || 0;
+  const toggleArray = (key: keyof typeof search, value: string) => {
+    const current = (search as any)[key] ?? [];
+    const updated = current.includes(value)
+      ? current.filter((v: string) => v !== value)
+      : [...current, value];
+    setSearch((prev: any) => ({
+      ...prev,
+      [key]: updated.length ? updated : undefined,
+    }));
   };
 
+  const toggleExterior = (v: string) => toggleArray("exteriorFeatures", v);
+  const toggleInterior = (v: string) => toggleArray("interiorFeatures", v);
+  const toggleTechnology = (v: string) => toggleArray("technologyFeatures", v);
+  const toggleSafety = (v: string) => toggleArray("safetyFeatures", v);
+  const toggleOther = (v: string) => toggleArray("otherFeatures", v);
 
-  const SectionHeader = ({ title, section }) => (
+  // ----- dynamic features: compute subset -> buckets -> counts -----
+  const featureBaseSubset = useMemo(() => {
+    return listings.filter((item) => {
+      const okMake = search.make ? norm(item.make) === norm(search.make) : true;
+      // item.model is "YYYY Make Model"; use includes for model name
+      const okModel = search.model ? norm(item.model).includes(norm(search.model)) : true;
+      const okTrim = search.trim ? norm(item.trim) === norm(search.trim) : true;
+      return okMake && okModel && okTrim;
+    });
+  }, [listings, search.make, search.model, search.trim]);
+
+  const localBuckets: FeatureBuckets = useMemo(() => {
+    const add = (set: Set<string>, arr?: string[]) =>
+      Array.isArray(arr) && arr.forEach((v) => set.add(v));
+    const ex = new Set<string>(),
+      inr = new Set<string>(),
+      tech = new Set<string>(),
+      saf = new Set<string>(),
+      oth = new Set<string>();
+    featureBaseSubset.forEach((item) => {
+      add(ex, item.exteriorFeatures);
+      add(inr, item.interiorFeatures);
+      add(tech, item.technologyFeatures);
+      add(saf, item.safetyFeatures);
+      add(oth, item.otherFeatures);
+    });
+    const sortAlpha = (a: string, b: string) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" });
+    return {
+      exteriorFeatures: [...ex].sort(sortAlpha),
+      interiorFeatures: [...inr].sort(sortAlpha),
+      technologyFeatures: [...tech].sort(sortAlpha),
+      safetyFeatures: [...saf].sort(sortAlpha),
+      otherFeatures: [...oth].sort(sortAlpha),
+    };
+  }, [featureBaseSubset]);
+
+  const localCounts: FeatureCounts = useMemo(() => {
+    const bump = (m: Record<string, number>, v?: string[]) => {
+      if (!Array.isArray(v)) return m;
+      v.forEach((k) => (m[k] = (m[k] ?? 0) + 1));
+      return m;
+    };
+    const init = () => ({} as Record<string, number>);
+    const counts = {
+      exteriorFeatures: init(),
+      interiorFeatures: init(),
+      technologyFeatures: init(),
+      safetyFeatures: init(),
+      otherFeatures: init(),
+    };
+    featureBaseSubset.forEach((item) => {
+      bump(counts.exteriorFeatures, item.exteriorFeatures);
+      bump(counts.interiorFeatures, item.interiorFeatures);
+      bump(counts.technologyFeatures, item.technologyFeatures);
+      bump(counts.safetyFeatures, item.safetyFeatures);
+      bump(counts.otherFeatures, item.otherFeatures);
+    });
+    return counts;
+  }, [featureBaseSubset]);
+
+  // prefer parent-provided; fallback to local
+  const buckets: FeatureBuckets = useMemo(
+    () => availableFeatures ?? localBuckets,
+    [availableFeatures, localBuckets]
+  );
+  const counts: FeatureCounts = useMemo(
+    () => featureCountsProp ?? localCounts,
+    [featureCountsProp, localCounts]
+  );
+
+  // guards – use arrays (buckets), not objects (counts)
+  const has = (arr?: string[]) => Array.isArray(arr) && arr.length > 0;
+  const hasExterior = has(buckets.exteriorFeatures);
+  const hasInterior = has(buckets.interiorFeatures);
+  const hasTechnology = has(buckets.technologyFeatures);
+  const hasSafety = has(buckets.safetyFeatures);
+  const hasOther = has(buckets.otherFeatures);
+  const hasAnyFeatures =
+    hasExterior || hasInterior || hasTechnology || hasSafety || hasOther;
+
+  // // auto-expand features when it first becomes available
+  // useEffect(() => {
+  //   if (hasAnyFeatures && !expandedSections.features) {
+  //     setExpandedSections((prev: any) => ({ ...prev, features: true }));
+  //   }
+  // }, [hasAnyFeatures, expandedSections.features]);
+
+  const SectionHeader = ({ title, section }: { title: string; section: string }) => (
     <button
       onClick={() => toggleSection(section)}
       className="flex flex-row justify-between items-center w-full rounded-xl z-999999"
@@ -453,31 +543,12 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
     </button>
   );
 
-  const CategoryLabel = ({ text }) => (
-    <span
-      className="dark:text-white text-[#424242]"
-      style={{
-        fontFamily: "Satoshi, sans-serif",
-        fontWeight: 500,
-        fontSize: "14px",
-        lineHeight: "20px",
-        letterSpacing: "-0.1px",
-        color: "",
-      }}
-    >
-      {text}
-    </span>
-  );
-
   if (!isOpen) return null;
 
   return (
     <div className="w-[350px] z-[100] h-full overflow-y-auto bg-white dark:bg-slate-900 rounded-xl border border-[#E8E8E8] dark:border-slate-800">
-      <div
-        className="flex flex-col justify-center items-start p-8 rounded-xl"
-        style={{ gap: "40px" }}
-      >
-        {/* Header with Close Button */}
+      <div className="flex flex-col justify-center items-start p-8 rounded-xl" style={{ gap: "40px" }}>
+        {/* Header */}
         <div className="flex flex-row justify-between items-start w-full">
           <div className="flex flex-row items-center" style={{ gap: "8px" }}>
             <Filter className="w-5 h-5 text-[#424242] dark:text-slate-50" />
@@ -494,35 +565,21 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
               Filters
             </h2>
           </div>
-
           {onClose && (
             <button
               onClick={onClose}
               className="p-1 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-md transition-colors"
               aria-label="Close filters"
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="text-gray-800 dark:text-white"
-              >
-                <path
-                  d="M0.243923 9.19648C0.0885175 9.33856 -4.3539e-07 9.53943 -4.26186e-07 9.75C-4.16982e-07 9.96057 0.0885174 10.1614 0.243923 10.3035L4.61892 14.3035C4.92462 14.583 5.39902 14.5618 5.67852 14.2561C5.95802 13.9504 5.93678 13.476 5.63108 13.1965L2.6818 10.5L13.75 10.5C14.1642 10.5 14.5 10.1642 14.5 9.75C14.5 9.33578 14.1642 9 13.75 9L2.6818 9L5.63108 6.30352C5.93678 6.02402 5.95802 5.54962 5.67852 5.24392C5.39902 4.93822 4.92462 4.91698 4.61892 5.19648L0.243923 9.19648Z"
-                  fill="currentColor"
-                />
-                <path
-                  d="M12.75 18C12.3358 18 12 18.3358 12 18.75C12 19.1642 12.3358 19.5 12.75 19.5L12.8049 19.5C14.1725 19.5 15.2748 19.5 16.1418 19.3835C17.0419 19.2625 17.7997 19.0036 18.4016 18.4016C19.0036 17.7997 19.2625 17.0419 19.3835 16.1417C19.5 15.2748 19.5 14.1725 19.5 12.8049L19.5 6.69513C19.5 5.32754 19.5 4.22522 19.3835 3.35825C19.2625 2.45814 19.0036 1.70026 18.4016 1.09835C17.7997 0.496431 17.0419 0.237537 16.1417 0.116521C15.2748 -4.0722e-05 14.1725 -2.35077e-05 12.8049 -2.46707e-06L12.75 -2.46467e-06C12.3358 -2.44656e-06 12 0.335784 12 0.749998C12 1.16421 12.3358 1.5 12.75 1.5C14.1854 1.5 15.1865 1.50159 15.9419 1.60314C16.6757 1.7018 17.0642 1.88224 17.341 2.15901C17.6178 2.43577 17.7982 2.82434 17.8969 3.55812C17.9984 4.31347 18 5.31458 18 6.75L18 12.75C18 14.1854 17.9984 15.1865 17.8969 15.9419C17.7982 16.6757 17.6178 17.0642 17.341 17.341C17.0642 17.6178 16.6757 17.7982 15.9419 17.8969C15.1865 17.9984 14.1854 18 12.75 18Z"
-                  fill="currentColor"
-                />
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M0.243923 9.19648C0.0885175 9.33856 0 9.53943 0 9.75C0 9.96057 0.0885174 10.1614 0.243923 10.3035L4.61892 14.3035C4.92462 14.583 5.39902 14.5618 5.67852 14.2561C5.95802 13.9504 5.93678 13.476 5.63108 13.1965L2.6818 10.5H13.75C14.1642 10.5 14.5 10.1642 14.5 9.75C14.5 9.33578 14.1642 9 13.75 9H2.6818L5.63108 6.30352C5.93678 6.02402 5.95802 5.54962 5.67852 5.24392C5.39902 4.93822 4.92462 4.91698 4.61892 5.19648L0.243923 9.19648Z" fill="currentColor" />
+                <path d="M12.75 18C12.3358 18 12 18.3358 12 18.75C12 19.1642 12.3358 19.5 12.75 19.5H12.8049C14.1725 19.5 15.2748 19.5 16.1418 19.3835C17.0419 19.2625 17.7997 19.0036 18.4016 18.4016C19.0036 17.7997 19.2625 17.0419 19.3835 16.1417C19.5 15.2748 19.5 14.1725 19.5 12.8049V6.69513C19.5 5.32754 19.5 4.22522 19.3835 3.35825C19.2625 2.45814 19.0036 1.70026 18.4016 1.09835C17.7997 0.496431 17.0419 0.237537 16.1417 0.116521C15.2748 0 14.1725 0 12.8049 0H12.75C12.3358 0 12 0.335784 12 0.75C12 1.16421 12.3358 1.5 12.75 1.5C14.1854 1.5 15.1865 1.50159 15.9419 1.60314C16.6757 1.7018 17.0642 1.88224 17.341 2.15901C17.6178 2.43577 17.7982 2.82434 17.8969 3.55812C17.9984 4.31347 18 5.31458 18 6.75V12.75C18 14.1854 17.9984 15.1865 17.8969 15.9419C17.7982 16.6757 17.6178 17.0642 17.341 17.341C17.0642 17.6178 16.6757 17.7982 15.9419 17.8969C15.1865 17.9984 14.1854 18 12.75 18Z" fill="currentColor" />
               </svg>
             </button>
           )}
         </div>
 
-        {/* Year Range */}
+        {/* Year */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Year" section="year" />
           {expandedSections.year && (
@@ -535,21 +592,21 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
               minVal={search?.year?.min || 1980}
               maxVal={search?.year?.max || currentYear}
               onRangeChange={(min, max) => handleRangeChange("year", min, max)}
-              formatMax={(val) => val >= currentYear ? `${val}+` : val.toString()}
+              formatMax={(val) => (val >= currentYear ? `${val}+` : val.toString())}
               formatMin={(val) => val.toString()}
             />
           )}
         </div>
 
-        {/* Make Dropdown */}
+        {/* Make */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Make" section="make" />
           {expandedSections.make && (
             <Select
               value={search.make || ""}
-              onValueChange={(value) => {
-                setSearch({ ...search, make: value, model: undefined, trim: undefined });
-              }}
+              onValueChange={(value) =>
+                setSearch({ ...search, make: value, model: undefined, trim: undefined })
+              }
             >
               <SelectTrigger
                 className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50"
@@ -593,15 +650,13 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Model Dropdown */}
+        {/* Model */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Model" section="model" />
           {expandedSections.model && (
             <Select
               value={search.model || ""}
-              onValueChange={(value) => {
-                setSearch({ ...search, model: value, trim: undefined });
-              }}
+              onValueChange={(value) => setSearch({ ...search, model: value, trim: undefined })}
               disabled={!search.make || availableModels.length === 0}
             >
               <SelectTrigger
@@ -615,7 +670,9 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                   letterSpacing: "-0.2px",
                 }}
               >
-                <SelectValue placeholder={search.make ? "Choose a Model" : "Select a Make first"} />
+                <SelectValue
+                  placeholder={search.make ? "Choose a Model" : "Select a Make first"}
+                />
               </SelectTrigger>
               <SelectContent
                 className="bg-[#F9FAFB] dark:bg-slate-900"
@@ -646,7 +703,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Trim Dropdown */}
+        {/* Trim */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Trim" section="trim" />
           {expandedSections.trim && (
@@ -666,7 +723,9 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                   letterSpacing: "-0.2px",
                 }}
               >
-                <SelectValue placeholder={search.model ? "Choose a Trim" : "Select a Model first"} />
+                <SelectValue
+                  placeholder={search.model ? "Choose a Trim" : "Select a Model first"}
+                />
               </SelectTrigger>
               <SelectContent
                 className="bg-[#F9FAFB] dark:bg-slate-900"
@@ -676,10 +735,10 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                   boxShadow: "0px 1px 2px rgba(166, 175, 195, 0.25)",
                 }}
               >
-                {availableTrims.map((trim) => (
+                {availableTrims.map((t) => (
                   <SelectItem
-                    key={trim.value}
-                    value={trim.value}
+                    key={t.value}
+                    value={t.value}
                     className="text-[#737373] dark:text-slate-50"
                     style={{
                       padding: "7px 16px",
@@ -689,7 +748,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                       letterSpacing: "-0.2px",
                     }}
                   >
-                    {trim.label}
+                    {t.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -697,8 +756,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-
-        {/* Mileage Range */}
+        {/* Mileage */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Mileage" section="mileage" />
           {expandedSections.mileage && (
@@ -715,8 +773,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-
-        {/* Price Range */}
+        {/* Price */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Price Range" section="priceRange" />
           {expandedSections.priceRange && (
@@ -729,12 +786,11 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
               minVal={search?.price?.min || 0}
               maxVal={search?.price?.max || 250000}
               onRangeChange={(min, max) => handleRangeChange("price", min, max)}
-              formatMax={(val) => val >= 200000 ? `$${val.toLocaleString()}+` : `$${val.toLocaleString()}`}
+              formatMax={(val) => (val >= 200000 ? `$${val.toLocaleString()}+` : `$${val.toLocaleString()}`)}
               formatMin={(val) => `$${val.toLocaleString()}`}
             />
           )}
         </div>
-
 
         {/* Seats */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
@@ -776,7 +832,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Distance Meter Range */}
+        {/* Distance Meter */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Distance Meter" section="distanceMeter" />
           {expandedSections.distanceMeter && (
@@ -789,21 +845,17 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
               minVal={search?.distanceMeter?.min || 0}
               maxVal={search?.distanceMeter?.max || 500}
               onRangeChange={(min, max) => handleRangeChange("distanceMeter", min, max)}
-              formatMax={(val) => val >= 500 ? "Nationwide" : `${val.toLocaleString()} mi`}
+              formatMax={(val) => (val >= 500 ? "Nationwide" : `${val.toLocaleString()} mi`)}
               formatMin={(val) => `${val.toLocaleString()} mi`}
             />
           )}
         </div>
 
-
-        {/* Fuel Type - Multiple Selection Tags */}
+        {/* Fuel Type tags */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Fuel Type" section="fuelType" />
           {expandedSections.fuelType && (
-            <div
-              className="flex flex-row flex-wrap items-start w-full"
-              style={{ gap: "10px" }}
-            >
+            <div className="flex flex-row flex-wrap items-start w-full" style={{ gap: "10px" }}>
               {fuelTypes.map((type) => {
                 const isSelected = (search.fuelType || []).includes(type);
                 return (
@@ -812,7 +864,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                     onClick={() => {
                       const currentTypes = search.fuelType || [];
                       const updatedTypes = isSelected
-                        ? currentTypes.filter((t) => t !== type)
+                        ? currentTypes.filter((t: string) => t !== type)
                         : [...currentTypes, type];
                       setSearch({
                         ...search,
@@ -841,14 +893,11 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Drive Type - Multiple Selection Tags */}
+        {/* Drive Type tags */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Drive Type" section="driveType" />
           {expandedSections.driveType && (
-            <div
-              className="flex flex-row flex-wrap items-start w-full"
-              style={{ gap: "10px" }}
-            >
+            <div className="flex flex-row flex-wrap items-start w-full" style={{ gap: "10px" }}>
               {driveTypes.map((type) => {
                 const isSelected = (search.driveType || []).includes(type);
                 return (
@@ -857,7 +906,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                     onClick={() => {
                       const currentTypes = search.driveType || [];
                       const updatedTypes = isSelected
-                        ? currentTypes.filter((t) => t !== type)
+                        ? currentTypes.filter((t: string) => t !== type)
                         : [...currentTypes, type];
                       setSearch({
                         ...search,
@@ -886,14 +935,11 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Transmission - Multiple Selection Tags */}
+        {/* Transmission tags */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Transmission" section="transmission" />
           {expandedSections.transmission && (
-            <div
-              className="flex flex-row flex-wrap items-start w-full"
-              style={{ gap: "10px" }}
-            >
+            <div className="flex flex-row flex-wrap items-start w-full" style={{ gap: "10px" }}>
               {transmissionTypes.map((type) => {
                 const isSelected = (search.transmission || []).includes(type);
                 return (
@@ -902,7 +948,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                     onClick={() => {
                       const currentTypes = search.transmission || [];
                       const updatedTypes = isSelected
-                        ? currentTypes.filter((t) => t !== type)
+                        ? currentTypes.filter((t: string) => t !== type)
                         : [...currentTypes, type];
                       setSearch({
                         ...search,
@@ -931,22 +977,17 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Body Type - Add dynamic counts */}
+        {/* Body Type with counts */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Body Type" section="bodyType" />
           {expandedSections.bodyType && (
-            <div
-              className="flex flex-col items-start w-full"
-              style={{ padding: "12px", gap: "16px" }}
-            >
+            <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
               {bodyTypes.map((feature) => (
                 <div key={feature.value} className="flex items-center gap-3 shrink-0">
                   <CircularCheckbox
                     id={feature.value}
                     checked={(search.bodyType || []).includes(feature.value)}
-                    onCheckedChange={() =>
-                      handleCheckboxChange("bodyType", feature.value)
-                    }
+                    onCheckedChange={() => handleCheckboxChange("bodyType", feature.value)}
                   />
                   <label
                     htmlFor={feature.value}
@@ -958,7 +999,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                       letterSpacing: "-0.2px",
                     }}
                   >
-                    {feature.value.charAt(0).toUpperCase() + feature.value.slice(1)} ({getCount('bodyType', feature.value)})
+                    {feature.value.charAt(0).toUpperCase() + feature.value.slice(1)} ({getCount("bodyType", feature.value)})
                   </label>
                 </div>
               ))}
@@ -966,171 +1007,71 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Features Section with ALL Subcategories */}
-        <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
-          <SectionHeader title="Features" section="features" />
-          {expandedSections.features && (
-            <div className="flex flex-col items-start w-full">
-              {/* Exterior Features - Add dynamic counts */}
-              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
-                <CategoryLabel text="Exterior Features" className="dark:text-white" />
-                {exteriorFeatures.map((feature) => (
-                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
-                    <CircularCheckbox
-                      id={feature.value}
-                      checked={(search.exteriorFeatures || []).includes(feature.value)}
-                      onCheckedChange={() =>
-                        handleCheckboxChange("exteriorFeatures", feature.value)
-                      }
-                    />
-                    <label
-                      htmlFor={feature.value}
-                      className="cursor-pointer text-[#737373] dark:text-slate-50"
-                      style={{
-                        fontFamily: "Satoshi, sans-serif",
-                        fontSize: "16px",
-                        lineHeight: "24px",
-                        letterSpacing: "-0.2px",
-                      }}
-                    >
-                      {feature.label} ({getCount('exteriorFeatures', feature.value)})
-                    </label>
-                  </div>
-                ))}
+        {/* Features section – dynamically built */}
+          <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
+            <SectionHeader title="Features" section="features" />
+            {expandedSections.features && (
+              <div className="flex flex-col items-start w-full">
+                {hasExterior && (
+                  <FeatureGroup
+                    title="Exterior"
+                    options={buckets.exteriorFeatures}
+                    counts={counts.exteriorFeatures}
+                    selected={selectedExteriorFeatures}
+                    onToggle={toggleExterior}
+                  />
+                )}
+                {hasInterior && (
+                  <FeatureGroup
+                    title="Interior"
+                    options={buckets.interiorFeatures}
+                    counts={counts.interiorFeatures}
+                    selected={selectedInteriorFeatures}
+                    onToggle={toggleInterior}
+                  />
+                )}
+                {hasTechnology && (
+                  <FeatureGroup
+                    title="Technology"
+                    options={buckets.technologyFeatures}
+                    counts={counts.technologyFeatures}
+                    selected={selectedTechnologyFeatures}
+                    onToggle={toggleTechnology}
+                  />
+                )}
+                {hasSafety && (
+                  <FeatureGroup
+                    title="Safety"
+                    options={buckets.safetyFeatures}
+                    counts={counts.safetyFeatures}
+                    selected={selectedSafetyFeatures}
+                    onToggle={toggleSafety}
+                  />
+                )}
+                {hasOther && (
+                  <FeatureGroup
+                    title="Other"
+                    options={buckets.otherFeatures}
+                    counts={counts.otherFeatures}
+                    selected={selectedOtherFeatures}
+                    onToggle={toggleOther}
+                  />
+                )}
               </div>
+            )}
+          </div>
 
-              {/* Interior Features - Add dynamic counts */}
-              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
-                <CategoryLabel text="Interior Features" />
-                {interiorFeatures.map((feature) => (
-                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
-                    <CircularCheckbox
-                      id={feature.value}
-                      checked={(search.interiorFeatures || []).includes(feature.value)}
-                      onCheckedChange={() =>
-                        handleCheckboxChange("interiorFeatures", feature.value)
-                      }
-                    />
-                    <label
-                      htmlFor={feature.value}
-                      className="cursor-pointer text-[#737373] dark:text-slate-50"
-                      style={{
-                        fontFamily: "Satoshi, sans-serif",
-                        fontSize: "16px",
-                        lineHeight: "24px",
-                        letterSpacing: "-0.2px",
-                      }}
-                    >
-                      {feature.label} ({getCount('interiorFeatures', feature.value)})
-                    </label>
-                  </div>
-                ))}
-              </div>
-
-              {/* Technology Features - Add dynamic counts */}
-              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
-                <CategoryLabel text="Technology Features" />
-                {technologyFeatures.map((feature) => (
-                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
-                    <CircularCheckbox
-                      id={feature.value}
-                      checked={(search.technologyFeatures || []).includes(feature.value)}
-                      onCheckedChange={() =>
-                        handleCheckboxChange("technologyFeatures", feature.value)
-                      }
-                    />
-                    <label
-                      htmlFor={feature.value}
-                      className="cursor-pointer text-[#737373] dark:text-slate-50"
-                      style={{
-                        fontFamily: "Satoshi, sans-serif",
-                        fontSize: "16px",
-                        lineHeight: "24px",
-                        letterSpacing: "-0.2px",
-                      }}
-                    >
-                      {feature.label} ({getCount('technologyFeatures', feature.value)})
-                    </label>
-                  </div>
-                ))}
-              </div>
-
-              {/* Safety Features - Add dynamic counts */}
-              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
-                <CategoryLabel text="Safety Features" />
-                {safetyFeatures.map((feature) => (
-                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
-                    <CircularCheckbox
-                      id={feature.value}
-                      checked={(search.safetyFeatures || []).includes(feature.value)}
-                      onCheckedChange={() =>
-                        handleCheckboxChange("safetyFeatures", feature.value)
-                      }
-                    />
-                    <label
-                      htmlFor={feature.value}
-                      className="cursor-pointer text-[#737373] dark:text-slate-50"
-                      style={{
-                        fontFamily: "Satoshi, sans-serif",
-                        fontSize: "16px",
-                        lineHeight: "24px",
-                        letterSpacing: "-0.2px",
-                      }}
-                    >
-                      {feature.label} ({getCount('safetyFeatures', feature.value)})
-                    </label>
-                  </div>
-                ))}
-              </div>
-
-              {/* Other Features - Add dynamic counts */}
-              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
-                <CategoryLabel text="Other Features" />
-                {otherFeatures.map((feature) => (
-                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
-                    <CircularCheckbox
-                      id={feature.value}
-                      checked={(search.otherFeatures || []).includes(feature.value)}
-                      onCheckedChange={() =>
-                        handleCheckboxChange("otherFeatures", feature.value)
-                      }
-                    />
-                    <label
-                      htmlFor={feature.value}
-                      className="cursor-pointer text-[#737373] dark:text-slate-50"
-                      style={{
-                        fontFamily: "Satoshi, sans-serif",
-                        fontSize: "16px",
-                        lineHeight: "24px",
-                        letterSpacing: "-0.2px",
-                      }}
-                    >
-                      {feature.label} ({getCount('otherFeatures', feature.value)})
-                    </label>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-
-        {/* Cylinders - Add dynamic counts */}
+        {/* Cylinders with counts */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Cylinders" section="cylinders" />
           {expandedSections.cylinders && (
-            <div
-              className="flex flex-col items-start w-full"
-              style={{ padding: "12px", gap: "16px" }}
-            >
+            <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
               {cylinders.map((feature) => (
                 <div key={feature.value} className="flex items-center gap-3 shrink-0">
                   <CircularCheckbox
                     id={feature.value}
                     checked={(search.cylinders || []).includes(feature.value)}
-                    onCheckedChange={() =>
-                      handleCheckboxChange("cylinders", feature.value)
-                    }
+                    onCheckedChange={() => handleCheckboxChange("cylinders", feature.value)}
                   />
                   <label
                     htmlFor={feature.value}
@@ -1142,7 +1083,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                       letterSpacing: "-0.2px",
                     }}
                   >
-                    {feature.label} ({getCount('cylinders', feature.value)})
+                    {feature.label} ({getCount("cylinders", feature.value)})
                   </label>
                 </div>
               ))}
@@ -1150,24 +1091,21 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-        {/* Seller Type - Add dynamic counts */}
+        {/* Seller Type */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Seller Type" section="sellerType" />
           {expandedSections.sellerType && (
-            <div
-              className="flex flex-col items-start w-full"
-              style={{ padding: "12px", gap: "16px" }}
-            >
+            <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
               <div className="flex items-center gap-3 shrink-0">
                 <CircularCheckbox
                   id="private-seller"
                   checked={search.sellerType === "private"}
-                  onCheckedChange={() => {
+                  onCheckedChange={() =>
                     setSearch({
                       ...search,
                       sellerType: search.sellerType === "private" ? undefined : "private",
-                    });
-                  }}
+                    })
+                  }
                 />
                 <label
                   htmlFor="private-seller"
@@ -1179,19 +1117,19 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                     letterSpacing: "-0.2px",
                   }}
                 >
-                  Private ({getCount('sellerType', 'private')})
+                  Private ({getCount("sellerType", "private")})
                 </label>
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <CircularCheckbox
                   id="dealer-seller"
                   checked={search.sellerType === "dealer"}
-                  onCheckedChange={() => {
+                  onCheckedChange={() =>
                     setSearch({
                       ...search,
                       sellerType: search.sellerType === "dealer" ? undefined : "dealer",
-                    });
-                  }}
+                    })
+                  }
                 />
                 <label
                   htmlFor="dealer-seller"
@@ -1203,30 +1141,22 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                     letterSpacing: "-0.2px",
                   }}
                 >
-                  Dealer ({getCount('sellerType', 'dealer')})
+                  Dealer ({getCount("sellerType", "dealer")})
                 </label>
               </div>
             </div>
           )}
         </div>
 
-  
-
-        {/* Exterior Color - Multiple Color Checkboxes with Selected Tags */}
+        {/* Exterior Color */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Exterior Color" section="exteriorColor" />
           {expandedSections.exteriorColor && (
             <>
-              {/* Selected Colors Tags - Always visible */}
               {(search.exteriorColor || []).length > 0 && (
-                <div
-                  className="grid grid-cols-3 w-full gap-4"
-                  style={{ gap: "6px" }}
-                >
-                  {(search.exteriorColor || []).map((selectedColor) => {
-                    const colorObj = exteriorColors.find(
-                      (c) => c.value === selectedColor
-                    );
+                <div className="grid grid-cols-3 w-full gap-4" style={{ gap: "6px" }}>
+                  {(search.exteriorColor || []).map((selectedColor: string) => {
+                    const colorObj = exteriorColors.find((c) => c.value === selectedColor);
                     return (
                       <div
                         key={selectedColor}
@@ -1249,10 +1179,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                           className="w-4 h-4 rounded-full flex-shrink-0"
                           style={{
                             background: selectedColor,
-                            border:
-                              selectedColor === "#FFFFFF"
-                                ? "1px solid #E8E8E8"
-                                : "none",
+                            border: selectedColor === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
                           }}
                         />
                       </div>
@@ -1260,15 +1187,9 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                   })}
                 </div>
               )}
-
-              {/* Scrollable Color Checkboxes Container */}
               <div
                 className="flex flex-col items-start w-full overflow-y-auto"
-                style={{
-                  padding: "12px",
-                  gap: "16px",
-                  maxHeight: "300px",
-                }}
+                style={{ padding: "12px", gap: "16px", maxHeight: "300px" }}
               >
                 {exteriorColors.map((color) => (
                   <div
@@ -1284,12 +1205,11 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                           const currentColors = search.exteriorColor || [];
                           const isSelected = currentColors.includes(color.value);
                           const updatedColors = isSelected
-                            ? currentColors.filter((c) => c !== color.value)
+                            ? currentColors.filter((c: string) => c !== color.value)
                             : [...currentColors, color.value];
                           setSearch({
                             ...search,
-                            exteriorColor:
-                              updatedColors.length > 0 ? updatedColors : undefined,
+                            exteriorColor: updatedColors.length > 0 ? updatedColors : undefined,
                           });
                         }}
                       />
@@ -1303,15 +1223,14 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                           letterSpacing: "-0.4px",
                         }}
                       >
-                        {color.name} ({getCount('exteriorColor', color.value)})
+                        {color.name} ({getCount("exteriorColor", color.value)})
                       </label>
                     </div>
                     <div
                       className="w-6 h-6 rounded-full flex-shrink-0"
                       style={{
                         background: color.value,
-                        border:
-                          color.value === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
+                        border: color.value === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
                       }}
                     />
                   </div>
@@ -1321,22 +1240,15 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-
-        {/* Interior Color - Multiple Color Checkboxes with Selected Tags */}
+        {/* Interior Color */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Interior Color" section="interiorColor" />
           {expandedSections.interiorColor && (
             <>
-              {/* Selected Colors Tags - Always visible */}
               {(search.interiorColor || []).length > 0 && (
-                <div
-                  className="grid grid-cols-3 w-full gap-4"
-                  style={{ gap: "6px" }}
-                >
-                  {(search.interiorColor || []).map((selectedColor) => {
-                    const colorObj = interiorColors.find(
-                      (c) => c.value === selectedColor
-                    );
+                <div className="grid grid-cols-3 w-full gap-4" style={{ gap: "6px" }}>
+                  {(search.interiorColor || []).map((selectedColor: string) => {
+                    const colorObj = interiorColors.find((c) => c.value === selectedColor);
                     return (
                       <div
                         key={selectedColor}
@@ -1359,10 +1271,7 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                           className="w-4 h-4 rounded-full flex-shrink-0"
                           style={{
                             background: selectedColor,
-                            border:
-                              selectedColor === "#FFFFFF"
-                                ? "1px solid #E8E8E8"
-                                : "none",
+                            border: selectedColor === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
                           }}
                         />
                       </div>
@@ -1370,15 +1279,9 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                   })}
                 </div>
               )}
-
-              {/* Scrollable Color Checkboxes Container */}
               <div
                 className="flex flex-col items-start w-full overflow-y-auto"
-                style={{
-                  padding: "12px",
-                  gap: "16px",
-                  maxHeight: "300px",
-                }}
+                style={{ padding: "12px", gap: "16px", maxHeight: "300px" }}
               >
                 {interiorColors.map((color) => (
                   <div
@@ -1394,12 +1297,11 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                           const currentColors = search.interiorColor || [];
                           const isSelected = currentColors.includes(color.value);
                           const updatedColors = isSelected
-                            ? currentColors.filter((c) => c !== color.value)
+                            ? currentColors.filter((c: string) => c !== color.value)
                             : [...currentColors, color.value];
                           setSearch({
                             ...search,
-                            interiorColor:
-                              updatedColors.length > 0 ? updatedColors : undefined,
+                            interiorColor: updatedColors.length > 0 ? updatedColors : undefined,
                           });
                         }}
                       />
@@ -1413,15 +1315,14 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
                           letterSpacing: "-0.2px",
                         }}
                       >
-                        {color.name} ({getCount('interiorColor', color.value)})
+                        {color.name} ({getCount("interiorColor", color.value)})
                       </label>
                     </div>
                     <div
                       className="w-6 h-6 rounded-full flex-shrink-0"
                       style={{
                         background: color.value,
-                        border:
-                          color.value === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
+                        border: color.value === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
                       }}
                     />
                   </div>
@@ -1431,26 +1332,8 @@ export default function Sidebar({ isOpen = true, onClose, listings }: SidebarPro
           )}
         </div>
 
-
-        {/* Action Buttons */}
+        {/* Actions */}
         <div className="flex gap-3 w-full" style={{ paddingTop: "16px" }}>
-          {/* <Button
-            className="flex-1 h-12 text-white font-medium rounded-lg hover:bg-[#0078DD] transition-colors"
-            style={{
-              background: "#008CFF",
-              fontFamily: "Satoshi, sans-serif",
-              fontSize: "16px",
-              lineHeight: "24px",
-              letterSpacing: "-0.2px",
-            }}
-            onClick={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <Search className="mr-2 h-4 w-4" />
-            Search
-          </Button> */}
           <Button
             variant="outline"
             className="flex-1 h-12 font-medium rounded-lg text-[#737373] dark:text-white bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"

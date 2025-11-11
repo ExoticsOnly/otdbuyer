@@ -17,6 +17,42 @@ interface FindYouCarProps {
   searchParams: any;
 }
 
+
+type FeatureBuckets = {
+  exteriorFeatures: string[];
+  interiorFeatures: string[];
+  technologyFeatures: string[];
+  safetyFeatures: string[];
+  otherFeatures: string[];
+};
+
+type FeatureCounts = {
+  exteriorFeatures: Record<string, number>;
+  interiorFeatures: Record<string, number>;
+  technologyFeatures: Record<string, number>;
+  safetyFeatures: Record<string, number>;
+  otherFeatures: Record<string, number>;
+};
+
+
+function extractMakeModelTrim(filters: Array<Record<string, any>>) {
+  let make: string | undefined;
+  let model: string | undefined;
+  let trim: string | undefined;
+  for (const f of filters) {
+    const [k, v] = Object.entries(f)[0] ?? [];
+    if (k === "make") make = String(v);
+    if (k === "model") model = String(v);
+    if (k === "trim") trim = String(v);
+  }
+  return { make, model, trim };
+}
+
+function normalize(s?: string) {
+  return s?.toLowerCase().trim() ?? "";
+}
+
+
 type SortOption =
   | "price-low"
   | "price-high"
@@ -163,6 +199,9 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   }, []);
 
 
+  
+
+
   // Keep only the filter key (searchKeys) separate from page so filtering doesn't recompute on page changes
   const searchKeysStr = searchParams?.searchKeys ?? "";
   const page = searchParams?.page ? parseInt(searchParams.page) : 1;
@@ -214,6 +253,68 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     return sorted.slice(start, start + itemsPerPage);
   }, [sorted, currentPage, itemsPerPage]);
 
+
+
+
+  const filtersObj = useMemo(() => parseFilters(searchKeysStr), [searchKeysStr]);
+
+  const { make: selMake, model: selModel, trim: selTrim } = useMemo(
+    () => extractMakeModelTrim(filtersObj),
+    [filtersObj]
+  );
+
+  // Only use make/model/trim to select the base subset for feature-option derivation
+  const featureBaseSubset = useMemo(() => {
+    return allListings.filter((item: any) => {
+      const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
+      // item.model is "<year> <make> <model>" per your transform, so use includes for model
+      const okModel = selModel ? normalize(item.model).includes(normalize(selModel)) : true;
+      const okTrim = selTrim ? normalize(item.trim) === normalize(selTrim) : true;
+      return okMake && okModel && okTrim;
+    });
+  }, [allListings, selMake, selModel, selTrim]);
+
+  // Build union + counts for each feature bucket
+  const availableFeatures = useMemo(() => {
+    const toBuckets = <T extends string>(arr?: T[]) => (Array.isArray(arr) ? arr : []);
+    const add = (map: Map<string, number>, k: string) =>
+      map.set(k, (map.get(k) ?? 0) + 1);
+
+    const ex = new Map<string, number>();
+    const inr = new Map<string, number>();
+    const tech = new Map<string, number>();
+    const saf = new Map<string, number>();
+    const oth = new Map<string, number>();
+
+    for (const item of featureBaseSubset) {
+      toBuckets(item.exteriorFeatures).forEach((f) => add(ex, f));
+      toBuckets(item.interiorFeatures).forEach((f) => add(inr, f));
+      toBuckets(item.technologyFeatures).forEach((f) => add(tech, f));
+      toBuckets(item.safetyFeatures).forEach((f) => add(saf, f));
+      toBuckets(item.otherFeatures).forEach((f) => add(oth, f));
+    }
+
+    const sortAlpha = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
+
+    const buckets: FeatureBuckets = {
+      exteriorFeatures: Array.from(ex.keys()).sort(sortAlpha),
+      interiorFeatures: Array.from(inr.keys()).sort(sortAlpha),
+      technologyFeatures: Array.from(tech.keys()).sort(sortAlpha),
+      safetyFeatures: Array.from(saf.keys()).sort(sortAlpha),
+      otherFeatures: Array.from(oth.keys()).sort(sortAlpha),
+    };
+
+    const counts: FeatureCounts = {
+      exteriorFeatures: Object.fromEntries(ex),
+      interiorFeatures: Object.fromEntries(inr),
+      technologyFeatures: Object.fromEntries(tech),
+      safetyFeatures: Object.fromEntries(saf),
+      otherFeatures: Object.fromEntries(oth),
+    };
+
+    return { buckets, counts };
+  }, [featureBaseSubset]);
+
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-slate-950 mt-20 px-4 md:px-8 lg:px-20 py-8 lg:py-20">
       <div className="flex relative">
@@ -225,6 +326,8 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
               isOpen={sidebarOpen}
               onClose={() => setSidebarOpen(false)}
               listings={allListings}
+              availableFeatures={availableFeatures.buckets}
+              featureCounts={availableFeatures.counts}
             />
           </div>
         </aside>
