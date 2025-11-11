@@ -13,6 +13,8 @@ interface RangeSliderProps {
   minVal: number | string;
   maxVal: number | string;
   onRangeChange: (min: number, max: number) => void;
+  formatMax?: (val: number) => string;  // Add this
+  formatMin?: (val: number) => string;  // Add this
 }
 
 export default function RangeSlider({
@@ -24,6 +26,8 @@ export default function RangeSlider({
   minVal,
   maxVal,
   onRangeChange,
+  formatMax,  // Add this
+  formatMin,  // Add this
 }: RangeSliderProps) {
   const [localMin, setLocalMin] = useState(Number(minVal));
   const [localMax, setLocalMax] = useState(Number(maxVal));
@@ -57,20 +61,30 @@ export default function RangeSlider({
     }
   };
 
-  const formatMaxValue = (value: number) => {
-    if (value >= max) {
-      return `${value.toLocaleString()}+`;
-    }
-    return value.toLocaleString();
-  };
-
-
   const handleMaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(e.target.value);
     if (value >= localMin + minGap) {
       setLocalMax(value);
       onRangeChange(localMin, value);
     }
+  };
+
+  // Default formatting logic
+  const formatMinValue = (value: number) => {
+    if (formatMin) return formatMin(value);
+
+    const isYear = label.toLowerCase() === "year";
+    return isYear ? value.toString() : value.toLocaleString();
+  };
+
+  const formatMaxValue = (value: number) => {
+    if (formatMax) return formatMax(value);
+
+    const isYear = label.toLowerCase() === "year";
+    if (value >= max) {
+      return isYear ? `${value}+` : `${value.toLocaleString()}+`;
+    }
+    return isYear ? value.toString() : value.toLocaleString();
   };
 
   return (
@@ -97,7 +111,7 @@ export default function RangeSlider({
         />
       </div>
       <div className="range-slider-labels">
-        <span className="range-slider-value">{localMin.toLocaleString()}</span>
+        <span className="range-slider-value">{formatMinValue(localMin)}</span>
         <span className="range-slider-divider">-</span>
         <span className="range-slider-value">{formatMaxValue(localMax)}</span>
       </div>

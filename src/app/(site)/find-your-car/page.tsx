@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Card, { ICard } from "@/components/FindCar/Card";
 import Sidebar from "@/components/FindCar/Sidebar";
 import { PaginationComponent } from "./Pagination";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Filter } from "lucide-react";
-import { getListings, getAllListings } from "./actions"; // Import both functions
+import { getListings, getAllListings } from "./actions";
 
 interface FindYouCarProps {
   searchParams: any;
@@ -23,10 +23,19 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     currentPage?: number;
   }>({ data: [] as ICard[], totalCount: 0, totalPages: 0, currentPage: 1 });
 
-  const [allListings, setAllListings] = useState<ICard[]>([]); // Add this for counting
+  const [allListings, setAllListings] = useState<ICard[]>([]);
+  const scrollPositionRef = useRef<number>(0);
+  const shouldRestoreScroll = useRef(false);
 
   // Calculate items per page based on sidebar state
   const itemsPerPage = sidebarOpen ? 9 : 12;
+
+  // Disable browser's scroll restoration
+  useEffect(() => {
+    if ('scrollRestoration' in history) {
+      history.scrollRestoration = 'manual';
+    }
+  }, []);
 
   useEffect(() => {
     // Fetch all listings for counting (only once)
@@ -34,7 +43,12 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     setAllListings(all);
   }, []);
 
+  // Save scroll position when searchParams change
   useEffect(() => {
+    // Save current scroll position
+    scrollPositionRef.current = window.scrollY;
+    shouldRestoreScroll.current = true;
+
     // Fetch filtered listings with dynamic page size
     const result = getListings({
       searchParams,
@@ -42,6 +56,14 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     } as any);
     setListings(result);
   }, [searchParams, itemsPerPage]);
+
+  // Restore scroll position after render
+  useLayoutEffect(() => {
+    if (shouldRestoreScroll.current) {
+      window.scrollTo(0, scrollPositionRef.current);
+      shouldRestoreScroll.current = false;
+    }
+  });
 
   const { data = [], totalCount = 0, totalPages = 0 } = listings;
 
@@ -71,7 +93,10 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 px-4 md:px-8 py-8">
+        <main
+          className="flex-1 min-w-0 px-4 md:px-8 py-8"
+          style={{ minHeight: 'calc(100vh - 100px)' }}
+        >
           {/* Header Section */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-6 flex-wrap">
@@ -116,8 +141,8 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
               {/* Cards Grid - Responsive based on sidebar state */}
               <div
                 className={`grid gap-6 auto-rows-max ${sidebarOpen
-                    ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                  : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                   }`}
               >
                 {data.map((listing: ICard) => (

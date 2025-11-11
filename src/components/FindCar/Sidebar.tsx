@@ -31,9 +31,6 @@ const bodyTypes = [
   { label: "SUV (12)", value: "suv" },
   { label: "Sedan (8)", value: "sedan" },
   { label: "Coupe (5)", value: "coupe" },
-  { label: "Van (16)", value: "van16" },
-  { label: "Sedan (20)", value: "sedan20" },
-  { label: "Coupe (14)", value: "coupe14" },
   { label: "Hatchback (14)", value: "hatchback" },
   { label: "Convertible (14)", value: "convertible" },
 ];
@@ -108,23 +105,55 @@ const cylinders = [
   { label: "Rotary Engine (10)", value: "rotary" },
 ];
 
+// Update the color constants with comprehensive color lists
 const exteriorColors = [
-  { name: "Red", value: "#FF3232" },
   { name: "Black", value: "#000000" },
-  { name: "Grey", value: "#9E9E9E" },
   { name: "White", value: "#FFFFFF" },
-  { name: "Blue", value: "#008CFF" },
-  { name: "Green", value: "#22B800" },
+  { name: "Silver", value: "#C0C0C0" },
+  { name: "Gray", value: "#808080" },
+  { name: "Red", value: "#FF0000" },
+  { name: "Blue", value: "#0000FF" },
+  { name: "Green", value: "#008000" },
+  { name: "Yellow", value: "#FFFF00" },
+  { name: "Orange", value: "#FFA500" },
+  { name: "Brown", value: "#8B4513" },
+  { name: "Beige", value: "#F5F5DC" },
+  { name: "Gold", value: "#FFD700" },
+  { name: "Bronze", value: "#CD7F32" },
+  { name: "Burgundy", value: "#800020" },
+  { name: "Maroon", value: "#800000" },
+  { name: "Purple", value: "#800080" },
+  { name: "Navy", value: "#000080" },
+  { name: "Teal", value: "#008080" },
+  { name: "Turquoise", value: "#40E0D0" },
+  { name: "Charcoal", value: "#36454F" },
+  { name: "Pearl White", value: "#F8F6F0" },
+  { name: "Champagne", value: "#F7E7CE" },
+  { name: "Tan", value: "#D2B48C" },
+  { name: "Copper", value: "#B87333" },
 ];
 
 const interiorColors = [
-  { name: "Red", value: "#FF3232" },
   { name: "Black", value: "#000000" },
-  { name: "Grey", value: "#9E9E9E" },
   { name: "White", value: "#FFFFFF" },
-  { name: "Blue", value: "#008CFF" },
-  { name: "Green", value: "#22B800" },
+  { name: "Gray", value: "#808080" },
+  { name: "Beige", value: "#F5F5DC" },
+  { name: "Tan", value: "#D2B48C" },
+  { name: "Brown", value: "#8B4513" },
+  { name: "Red", value: "#FF0000" },
+  { name: "Blue", value: "#0000FF" },
+  { name: "Cream", value: "#FFFDD0" },
+  { name: "Charcoal", value: "#36454F" },
+  { name: "Saddle", value: "#8B4513" },
+  { name: "Burgundy", value: "#800020" },
+  { name: "Navy", value: "#000080" },
+  { name: "Camel", value: "#C19A6B" },
+  { name: "Ivory", value: "#FFFFF0" },
+  { name: "Graphite", value: "#383428" },
+  { name: "Espresso", value: "#4E312D" },
+  { name: "Cocoa", value: "#875D3A" },
 ];
+
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -137,13 +166,13 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
   const [search, setSearch] = useState({
     year: { min: 1980, max: currentYear },
-    mileage: { min: 0, max: 250000 }, 
+    mileage: { min: 0, max: 250000 },
     price: { min: 0, max: 250000 },
     seats: { min: 2, max: 10 },
     distanceMeter: { min: 0, max: 500 },
   });
 
-  
+
 
   const [expandedSections, setExpandedSections] = useState({
     year: true,
@@ -165,6 +194,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     exteriorColor: false,
     interiorColor: false,
   });
+
 
   // Add state for dynamic model and trim options
   const [availableModels, setAvailableModels] = useState<Array<{ value: string; label: string }>>([]);
@@ -204,42 +234,79 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     }
   }, [search.make, search.model]);
 
-  const submit = () => {
-    const searchKeys = Object.entries(search)
-      .filter(([key, val]) => {
-        if (!val) return false;
-        if (key === 'year' && val.min === 1980 && val.max === currentYear) return false;
-        if (key === 'mileage' && val.min === 0 && val.max === 250000) return false;
-        if (key === 'price' && val.min === 0 && val.max === 200000) return false;
-        if (key === 'seats' && val.min === 2 && val.max === 10) return false;
-        if (key === 'distanceMeter' && val.min === 0 && val.max === 500) return false;
-        if (Array.isArray(val) && val.length === 0) return false;
-        return true;
-      })
-      .map(([key, val]) => {
-        return { [key]: val };
-      });
-    if (searchKeys.length === 0) {
-      router.push(pathname);
-      return;
-    }
 
-    const queryString = `searchKeys=${encodeURIComponent(
-      JSON.stringify(searchKeys)
-    )}&searchType=AND`;
+  // In your Sidebar component - Update the useEffect
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      const searchKeys = Object.entries(search)
+        .filter(([key, val]) => {
+          if (!val) return false;
+          if (key === 'year' && val.min === 1980 && val.max === currentYear) return false;
+          if (key === 'mileage' && val.min === 0 && val.max === 250000) return false;
+          if (key === 'price' && val.min === 0 && val.max === 250000) return false;
+          if (key === 'seats' && val.min === 2 && val.max === 10) return false;
+          if (key === 'distanceMeter' && val.min === 0 && val.max === 500) return false;
+          if (Array.isArray(val) && val.length === 0) return false;
+          return true;
+        })
+        .map(([key, val]) => {
+          return { [key]: val };
+        });
 
-    router.push(`${pathname}?${queryString}`);
-  };
+      if (searchKeys.length === 0) {
+        router.push(pathname, { scroll: false }); // Add scroll: false here
+        return;
+      }
+
+      const queryString = `searchKeys=${encodeURIComponent(
+        JSON.stringify(searchKeys)
+      )}&searchType=AND`;
+
+      // Add scroll: false option here
+      router.push(`${pathname}?${queryString}`, { scroll: false });
+    }, 300);
+
+    return () => clearTimeout(timeoutId);
+  }, [search, pathname, router, currentYear]);
+
+
+
+  // const submit = () => {
+  //   const searchKeys = Object.entries(search)
+  //     .filter(([key, val]) => {
+  //       if (!val) return false;
+  //       if (key === 'year' && val.min === 1980 && val.max === currentYear) return false;
+  //       if (key === 'mileage' && val.min === 0 && val.max === 250000) return false;
+  //       if (key === 'price' && val.min === 0 && val.max === 200000) return false;
+  //       if (key === 'seats' && val.min === 2 && val.max === 10) return false;
+  //       if (key === 'distanceMeter' && val.min === 0 && val.max === 500) return false;
+  //       if (Array.isArray(val) && val.length === 0) return false;
+  //       return true;
+  //     })
+  //     .map(([key, val]) => {
+  //       return { [key]: val };
+  //     });
+  //   if (searchKeys.length === 0) {
+  //     router.push(pathname);
+  //     return;
+  //   }
+
+  //   const queryString = `searchKeys=${encodeURIComponent(
+  //     JSON.stringify(searchKeys)
+  //   )}&searchType=AND`;
+
+  //   router.push(`${pathname}?${queryString}`);
+  // };
 
   const resetFilters = () => {
     setSearch({
       year: { min: 1980, max: currentYear },
       mileage: { min: 0, max: 250000 },
-      price: { min: 0, max: 250000 }, 
+      price: { min: 0, max: 250000 },
       seats: { min: 2, max: 10 },
       distanceMeter: { min: 0, max: 500 },
     });
-    router.push(pathname);
+    router.push(pathname, { scroll: false });
   };
 
 
@@ -1090,45 +1157,47 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             </div>
           )}
         </div>
-
         {/* Exterior Color - Multiple Color Checkboxes with Selected Tags */}
-        <div className="flex flex-col items-start w-full gap-2" style={{ gap: "26px" }}>
+        <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Exterior Color" section="exteriorColor" />
           {expandedSections.exteriorColor && (
             <>
+              {/* Selected Colors Tags - Always visible */}
               {(search.exteriorColor || []).length > 0 && (
                 <div
                   className="grid grid-cols-3 w-full gap-4"
                   style={{ gap: "6px" }}
                 >
                   {(search.exteriorColor || []).map((selectedColor) => {
-                    const colorObj = exteriorColors.find((c) => c.value === selectedColor);
+                    const colorObj = exteriorColors.find(
+                      (c) => c.value === selectedColor
+                    );
                     return (
                       <div
                         key={selectedColor}
                         className="flex flex-row items-center justify-between gap-2 bg-gray-200 dark:bg-slate-700"
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "50px",
-                        }}
+                        style={{ padding: "6px 12px", borderRadius: "50px" }}
                       >
                         <span
                           className="text-gray-900 dark:text-slate-100"
                           style={{
                             fontFamily: "Satoshi, sans-serif",
-                            fontSize: "14px",
+                            fontSize: "12px",
                             lineHeight: "20px",
                             letterSpacing: "-0.1px",
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {colorObj?.name}
+                          {colorObj?.name.slice(0, 8)}
                         </span>
                         <div
                           className="w-4 h-4 rounded-full flex-shrink-0"
                           style={{
-                            background: selectedColor,
-                            border: selectedColor === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
+                            background: selectedColor, // Remove the # prefix
+                            border:
+                              selectedColor === "#FFFFFF"
+                                ? "1px solid #E8E8E8"
+                                : "none",
                           }}
                         />
                       </div>
@@ -1137,15 +1206,14 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                 </div>
               )}
 
-
-
-
-
-
-              {/* Color Checkboxes */}
+              {/* Scrollable Color Checkboxes Container */}
               <div
-                className="flex flex-col items-start w-full"
-                style={{ padding: "12px", gap: "16px" }}
+                className="flex flex-col items-start w-full overflow-y-auto"
+                style={{
+                  padding: "12px",
+                  gap: "16px",
+                  maxHeight: "300px",
+                }}
               >
                 {exteriorColors.map((color) => (
                   <div
@@ -1165,7 +1233,8 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                             : [...currentColors, color.value];
                           setSearch({
                             ...search,
-                            exteriorColor: updatedColors.length > 0 ? updatedColors : undefined,
+                            exteriorColor:
+                              updatedColors.length > 0 ? updatedColors : undefined,
                           });
                         }}
                       />
@@ -1176,14 +1245,14 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                           fontFamily: "Satoshi, sans-serif",
                           fontSize: "16px",
                           lineHeight: "24px",
-                          letterSpacing: "-0.2px",
+                          letterSpacing: "-0.4px",
                         }}
                       >
-                        {color.name} (10)
+                        {color.name}
                       </label>
                     </div>
                     <div
-                      className="w-6 h-6 rounded-full"
+                      className="w-6 h-6 rounded-full flex-shrink-0"
                       style={{
                         background: color.value,
                         border:
@@ -1202,39 +1271,42 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           <SectionHeader title="Interior Color" section="interiorColor" />
           {expandedSections.interiorColor && (
             <>
+              {/* Selected Colors Tags - Always visible */}
               {(search.interiorColor || []).length > 0 && (
                 <div
                   className="grid grid-cols-3 w-full gap-4"
                   style={{ gap: "6px" }}
                 >
                   {(search.interiorColor || []).map((selectedColor) => {
-                    const colorObj = interiorColors.find((c) => c.value === selectedColor);
+                    const colorObj = interiorColors.find(
+                      (c) => c.value === selectedColor
+                    );
                     return (
                       <div
                         key={selectedColor}
                         className="flex flex-row items-center justify-between gap-2 bg-gray-200 dark:bg-slate-700"
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "50px",
-                        }}
+                        style={{ padding: "6px 12px", borderRadius: "50px" }}
                       >
                         <span
                           className="text-gray-900 dark:text-slate-100"
                           style={{
                             fontFamily: "Satoshi, sans-serif",
-                            fontSize: "14px",
+                            fontSize: "12px",
                             lineHeight: "20px",
                             letterSpacing: "-0.1px",
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {colorObj?.name}
+                          {colorObj?.name.slice(0, 8)}
                         </span>
                         <div
                           className="w-4 h-4 rounded-full flex-shrink-0"
                           style={{
-                            background: selectedColor,
-                            border: selectedColor === "#FFFFFF" ? "1px solid #E8E8E8" : "none",
+                            background: selectedColor, // Remove the # prefix
+                            border:
+                              selectedColor === "#FFFFFF"
+                                ? "1px solid #E8E8E8"
+                                : "none",
                           }}
                         />
                       </div>
@@ -1243,10 +1315,14 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                 </div>
               )}
 
-              {/* Color Checkboxes */}
+              {/* Scrollable Color Checkboxes Container */}
               <div
-                className="flex flex-col items-start w-full"
-                style={{ padding: "12px", gap: "16px" }}
+                className="flex flex-col items-start w-full overflow-y-auto"
+                style={{
+                  padding: "12px",
+                  gap: "16px",
+                  maxHeight: "300px",
+                }}
               >
                 {interiorColors.map((color) => (
                   <div
@@ -1266,7 +1342,8 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                             : [...currentColors, color.value];
                           setSearch({
                             ...search,
-                            interiorColor: updatedColors.length > 0 ? updatedColors : undefined,
+                            interiorColor:
+                              updatedColors.length > 0 ? updatedColors : undefined,
                           });
                         }}
                       />
@@ -1280,11 +1357,11 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                           letterSpacing: "-0.2px",
                         }}
                       >
-                        {color.name} (10)
+                        {color.name}
                       </label>
                     </div>
                     <div
-                      className="w-6 h-6 rounded-full"
+                      className="w-6 h-6 rounded-full flex-shrink-0"
                       style={{
                         background: color.value,
                         border:
@@ -1299,9 +1376,10 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
         </div>
 
 
+
         {/* Action Buttons */}
         <div className="flex gap-3 w-full" style={{ paddingTop: "16px" }}>
-          <Button
+          {/* <Button
             className="flex-1 h-12 text-white font-medium rounded-lg hover:bg-[#0078DD] transition-colors"
             style={{
               background: "#008CFF",
@@ -1317,7 +1395,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           >
             <Search className="mr-2 h-4 w-4" />
             Search
-          </Button>
+          </Button> */}
           <Button
             variant="outline"
             className="flex-1 h-12 font-medium rounded-lg text-[#737373] dark:text-white bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
