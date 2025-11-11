@@ -9,6 +9,7 @@ export interface ICard {
   otdPrice: number;
   thumbnailS3: string;
   year: number;
+  distanceMeter: number;
 }
 
 const Card = ({

@@ -7,12 +7,27 @@ import { PaginationComponent } from "./Pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Filter } from "lucide-react";
+import { Filter, ArrowUpDown } from "lucide-react";
 import { getListings, getAllListings } from "./actions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface FindYouCarProps {
   searchParams: any;
 }
+
+type SortOption =
+  | "price-low"
+  | "price-high"
+  | "mileage-low"
+  | "mileage-high"
+  | "distance-closest"
+  | "default";
 
 export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -24,6 +39,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   }>({ data: [] as ICard[], totalCount: 0, totalPages: 0, currentPage: 1 });
 
   const [allListings, setAllListings] = useState<ICard[]>([]);
+  const [sortBy, setSortBy] = useState<SortOption>("default");
   const scrollPositionRef = useRef<number>(0);
   const shouldRestoreScroll = useRef(false);
 
@@ -65,7 +81,28 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     }
   });
 
+  // Sort listings based on selected option
+  const sortListings = (data: ICard[], sortOption: SortOption) => {
+    const sortedData = [...data];
+
+    switch (sortOption) {
+      case "price-low":
+        return sortedData.sort((a, b) => a.otdPrice - b.otdPrice);
+      case "price-high":
+        return sortedData.sort((a, b) => b.otdPrice - a.otdPrice);
+      case "mileage-low":
+        return sortedData.sort((a, b) => a.mileage - b.mileage);
+      case "mileage-high":
+        return sortedData.sort((a, b) => b.mileage - a.mileage);
+      case "distance-closest":
+        return sortedData.sort((a, b) => a.distanceMeter - b.distanceMeter);
+      default:
+        return sortedData;
+    }
+  };
+
   const { data = [], totalCount = 0, totalPages = 0 } = listings;
+  const sortedData = sortListings(data, sortBy);
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-slate-950 mt-20 px-4 md:px-8 lg:px-20 py-8 lg:py-20">
@@ -99,44 +136,67 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
         >
           {/* Header Section */}
           <div className="mb-8">
-            <div className="flex items-center gap-3 mb-6 flex-wrap">
-              {!sidebarOpen && (
-                <Button
-                  onClick={() => setSidebarOpen(!sidebarOpen)}
-                  variant="outline"
-                  className="flex items-center bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800"
-                  style={{
-                    padding: "8px 18px",
-                    gap: "5px",
-                    border: "1px solid #008CFF",
-                    borderRadius: "30px",
-                    fontFamily: "Satoshi, sans-serif",
-                    fontWeight: 500,
-                    fontSize: "14px",
-                    lineHeight: "22px",
-                    letterSpacing: "-0.1px",
-                    color: "#008CFF",
-                  }}
+            <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+              {/* Left Side - Filter Button + Title + Badge */}
+              <div className="flex items-center gap-3 flex-wrap">
+                {!sidebarOpen && (
+                  <Button
+                    onClick={() => setSidebarOpen(!sidebarOpen)}
+                    variant="outline"
+                    className="flex items-center bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800"
+                    style={{
+                      padding: "8px 18px",
+                      gap: "5px",
+                      border: "1px solid #008CFF",
+                      borderRadius: "30px",
+                      fontFamily: "Satoshi, sans-serif",
+                      fontWeight: 500,
+                      fontSize: "14px",
+                      lineHeight: "22px",
+                      letterSpacing: "-0.1px",
+                      color: "#008CFF",
+                    }}
+                  >
+                    <Filter className="w-[14px] h-[14px]" />
+                    Filters
+                  </Button>
+                )}
+                <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
+                  Available Vehicles
+                </h1>
+                <Badge
+                  variant="secondary"
+                  className="bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-sm font-medium"
                 >
-                  <Filter className="w-[14px] h-[14px]" />
-                  Filters
-                </Button>
-              )}
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
-                Available Vehicles
-              </h1>
-              <Badge
-                variant="secondary"
-                className="bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-sm font-medium"
-              >
-                {totalCount} Found
-              </Badge>
+                  {totalCount} Found
+                </Badge>
+              </div>
+
+              {/* Right Side - Sort Dropdown */}
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-600 dark:text-slate-400 font-medium hidden sm:block">
+                  Sort by:
+                </span>
+                <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
+                  <SelectTrigger className="w-[200px] bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700">
+                    <SelectValue placeholder="Default" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Default</SelectItem>
+                    <SelectItem value="price-low">Price: Low to High</SelectItem>
+                    <SelectItem value="price-high">Price: High to Low</SelectItem>
+                    <SelectItem value="mileage-low">Mileage: Low to High</SelectItem>
+                    <SelectItem value="mileage-high">Mileage: High to Low</SelectItem>
+                    <SelectItem value="distance-closest">Distance: Closest First</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
           </div>
 
           {/* Results Section */}
-          {data.length > 0 ? (
+          {sortedData.length > 0 ? (
             <div className="space-y-8">
               {/* Cards Grid - Responsive based on sidebar state */}
               <div
@@ -145,7 +205,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                   : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                   }`}
               >
-                {data.map((listing: ICard) => (
+                {sortedData.map((listing: ICard) => (
                   <Card key={listing.id} {...listing} />
                 ))}
               </div>
