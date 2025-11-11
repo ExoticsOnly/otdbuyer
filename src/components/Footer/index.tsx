@@ -182,7 +182,7 @@ const Footer = () => {
         <div className="mt-[70px] flex flex-col items-center">
           <div className="h-px w-full bg-[#B1B1B1] dark:bg-border opacity-50"></div>
           <p className="text-balance text-sm leading-4 tracking-[-0.2px] text-[#7E7E7E] dark:text-muted-foreground">
-            Copyright ©_{new Date().getFullYear()} OutTheDoor
+            Copyright © {new Date().getFullYear()} OutTheDoor
           </p>
         </div>
       </div>

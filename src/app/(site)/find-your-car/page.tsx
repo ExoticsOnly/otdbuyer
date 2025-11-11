@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import Card, { ICard } from "@/components/FindCar/Card";
 import Sidebar from "@/components/FindCar/Sidebar";
 import { PaginationComponent } from "./Pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Filter, ArrowUpDown } from "lucide-react";
+import { Filter } from "lucide-react";
 import { getListings, getAllListings } from "./actions";
 import {
   Select,
@@ -40,6 +40,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
+  const [isLoading, setIsLoading] = useState(false);
   const scrollPositionRef = useRef<number>(0);
   const shouldRestoreScroll = useRef(false);
 
@@ -53,25 +54,51 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     }
   }, []);
 
+  // Fetch all listings for counting (only once)
   useEffect(() => {
-    // Fetch all listings for counting (only once)
-    const all = getAllListings();
-    setAllListings(all);
+    const fetchAllListings = async () => {
+      try {
+        const all = await getAllListings();
+        setAllListings(all);
+      } catch (error) {
+        console.error('Error fetching all listings:', error);
+      }
+    };
+
+    fetchAllListings();
   }, []);
 
-  // Save scroll position when searchParams change
-  useEffect(() => {
-    // Save current scroll position
-    scrollPositionRef.current = window.scrollY;
-    shouldRestoreScroll.current = true;
+  // Memoize searchParams as a string to detect real changes
+  const searchParamsKey = useMemo(() => {
+    return JSON.stringify(searchParams);
+  }, [searchParams]);
 
-    // Fetch filtered listings with dynamic page size
-    const result = getListings({
-      searchParams,
-      pageSize: itemsPerPage
-    } as any);
-    setListings(result);
-  }, [searchParams, itemsPerPage]);
+  // Fetch filtered listings ONLY when searchParams change, not when sidebar toggles
+  useEffect(() => {
+    const fetchListings = async () => {
+      setIsLoading(true);
+
+      // Save current scroll position
+      scrollPositionRef.current = window.scrollY;
+      shouldRestoreScroll.current = true;
+
+      try {
+        // Fetch filtered listings with dynamic page size
+        const result = await getListings({
+          searchParams,
+          pageSize: itemsPerPage
+        });
+        setListings(result);
+      } catch (error) {
+        console.error('Error fetching listings:', error);
+        setListings({ data: [], totalCount: 0, totalPages: 0, currentPage: 1 });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchListings();
+  }, [searchParamsKey]); // CHANGED: Only depend on searchParamsKey, not itemsPerPage
 
   // Restore scroll position after render
   useLayoutEffect(() => {
@@ -87,15 +114,15 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
     switch (sortOption) {
       case "price-low":
-        return sortedData.sort((a, b) => a.otdPrice - b.otdPrice);
+        return sortedData.sort((a, b) => (a.otdPrice || 0) - (b.otdPrice || 0));
       case "price-high":
-        return sortedData.sort((a, b) => b.otdPrice - a.otdPrice);
+        return sortedData.sort((a, b) => (b.otdPrice || 0) - (a.otdPrice || 0));
       case "mileage-low":
-        return sortedData.sort((a, b) => a.mileage - b.mileage);
+        return sortedData.sort((a, b) => (a.mileage || 0) - (b.mileage || 0));
       case "mileage-high":
-        return sortedData.sort((a, b) => b.mileage - a.mileage);
+        return sortedData.sort((a, b) => (b.mileage || 0) - (a.mileage || 0));
       case "distance-closest":
-        return sortedData.sort((a, b) => a.distanceMeter - b.distanceMeter);
+        return sortedData.sort((a, b) => (a.distanceMeter || 0) - (b.distanceMeter || 0));
       default:
         return sortedData;
     }
@@ -195,14 +222,24 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
             <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
           </div>
 
+          {/* Loading State */}
+          {isLoading && (
+            <div className="flex items-center justify-center min-h-[400px]">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <p className="text-gray-600 dark:text-slate-400">Loading vehicles...</p>
+              </div>
+            </div>
+          )}
+
           {/* Results Section */}
-          {sortedData.length > 0 ? (
+          {!isLoading && sortedData.length > 0 ? (
             <div className="space-y-8">
               {/* Cards Grid - Responsive based on sidebar state */}
               <div
                 className={`grid gap-6 auto-rows-max ${sidebarOpen
-                  ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-                  : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                   }`}
               >
                 {sortedData.map((listing: ICard) => (
@@ -217,7 +254,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                 </div>
               )}
             </div>
-          ) : (
+          ) : !isLoading && (
             <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#F9FAFB] dark:bg-slate-900/50 p-8 text-center border-[#E8E8E8] dark:border-slate-800">
               <div className="mx-auto max-w-md">
                 <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-slate-50">

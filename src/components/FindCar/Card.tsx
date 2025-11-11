@@ -3,14 +3,33 @@ import { Gauge, Fuel, MapPin, Repeat, MessageCircle, Phone } from "lucide-react"
 
 export interface ICard {
   id: number;
-  listingPrice: number;
-  mileage: number;
+  listingPrice: number | null;
+  mileage: number | null;
   model: string;
-  otdPrice: number;
-  thumbnailS3: string;
-  year: number;
-  distanceMeter: number;
+  otdPrice: number | null;
+  images: string[];
+  year: number | null;
+  make: string | null;
+  trim: string | null;
+  bodyType: string | null;
+  fuelType: string | null;
+  transmission: string | null;
+  driveType: string | null;
+  cylinders: string | null;
+  seats: number | null;
+  exteriorColor: string | null;
+  interiorColor: string | null;
+  zipcode: string | null;
+  distanceMeter: number | null;
+  sellerType: string | null;
+  exteriorFeatures: string[];
+  interiorFeatures: string[];
+  technologyFeatures: string[];
+  safetyFeatures: string[];
+  otherFeatures: string[];
+  features: string[];
 }
+
 
 const Card = ({
   id,
@@ -18,14 +37,16 @@ const Card = ({
   mileage,
   model,
   otdPrice,
-  thumbnailS3,
   year,
-}: ICard) => (
-  <div className="group flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-[#E8E8E8] dark:border-slate-800 overflow-hidden transition-all duration-200 hover:shadow-lg w-full">
-    {/* Image Container - Much Larger - Clickable */}
-    <Link href={`/find-your-car/${id}`}>
-      <div className="relative w-full h-[240px] bg-gray-200 dark:bg-slate-700 overflow-hidden cursor-pointer">
-        <img
+  images,
+}: ICard) => {
+  const thumbnailS3 = images && images.length > 0 ? images[0] : "";
+  return (
+    <div className="group flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-[#E8E8E8] dark:border-slate-800 overflow-hidden transition-all duration-200 hover:shadow-lg w-full">
+      {/* Image Container - Much Larger - Clickable */}
+      <Link href={`/find-your-car/${id}`}>
+        <div className="relative w-full h-[240px] bg-gray-200 dark:bg-slate-700 overflow-hidden cursor-pointer">
+          <img
           src={thumbnailS3}
           alt={`${model}`}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
@@ -126,7 +147,6 @@ const Card = ({
         </div>
         {/* </button> */}
       </div>
-
       {/* View Details Link */}
       <Link
         href={`/find-your-car/${id}`}
@@ -136,10 +156,8 @@ const Card = ({
         <span>→</span>
       </Link>
     </div>
-
-
-
   </div>
-);
+  );
+};
 
 export default Card;

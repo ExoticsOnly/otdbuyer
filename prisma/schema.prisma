@@ -131,7 +131,6 @@ model Company {
 
 //////////////////
 // Listings
-
 model CarListing {
   id           Int         @id @default(autoincrement())
   // dealer listing dashboard
@@ -143,9 +142,9 @@ model CarListing {
   mileage      Int?
   model        String?
   otdPrice     Float?      @default(0)
-  status       String?     @default("draft")
+  status       String?     @default("published")
   stock        Int?
-  thumbnailS3   String?
+  images       String[]    @default([])
   vin          String?
   year         Int?
   // details
@@ -153,12 +152,30 @@ model CarListing {
   licensePlate String?
   style        String?
   trim         String?
-  zipcode      Int?
+  zipcode      String?
+  // Additional fields for marketplace
+  bodyType     String?
+  fuelType     String?
+  transmission String?
+  driveType    String?
+  cylinders    String?
+  seats        Int?
+  exteriorColor String?
+  interiorColor String?
+  distanceMeter Float?
+  sellerType   String?     @default("dealer")
+  // Categorized features
+  exteriorFeatures   String[]  @default([])
+  interiorFeatures   String[]  @default([])
+  technologyFeatures String[]  @default([])
+  safetyFeatures     String[]  @default([])
+  otherFeatures      String[]  @default([])
   // relation
   carDetails   CarDetails? @relation("CarListingToDetails")
   Company      Company     @relation(fields: [companyId], references: [id])
   companyId    Int
 }
+
 
 model CarDetails {
   id                            Int        @id @default(autoincrement())

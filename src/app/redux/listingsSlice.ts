@@ -1,18 +1,42 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-interface Listing {
-  dateAdded: Date,
-  id: number,
-  inquiries: number,
-  listingPrice: number,
-  make: string,
-  mileage: number,
-  model: string,
-  otdPrice: number,
-  status: string,
-  stock: number,
-  vin: string,
-  year: number
+export interface Listing {
+  id: number;
+  listingPrice: number | null;
+  mileage: number | null;
+  model: string;
+  otdPrice: number | null;
+  thumbnailS3: string;
+  images: string[];
+  year: number | null;
+  make: string | null;
+  trim: string | null;
+  bodyType: string | null;
+  fuelType: string | null;
+  transmission: string | null;
+  driveType: string | null;
+  cylinders: string | null;
+  seats: number | null;
+  exteriorColor: string | null;
+  interiorColor: string | null;
+  zipcode: string | null;
+  distanceMeter: number | null;
+  sellerType: string | null;
+  // Categorized features
+  exteriorFeatures: string[];
+  interiorFeatures: string[];
+  technologyFeatures: string[];
+  safetyFeatures: string[];
+  otherFeatures: string[];
+  // Combined for backward compatibility
+  features: string[];
+}
+
+export interface ListingsResponse {
+  data: Listing[];
+  totalCount: number;
+  totalPages: number;
+  currentPage: number;
 }
 
 const initialState: Listing[] = [];
