@@ -15,7 +15,6 @@ import Dropdown from "./Dropdown";
 import GlobalSearchModal from "../GlobalSearch";
 import logo from "@/../public/images/logo/logo.svg";
 import logoLight from "@/../public/images/logo/logo-light.svg";
-import ThemeSwitcher from "./ThemeSwitcher";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -77,7 +76,7 @@ const Header = (style: object) => {
           {...style}
         >
           {/* Logo */}
-          <Link href="/" className="flex items-center -z-20">
+          <Link href="/" className="flex items-center z-50">
             <Image
               src={logo}
               alt="Logo"

@@ -5,8 +5,6 @@ import AccountButton from "./AccountButton";
 import Notifications from "./NotificationMenu/Notifications";
 import ThemeToggler from "./ThemeToggler";
 import { useSession } from "next-auth/react";
-import logoLight from "@/../public/images/logo/logo-light.svg";
-import logo from "@/../public/images/logo/logo.svg";
 
 export default function Header({ openSidebar, setOpenSidebar }: any) {
   const { data: session } = useSession();

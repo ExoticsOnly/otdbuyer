@@ -1,7 +1,7 @@
 // @ts-nocheck
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, Filter, Search, X } from "lucide-react";
 import Image from "next/image";
@@ -36,73 +36,73 @@ const bodyTypes = [
 ];
 
 const exteriorFeatures = [
-  { label: "Keyless Entry (18,894)", value: "keyless_entry" },
-  { label: "Premium Wheels (16,926)", value: "premium_wheels" },
-  { label: "Roof Rack (3,568)", value: "roof_rack" },
-  { label: "Trailer Hitch (623)", value: "trailer_hitch" },
-  { label: "Dual Rear Wheels (0)", value: "dual_rear_wheels" },
+  { label: "Keyless Entry", value: "keyless_entry" },
+  { label: "Premium Wheels", value: "premium_wheels" },
+  { label: "Roof Rack", value: "roof_rack" },
+  { label: "Trailer Hitch", value: "trailer_hitch" },
+  { label: "Dual Rear Wheels", value: "dual_rear_wheels" },
 ];
 
 const interiorFeatures = [
-  { label: "3rd Row Seats (3,416)", value: "3rd_row_seats" },
-  { label: "Heated Seats (10,634)", value: "heated_seats" },
-  { label: "Leather Seats (5,313)", value: "leather_seats" },
-  { label: "Memory Seats (4,851)", value: "memory_seats" },
-  { label: "Power Seats (17,689)", value: "power_seats" },
-  { label: "Cooled Seats (5,213)", value: "cooled_seats" },
-  { label: "Sunroof/Moonroof (10,156)", value: "sunroof" },
+  { label: "3rd Row Seats", value: "3rd_row_seats" },
+  { label: "Heated Seats", value: "heated_seats" },
+  { label: "Leather Seats", value: "leather_seats" },
+  { label: "Memory Seats", value: "memory_seats" },
+  { label: "Power Seats", value: "power_seats" },
+  { label: "Cooled Seats", value: "cooled_seats" },
+  { label: "Sunroof/Moonroof", value: "sunroof" },
 ];
 
 const otherFeatures = [
-  { label: "Disability Equipped (18,894)", value: "disability_equipped" },
+  { label: "Disability Equipped", value: "disability_equipped" },
 ];
 
 const technologyFeatures = [
-  { label: "Android Auto (18,894)", value: "android_auto" },
-  { label: "Apple CarPlay (16,926)", value: "apple_carplay" },
-  { label: "Bluetooth, Hands-Free (18,371)", value: "bluetooth" },
-  { label: "Cruise Control (18,775)", value: "cruise_control" },
-  { label: "DVD Player (257)", value: "dvd_player" },
-  { label: "Navigation (6,321)", value: "navigation" },
-  { label: "Portable Audio Connection (12,659)", value: "portable_audio" },
-  { label: "Premium Audio (5,487)", value: "premium_audio" },
-  { label: "Satellite Radio (15,456)", value: "satellite_radio" },
-  { label: "Steering Wheel Controls (18,656)", value: "steering_wheel_controls" },
-  { label: "Rear Entertainment System (2,567)", value: "rear_entertainment" },
-  { label: "Remote Engine Start (12,529)", value: "remote_engine_start" },
-  { label: "Adaptive Cruise Control (11,800)", value: "adaptive_cruise_control" },
-  { label: "WiFi Hotspot (9,295)", value: "wifi_hotspot" },
-  { label: "Night Vision (4)", value: "night_vision" },
-  { label: "Lane Departure Warning (15,016)", value: "lane_departure_warning" },
-  { label: "Blind Spot Monitor (14,031)", value: "blind_spot_monitor" },
-  { label: "Cross Traffic Alert (0)", value: "cross_traffic_alert" },
-  { label: "Brake Assist (19,113)", value: "brake_assist" },
-  { label: "Stability Control (18,974)", value: "stability_control" },
-  { label: "Traction Control (19,089)", value: "traction_control" },
-  { label: "Security System (18,950)", value: "security_system" },
-  { label: "Keyless Start (15,172)", value: "keyless_start" },
-  { label: "Head-Up Display (0)", value: "head_up_display" },
-  { label: "Rain Sensing Wipers (0)", value: "rain_sensing_wipers" },
-  { label: "Automatic Parking (10,448)", value: "automatic_parking" },
+  { label: "Android Auto", value: "android_auto" },
+  { label: "Apple CarPlay", value: "apple_carplay" },
+  { label: "Bluetooth, Hands-Free", value: "bluetooth" },
+  { label: "Cruise Control", value: "cruise_control" },
+  { label: "DVD Player", value: "dvd_player" },
+  { label: "Navigation", value: "navigation" },
+  { label: "Portable Audio Connection", value: "portable_audio" },
+  { label: "Premium Audio", value: "premium_audio" },
+  { label: "Satellite Radio", value: "satellite_radio" },
+  { label: "Steering Wheel Controls", value: "steering_wheel_controls" },
+  { label: "Rear Entertainment System", value: "rear_entertainment" },
+  { label: "Remote Engine Start", value: "remote_engine_start" },
+  { label: "Adaptive Cruise Control", value: "adaptive_cruise_control" },
+  { label: "WiFi Hotspot", value: "wifi_hotspot" },
+  { label: "Night Vision", value: "night_vision" },
+  { label: "Lane Departure Warning", value: "lane_departure_warning" },
+  { label: "Blind Spot Monitor", value: "blind_spot_monitor" },
+  { label: "Cross Traffic Alert", value: "cross_traffic_alert" },
+  { label: "Brake Assist", value: "brake_assist" },
+  { label: "Stability Control", value: "stability_control" },
+  { label: "Traction Control", value: "traction_control" },
+  { label: "Security System", value: "security_system" },
+  { label: "Keyless Start", value: "keyless_start" },
+  { label: "Head-Up Display", value: "head_up_display" },
+  { label: "Rain Sensing Wipers", value: "rain_sensing_wipers" },
+  { label: "Automatic Parking", value: "automatic_parking" },
 ];
 
 const safetyFeatures = [
-  { label: "Brake Assist (19,113)", value: "brake_assist" },
-  { label: "Stability Control (18,974)", value: "stability_control" },
-  { label: "Traction Control (19,089)", value: "traction_control" },
-  { label: "Security System (18,950)", value: "security_system" },
+  { label: "Brake Assist", value: "brake_assist" },
+  { label: "Stability Control", value: "stability_control" },
+  { label: "Traction Control", value: "traction_control" },
+  { label: "Security System", value: "security_system" },
 ];
 
 const cylinders = [
-  { label: "3 Cylinders (10)", value: "3" },
-  { label: "4 Cylinders (10)", value: "4" },
-  { label: "5 Cylinders (10)", value: "5" },
-  { label: "6 Cylinders (10)", value: "6" },
-  { label: "8 Cylinders (10)", value: "8" },
-  { label: "10 Cylinders (10)", value: "10" },
-  { label: "12 Cylinders (10)", value: "12" },
-  { label: "16 Cylinders (10)", value: "16" },
-  { label: "Rotary Engine (10)", value: "rotary" },
+  { label: "3 Cylinders", value: "3" },
+  { label: "4 Cylinders", value: "4" },
+  { label: "5 Cylinders", value: "5" },
+  { label: "6 Cylinders", value: "6" },
+  { label: "8 Cylinders", value: "8" },
+  { label: "10 Cylinders", value: "10" },
+  { label: "12 Cylinders", value: "12" },
+  { label: "16 Cylinders", value: "16" },
+  { label: "Rotary Engine", value: "rotary" },
 ];
 
 // Update the color constants with comprehensive color lists
@@ -161,7 +161,7 @@ interface SidebarProps {
   listings?: any[]; // Add this
 }
 
-export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
+export default function Sidebar({ isOpen = true, onClose, listings }: SidebarProps) {
   const currentYear = new Date().getFullYear();
 
   const [search, setSearch] = useState({
@@ -171,6 +171,8 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     seats: { min: 2, max: 10 },
     distanceMeter: { min: 0, max: 500 },
   });
+
+
 
 
 
@@ -270,6 +272,91 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   }, [search, pathname, router, currentYear]);
 
 
+  function calculateFeatureCounts(listings: any[]) {
+    const counts = {
+      bodyType: {} as Record<string, number>,
+      fuelType: {} as Record<string, number>,
+      driveType: {} as Record<string, number>,
+      transmission: {} as Record<string, number>,
+      cylinders: {} as Record<string, number>,
+      sellerType: {} as Record<string, number>,
+      exteriorColor: {} as Record<string, number>,  // Add this
+      interiorColor: {} as Record<string, number>,  // Add this
+      exteriorFeatures: {} as Record<string, number>,
+      interiorFeatures: {} as Record<string, number>,
+      technologyFeatures: {} as Record<string, number>,
+      safetyFeatures: {} as Record<string, number>,
+      otherFeatures: {} as Record<string, number>,
+    };
+
+    // Count each attribute in listings
+    listings.forEach((listing) => {
+      // Body Type
+      if (listing.bodyType) {
+        counts.bodyType[listing.bodyType] = (counts.bodyType[listing.bodyType] || 0) + 1;
+      }
+
+      // Fuel Type
+      if (listing.fuelType) {
+        counts.fuelType[listing.fuelType] = (counts.fuelType[listing.fuelType] || 0) + 1;
+      }
+
+      // Drive Type
+      if (listing.driveType) {
+        counts.driveType[listing.driveType] = (counts.driveType[listing.driveType] || 0) + 1;
+      }
+
+      // Transmission
+      if (listing.transmission) {
+        counts.transmission[listing.transmission] = (counts.transmission[listing.transmission] || 0) + 1;
+      }
+
+      // Cylinders
+      if (listing.cylinders) {
+        counts.cylinders[listing.cylinders] = (counts.cylinders[listing.cylinders] || 0) + 1;
+      }
+
+      // Seller Type
+      if (listing.sellerType) {
+        counts.sellerType[listing.sellerType] = (counts.sellerType[listing.sellerType] || 0) + 1;
+      }
+
+      // Exterior Color - Add this
+      if (listing.exteriorColor) {
+        counts.exteriorColor[listing.exteriorColor] = (counts.exteriorColor[listing.exteriorColor] || 0) + 1;
+      }
+
+      // Interior Color - Add this
+      if (listing.interiorColor) {
+        counts.interiorColor[listing.interiorColor] = (counts.interiorColor[listing.interiorColor] || 0) + 1;
+      }
+
+      // Features
+      if (listing.features && Array.isArray(listing.features)) {
+        listing.features.forEach((feature: string) => {
+          // Categorize features based on feature value
+          if (feature.includes('keyless') || feature.includes('wheels') || feature.includes('roof') || feature.includes('trailer')) {
+            counts.exteriorFeatures[feature] = (counts.exteriorFeatures[feature] || 0) + 1;
+          } else if (feature.includes('seats') || feature.includes('sunroof') || feature.includes('leather')) {
+            counts.interiorFeatures[feature] = (counts.interiorFeatures[feature] || 0) + 1;
+          } else if (feature.includes('carplay') || feature.includes('android') || feature.includes('bluetooth') ||
+            feature.includes('navigation') || feature.includes('audio') || feature.includes('cruise') ||
+            feature.includes('remote') || feature.includes('wifi') || feature.includes('entertainment')) {
+            counts.technologyFeatures[feature] = (counts.technologyFeatures[feature] || 0) + 1;
+          } else if (feature.includes('assist') || feature.includes('control') || feature.includes('security') ||
+            feature.includes('monitor') || feature.includes('warning') || feature.includes('parking')) {
+            counts.safetyFeatures[feature] = (counts.safetyFeatures[feature] || 0) + 1;
+          } else {
+            counts.otherFeatures[feature] = (counts.otherFeatures[feature] || 0) + 1;
+          }
+        });
+      }
+    });
+
+    return counts;
+  }
+
+
 
   // const submit = () => {
   //   const searchKeys = Object.entries(search)
@@ -331,6 +418,15 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       : [...current, value];
     setSearch({ ...search, [category]: updated });
   };
+
+  const featureCounts = useMemo(() => calculateFeatureCounts(listings), [listings]);
+
+
+  // Helper function to get count for a specific value
+  const getCount = (category: string, value: string) => {
+    return featureCounts[category as keyof typeof featureCounts]?.[value] || 0;
+  };
+
 
   const SectionHeader = ({ title, section }) => (
     <button
@@ -834,7 +930,8 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             </div>
           )}
         </div>
-        {/* Body Type - Checkboxes */}
+
+        {/* Body Type - Add dynamic counts */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Body Type" section="bodyType" />
           {expandedSections.bodyType && (
@@ -843,10 +940,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               style={{ padding: "12px", gap: "16px" }}
             >
               {bodyTypes.map((feature) => (
-                <div
-                  key={feature.value}
-                  className="flex items-center gap-3 shrink-0"
-                >
+                <div key={feature.value} className="flex items-center gap-3 shrink-0">
                   <CircularCheckbox
                     id={feature.value}
                     checked={(search.bodyType || []).includes(feature.value)}
@@ -864,7 +958,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                       letterSpacing: "-0.2px",
                     }}
                   >
-                    {feature.label}
+                    {feature.value.charAt(0).toUpperCase() + feature.value.slice(1)} ({getCount('bodyType', feature.value)})
                   </label>
                 </div>
               ))}
@@ -877,22 +971,14 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           <SectionHeader title="Features" section="features" />
           {expandedSections.features && (
             <div className="flex flex-col items-start w-full">
-              {/* Exterior Features */}
-              <div
-                className="flex flex-col items-start w-full"
-                style={{ padding: "12px", gap: "16px" }}
-              >
+              {/* Exterior Features - Add dynamic counts */}
+              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
                 <CategoryLabel text="Exterior Features" className="dark:text-white" />
                 {exteriorFeatures.map((feature) => (
-                  <div
-                    key={feature.value}
-                    className="flex items-center gap-3 shrink-0"
-                  >
+                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
                     <CircularCheckbox
                       id={feature.value}
-                      checked={(search.exteriorFeatures || []).includes(
-                        feature.value
-                      )}
+                      checked={(search.exteriorFeatures || []).includes(feature.value)}
                       onCheckedChange={() =>
                         handleCheckboxChange("exteriorFeatures", feature.value)
                       }
@@ -907,100 +993,20 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                         letterSpacing: "-0.2px",
                       }}
                     >
-                      {feature.label}
+                      {feature.label} ({getCount('exteriorFeatures', feature.value)})
                     </label>
                   </div>
                 ))}
               </div>
 
-              {/* Other Features */}
-              <div
-                className="flex flex-col items-start w-full"
-                style={{ padding: "12px", gap: "16px" }}
-              >
-                <CategoryLabel text="Other Features" />
-                {otherFeatures.map((feature) => (
-                  <div
-                    key={feature.value}
-                    className="flex items-center gap-3 shrink-0"
-                  >
-                    <CircularCheckbox
-                      id={feature.value}
-                      checked={(search.otherFeatures || []).includes(
-                        feature.value
-                      )}
-                      onCheckedChange={() =>
-                        handleCheckboxChange("otherFeatures", feature.value)
-                      }
-                    />
-                    <label
-                      htmlFor={feature.value}
-                      className="cursor-pointer text-[#737373] dark:text-slate-50"
-                      style={{
-                        fontFamily: "Satoshi, sans-serif",
-                        fontSize: "16px",
-                        lineHeight: "24px",
-                        letterSpacing: "-0.2px",
-                      }}
-                    >
-                      {feature.label}
-                    </label>
-                  </div>
-                ))}
-              </div>
-
-              {/* Technology Features */}
-              <div
-                className="flex flex-col items-start w-full"
-                style={{ padding: "12px", gap: "16px" }}
-              >
-                <CategoryLabel text="Technology Features" />
-                {technologyFeatures.map((feature) => (
-                  <div
-                    key={feature.value}
-                    className="flex items-center gap-3 shrink-0"
-                  >
-                    <CircularCheckbox
-                      id={feature.value}
-                      checked={(search.technologyFeatures || []).includes(
-                        feature.value
-                      )}
-                      onCheckedChange={() =>
-                        handleCheckboxChange("technologyFeatures", feature.value)
-                      }
-                    />
-                    <label
-                      htmlFor={feature.value}
-                      className="cursor-pointer text-[#737373] dark:text-slate-50"
-                      style={{
-                        fontFamily: "Satoshi, sans-serif",
-                        fontSize: "16px",
-                        lineHeight: "24px",
-                        letterSpacing: "-0.2px",
-                      }}
-                    >
-                      {feature.label}
-                    </label>
-                  </div>
-                ))}
-              </div>
-
-              {/* Interior Features */}
-              <div
-                className="flex flex-col items-start w-full"
-                style={{ padding: "12px", gap: "16px" }}
-              >
+              {/* Interior Features - Add dynamic counts */}
+              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
                 <CategoryLabel text="Interior Features" />
                 {interiorFeatures.map((feature) => (
-                  <div
-                    key={feature.value}
-                    className="flex items-center gap-3 shrink-0"
-                  >
+                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
                     <CircularCheckbox
                       id={feature.value}
-                      checked={(search.interiorFeatures || []).includes(
-                        feature.value
-                      )}
+                      checked={(search.interiorFeatures || []).includes(feature.value)}
                       onCheckedChange={() =>
                         handleCheckboxChange("interiorFeatures", feature.value)
                       }
@@ -1015,28 +1021,48 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                         letterSpacing: "-0.2px",
                       }}
                     >
-                      {feature.label}
+                      {feature.label} ({getCount('interiorFeatures', feature.value)})
                     </label>
                   </div>
                 ))}
               </div>
 
-              {/* Safety Features */}
-              <div
-                className="flex flex-col items-start w-full"
-                style={{ padding: "12px", gap: "16px" }}
-              >
-                <CategoryLabel text="Safety Features" />
-                {safetyFeatures.map((feature) => (
-                  <div
-                    key={feature.value}
-                    className="flex items-center gap-3 shrink-0"
-                  >
+              {/* Technology Features - Add dynamic counts */}
+              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
+                <CategoryLabel text="Technology Features" />
+                {technologyFeatures.map((feature) => (
+                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
                     <CircularCheckbox
                       id={feature.value}
-                      checked={(search.safetyFeatures || []).includes(
-                        feature.value
-                      )}
+                      checked={(search.technologyFeatures || []).includes(feature.value)}
+                      onCheckedChange={() =>
+                        handleCheckboxChange("technologyFeatures", feature.value)
+                      }
+                    />
+                    <label
+                      htmlFor={feature.value}
+                      className="cursor-pointer text-[#737373] dark:text-slate-50"
+                      style={{
+                        fontFamily: "Satoshi, sans-serif",
+                        fontSize: "16px",
+                        lineHeight: "24px",
+                        letterSpacing: "-0.2px",
+                      }}
+                    >
+                      {feature.label} ({getCount('technologyFeatures', feature.value)})
+                    </label>
+                  </div>
+                ))}
+              </div>
+
+              {/* Safety Features - Add dynamic counts */}
+              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
+                <CategoryLabel text="Safety Features" />
+                {safetyFeatures.map((feature) => (
+                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
+                    <CircularCheckbox
+                      id={feature.value}
+                      checked={(search.safetyFeatures || []).includes(feature.value)}
                       onCheckedChange={() =>
                         handleCheckboxChange("safetyFeatures", feature.value)
                       }
@@ -1051,7 +1077,35 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                         letterSpacing: "-0.2px",
                       }}
                     >
-                      {feature.label}
+                      {feature.label} ({getCount('safetyFeatures', feature.value)})
+                    </label>
+                  </div>
+                ))}
+              </div>
+
+              {/* Other Features - Add dynamic counts */}
+              <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
+                <CategoryLabel text="Other Features" />
+                {otherFeatures.map((feature) => (
+                  <div key={feature.value} className="flex items-center gap-3 shrink-0">
+                    <CircularCheckbox
+                      id={feature.value}
+                      checked={(search.otherFeatures || []).includes(feature.value)}
+                      onCheckedChange={() =>
+                        handleCheckboxChange("otherFeatures", feature.value)
+                      }
+                    />
+                    <label
+                      htmlFor={feature.value}
+                      className="cursor-pointer text-[#737373] dark:text-slate-50"
+                      style={{
+                        fontFamily: "Satoshi, sans-serif",
+                        fontSize: "16px",
+                        lineHeight: "24px",
+                        letterSpacing: "-0.2px",
+                      }}
+                    >
+                      {feature.label} ({getCount('otherFeatures', feature.value)})
                     </label>
                   </div>
                 ))}
@@ -1060,7 +1114,8 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           )}
         </div>
 
-        {/* Cylinders - Checkboxes */}
+
+        {/* Cylinders - Add dynamic counts */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Cylinders" section="cylinders" />
           {expandedSections.cylinders && (
@@ -1069,10 +1124,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               style={{ padding: "12px", gap: "16px" }}
             >
               {cylinders.map((feature) => (
-                <div
-                  key={feature.value}
-                  className="flex items-center gap-3 shrink-0"
-                >
+                <div key={feature.value} className="flex items-center gap-3 shrink-0">
                   <CircularCheckbox
                     id={feature.value}
                     checked={(search.cylinders || []).includes(feature.value)}
@@ -1090,7 +1142,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                       letterSpacing: "-0.2px",
                     }}
                   >
-                    {feature.label}
+                    {feature.label} ({getCount('cylinders', feature.value)})
                   </label>
                 </div>
               ))}
@@ -1098,7 +1150,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           )}
         </div>
 
-        {/* Seller Type - Radio */}
+        {/* Seller Type - Add dynamic counts */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Seller Type" section="sellerType" />
           {expandedSections.sellerType && (
@@ -1127,7 +1179,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                     letterSpacing: "-0.2px",
                   }}
                 >
-                  Private
+                  Private ({getCount('sellerType', 'private')})
                 </label>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -1151,12 +1203,15 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                     letterSpacing: "-0.2px",
                   }}
                 >
-                  Dealer
+                  Dealer ({getCount('sellerType', 'dealer')})
                 </label>
               </div>
             </div>
           )}
         </div>
+
+  
+
         {/* Exterior Color - Multiple Color Checkboxes with Selected Tags */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Exterior Color" section="exteriorColor" />
@@ -1193,7 +1248,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                         <div
                           className="w-4 h-4 rounded-full flex-shrink-0"
                           style={{
-                            background: selectedColor, // Remove the # prefix
+                            background: selectedColor,
                             border:
                               selectedColor === "#FFFFFF"
                                 ? "1px solid #E8E8E8"
@@ -1248,7 +1303,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                           letterSpacing: "-0.4px",
                         }}
                       >
-                        {color.name}
+                        {color.name} ({getCount('exteriorColor', color.value)})
                       </label>
                     </div>
                     <div
@@ -1265,6 +1320,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             </>
           )}
         </div>
+
 
         {/* Interior Color - Multiple Color Checkboxes with Selected Tags */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
@@ -1302,7 +1358,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                         <div
                           className="w-4 h-4 rounded-full flex-shrink-0"
                           style={{
-                            background: selectedColor, // Remove the # prefix
+                            background: selectedColor,
                             border:
                               selectedColor === "#FFFFFF"
                                 ? "1px solid #E8E8E8"
@@ -1357,7 +1413,7 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                           letterSpacing: "-0.2px",
                         }}
                       >
-                        {color.name}
+                        {color.name} ({getCount('interiorColor', color.value)})
                       </label>
                     </div>
                     <div
@@ -1374,7 +1430,6 @@ export default function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             </>
           )}
         </div>
-
 
 
         {/* Action Buttons */}
