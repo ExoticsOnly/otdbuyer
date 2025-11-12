@@ -209,6 +209,8 @@ export default function Sidebar({
     distanceMeter: { min: 0, max: 500 },
   });
 
+
+
   const [expandedSections, setExpandedSections] = useState<any>({
     year: true,
     make: true,
@@ -285,7 +287,7 @@ export default function Sidebar({
         .map(([key, val]) => ({ [key]: val }));
 
       if (searchKeys.length === 0) {
-        router.push(pathname, { scroll: false });
+        router.push(pathname, { scroll: true });
         return;
       }
 
@@ -293,7 +295,7 @@ export default function Sidebar({
         JSON.stringify(searchKeys)
       )}&searchType=AND`;
 
-      router.push(`${pathname}?${queryString}`, { scroll: false });
+      router.push(`${pathname}?${queryString}`, { scroll: true });
     }, 300);
 
     return () => clearTimeout(timeoutId);
@@ -387,16 +389,22 @@ export default function Sidebar({
       seats: { min: 2, max: 10 },
       distanceMeter: { min: 0, max: 500 },
     });
-    router.push(pathname, { scroll: false });
+    router.push(pathname, { scroll: true });
   };
 
   const handleRangeChange = (filterName: string, min: number, max: number) => {
     setSearch((prev: any) => ({ ...prev, [filterName]: { min, max } }));
   };
+  const toggleSection = (section) => {
+    const currentScroll = window.pageYOffset;
+    setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev: any) => ({ ...prev, [section]: !prev[section] }));
+    // Restore scroll immediately after state update
+    requestAnimationFrame(() => {
+      window.scrollTo(0, currentScroll);
+    });
   };
+
 
   const handleCheckboxChange = (category: string, value: string) => {
     const current = search[category] || [];

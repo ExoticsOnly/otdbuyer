@@ -94,6 +94,11 @@
   }
 }
 
+/* Add this to your global CSS or component styles */
+main {
+  overflow-anchor: none;
+}
+
 @layer components {
   .dropdown {
     @apply left-0 hidden min-w-max flex-col gap-0 rounded-lg bg-white p-2.5 shadow-dropdown duration-200 ease-in dark:bg-gray-dark xl:invisible
