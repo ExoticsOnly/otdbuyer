@@ -3,7 +3,7 @@
 import { getIndividualListing } from "./actions";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,13 +15,35 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { MapPin, Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2, X } from "lucide-react";
-import Calculator from "@/components/FindCar/Calculator";
-import DealerContact from "@/components/FindCar/DealerContact";
+import { MapPin, Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 
-export default async function IndividualListingWrapper({ params }: { params: { id: string } }) {
-  const response = await getIndividualListing({ id: params?.id });
-  const data = response?.data;
+export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchListing = async () => {
+      setLoading(true);
+      const response = await getIndividualListing({ id: params?.id });
+      if (response?.data) {
+        setData(response.data);
+      }
+      setLoading(false);
+    };
+
+    fetchListing();
+  }, [params?.id]);
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center mt-20 py-20">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-slate-400">Loading vehicle details...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!data) {
     return (
@@ -44,21 +66,26 @@ function IndividualListing({ data }: { data: any }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const overviewData = [
-    { label: "Features", value: data?.features?.length || "N/A" },
-    { label: "Body Style", value: "4 Door Sedan" },
-    { label: "Drive Type", value: "4WD" },
-    { label: "Exterior Color", value: data?.color || "N/A" },
-    { label: "Interior Color", value: "Black/Red" },
+    { label: "Year", value: data?.year || "N/A" },
+    { label: "Make", value: data?.make || "N/A" },
+    { label: "Model", value: data?.modelName || "N/A" },
+    { label: "Trim", value: data?.trim || "N/A" },
+    { label: "Body Style", value: data?.bodyType || "N/A" },
+    { label: "Drive Type", value: data?.driveType || "N/A" },
+    { label: "Exterior Color", value: data?.exteriorColor || "N/A" },
+    { label: "Interior Color", value: data?.interiorColor || "N/A" },
     { label: "Engine", value: data?.engine || "N/A" },
-    { label: "Horse Power", value: data?.horsepower || "N/A" },
+    { label: "Cylinders", value: data?.cylinders || "N/A" },
+    { label: "Seats", value: data?.seats || "N/A" },
+    { label: "Condition", value: data?.condition || "N/A" },
   ];
 
   const handleNextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % data?.images?.length);
+    setCurrentImageIndex((prev) => (prev + 1) % (data?.images?.length || 1));
   };
 
   const handlePrevImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + data?.images?.length) % data?.images?.length);
+    setCurrentImageIndex((prev) => (prev - 1 + (data?.images?.length || 1)) % (data?.images?.length || 1));
   };
 
   return (
@@ -71,6 +98,9 @@ function IndividualListing({ data }: { data: any }) {
               <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-50">
                 {data?.year} {data?.make} {data?.modelName}
               </h1>
+              {data?.trim && (
+                <p className="text-lg text-gray-600 dark:text-slate-400 mt-1">{data?.trim}</p>
+              )}
             </div>
 
             {/* OTD Price Card */}
@@ -96,59 +126,53 @@ function IndividualListing({ data }: { data: any }) {
                 className="relative w-full aspect-video bg-white dark:bg-slate-800 rounded-lg overflow-hidden border border-[#E8E8E8] dark:border-slate-700 hover:opacity-90 transition-opacity cursor-pointer group"
               >
                 <Image
-                  src={data?.thumbnailS3 || "/placeholder.jpg"}
+                  src={data?.images?.[currentImageIndex] || data?.thumbnailS3 || "/placeholder.jpg"}
                   alt={`${data?.year} ${data?.make} ${data?.modelName}`}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-200"
                   priority
                 />
-                {/* <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-full bg-white/80 flex items-center justify-center">
-                    <CheckCircle2 className="w-6 h-6 text-[#008CFF]" />
-                  </div>
-                </div> */}
               </button>
 
               {/* Thumbnail gallery */}
-              <div className="flex gap-4 items-center">
-                <button
-                  onClick={handlePrevImage}
-                  className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
-                >
-                  <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-slate-300" />
-                </button>
+              {data?.images && data.images.length > 1 && (
+                <div className="flex gap-4 items-center">
+                  <button
+                    onClick={handlePrevImage}
+                    className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-slate-300" />
+                  </button>
 
-                <div className="flex gap-3 flex-1 overflow-x-auto">
-                  {data?.images?.slice(0, 4).map((img: any, idx: any) => (
-                    <button
-                      key={idx}
-                      onClick={() => {
-                        setShowGalleryModal(true);
-                        setCurrentImageIndex(idx);
-                      }}
-                      className={`flex-shrink-0 w-32 h-24 rounded-lg border-2 overflow-hidden transition-colors ${idx === 0
-                          ? "border-[#008CFF] dark:border-blue-400"
-                          : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
-                        } bg-white dark:bg-slate-800 cursor-pointer`}
-                    >
-                      <Image
-                        src={img}
-                        alt={`View ${idx + 1}`}
-                        width={128}
-                        height={96}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
+                  <div className="flex gap-3 flex-1 overflow-x-auto">
+                    {data?.images?.slice(0, 6).map((img: string, idx: number) => (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentImageIndex(idx)}
+                        className={`flex-shrink-0 w-32 h-24 rounded-lg border-2 overflow-hidden transition-colors ${idx === currentImageIndex
+                            ? "border-[#008CFF] dark:border-blue-400"
+                            : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
+                          } bg-white dark:bg-slate-800 cursor-pointer`}
+                      >
+                        <Image
+                          src={img}
+                          alt={`View ${idx + 1}`}
+                          width={128}
+                          height={96}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={handleNextImage}
+                    className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <ChevronRight className="w-5 h-5 text-gray-600 dark:text-slate-300" />
+                  </button>
                 </div>
-
-                <button
-                  onClick={handleNextImage}
-                  className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
-                >
-                  <ChevronRight className="w-5 h-5 text-gray-600 dark:text-slate-300" />
-                </button>
-              </div>
+              )}
 
               {/* Action buttons */}
               <div className="flex gap-3 justify-center">
@@ -176,12 +200,11 @@ function IndividualListing({ data }: { data: any }) {
                     <p className="text-xl font-bold text-gray-900 dark:text-slate-50">{data?.fuelType || "Gasoline"}</p>
                   </div>
                   <div className="flex flex-col items-center justify-center text-center">
-                    <p className="text-xs text-gray-500 dark:text-slate-500 mb-1 uppercase tracking-wide">Engine</p>
-                    <p className="text-xl font-bold text-gray-900 dark:text-slate-50">{data?.horsepower || "N/A"} hp</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-500 mb-1 uppercase tracking-wide">Drive</p>
+                    <p className="text-xl font-bold text-gray-900 dark:text-slate-50">{data?.driveType || "N/A"}</p>
                   </div>
                 </div>
               </div>
-
 
               {/* Vehicle Overview Accordion */}
               <div className="bg-white dark:bg-slate-900 rounded-lg border border-[#E8E8E8] dark:border-slate-700 p-6">
@@ -202,37 +225,43 @@ function IndividualListing({ data }: { data: any }) {
                     </AccordionContent>
                   </AccordionItem>
 
-                  <AccordionItem value="features" className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-slate-700">
-                    <AccordionTrigger className="text-xl font-semibold text-gray-900 dark:text-slate-50 hover:no-underline py-0 mb-4">
-                      Features
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-4">
-                      <div className="grid grid-cols-2 gap-3">
-                        {data?.features?.map((feature: any, idx: any) => (
-                          <div key={idx} className="flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-blue-400" />
-                            <span className="text-sm text-gray-700 dark:text-slate-300">{feature}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
+                  {/* All Features Combined */}
+                  {data?.features && data.features.length > 0 && (
+                    <AccordionItem value="features" className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-slate-700">
+                      <AccordionTrigger className="text-xl font-semibold text-gray-900 dark:text-slate-50 hover:no-underline py-0 mb-4">
+                        All Features ({data.features.length})
+                      </AccordionTrigger>
+                      <AccordionContent className="pt-4">
+                        <div className="grid grid-cols-2 gap-3">
+                          {data.features.map((feature: string, idx: number) => (
+                            <div key={idx} className="flex items-center gap-2">
+                              <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-blue-400 flex-shrink-0" />
+                              <span className="text-sm text-gray-700 dark:text-slate-300">{feature}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
 
-                  <AccordionItem value="safety" className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-slate-700">
-                    <AccordionTrigger className="text-xl font-semibold text-gray-900 dark:text-slate-50 hover:no-underline py-0 mb-4">
-                      Safety
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-4">
-                      <div className="grid grid-cols-2 gap-3">
-                        {data?.safetyFeatures?.map((feature: any, idx: any) => (
-                          <div key={idx} className="flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-blue-400" />
-                            <span className="text-sm text-gray-700 dark:text-slate-300">{feature}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
+                  {/* Safety Features */}
+                  {data?.safetyFeatures && data.safetyFeatures.length > 0 && (
+                    <AccordionItem value="safety" className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-slate-700">
+                      <AccordionTrigger className="text-xl font-semibold text-gray-900 dark:text-slate-50 hover:no-underline py-0 mb-4">
+                        Safety Features ({data.safetyFeatures.length})
+                      </AccordionTrigger>
+                      <AccordionContent className="pt-4">
+                        <div className="grid grid-cols-2 gap-3">
+                          {data.safetyFeatures.map((feature: string, idx: number) => (
+                            <div key={idx} className="flex items-center gap-2">
+                              <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-blue-400 flex-shrink-0" />
+                              <span className="text-sm text-gray-700 dark:text-slate-300">{feature}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
                 </Accordion>
               </div>
             </div>
@@ -279,7 +308,7 @@ function IndividualListing({ data }: { data: any }) {
                   <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-50 mb-2">{data?.dealerName || "Authorized Dealer"}</h3>
                   <p className="text-gray-600 dark:text-slate-400 flex items-center gap-2 mb-6">
                     <MapPin className="w-4 h-4" />
-                    {data?.dealerAddress || "123 Main St, City, State"}
+                    {data?.dealerAddress || "Contact dealer for address"}
                   </p>
 
                   <div className="flex gap-3">
@@ -294,12 +323,6 @@ function IndividualListing({ data }: { data: any }) {
                       className="w-11 h-11 rounded-lg bg-blue-50 dark:bg-blue-950 flex items-center justify-center hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
                     >
                       <span className="text-sm">✉️</span>
-                    </a>
-                    <a
-                      href="#"
-                      className="w-11 h-11 rounded-lg bg-green-50 dark:bg-green-950 flex items-center justify-center hover:bg-green-100 dark:hover:bg-green-900 transition-colors"
-                    >
-                      <span className="text-sm">💬</span>
                     </a>
                   </div>
                 </CardContent>
@@ -338,90 +361,67 @@ function IndividualListing({ data }: { data: any }) {
               </Card>
             </div>
           </div>
-
-          {/* Finance Calculator Section */}
-          {/* <div className="mt-12 max-w-7xl mx-auto">
-            <div className="bg-white dark:bg-slate-900 rounded-lg border border-[#E8E8E8] dark:border-slate-700 p-8">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-50 mb-8">Calculate Your Payment</h2>
-              <Calculator listingPrice={data?.listingPrice} otdPrice={data?.otdPrice} />
-            </div>
-          </div> */}
         </div>
       </div>
 
       {/* Image Gallery Modal */}
-      <Dialog open={showGalleryModal} onOpenChange={setShowGalleryModal}>
-        <DialogContent className="max-w-7xl w-full bg-white dark:bg-slate-900 border-none p-0">
-          {/* Main Image Container */}
-          <div className="relative w-full aspect-video bg-gray-100 dark:bg-slate-800 flex items-center justify-center">
-            {/* Main Image - Clickable */}
-            <button
-              onClick={() => setShowGalleryModal(true)}
-              className="relative w-full aspect-video bg-white dark:bg-slate-800 overflow-hidden border border-[#E8E8E8] dark:border-slate-700 hover:opacity-90 transition-opacity cursor-pointer group"
-            >
+      {data?.images && data.images.length > 0 && (
+        <Dialog open={showGalleryModal} onOpenChange={setShowGalleryModal}>
+          <DialogContent className="max-w-7xl w-full bg-white dark:bg-slate-900 border-none p-0">
+            <div className="relative w-full aspect-video bg-gray-100 dark:bg-slate-800 flex items-center justify-center">
               <Image
-                src={data?.images?.[currentImageIndex] || data?.thumbnailS3 || "/placeholder.jpg"}
+                src={data?.images?.[currentImageIndex] || "/placeholder.jpg"}
                 alt={`${data?.year} ${data?.make} ${data?.modelName}`}
                 fill
-                className="object-cover group-hover:scale-105 transition-transform duration-200 rounded-none"
+                className="object-cover"
                 priority
-                key={currentImageIndex} // Force re-render on index change
+                key={currentImageIndex}
               />
-              {/* <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <div className="w-12 h-12 rounded-full bg-white/80 flex items-center justify-center">
-                  <CheckCircle2 className="w-6 h-6 text-[#008CFF]" />
-                </div>
-              </div> */}
-            </button>
 
-            {/* Previous Button */}
-            <button
-              onClick={handlePrevImage}
-              className="absolute left-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 flex items-center justify-center transition-all shadow-xl hover:scale-110 border-2 border-gray-200 dark:border-gray-700"
-            >
-              <ChevronLeft width={24} height={24} strokeWidth={2.5} />
-            </button>
+              <button
+                onClick={handlePrevImage}
+                className="absolute left-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 flex items-center justify-center transition-all shadow-xl hover:scale-110 border-2 border-gray-200 dark:border-gray-700 p-2"
+              >
+                <ChevronLeft width={24} height={24} strokeWidth={2.5} />
+              </button>
 
-            {/* Next Button */}
-            <button
-              onClick={handleNextImage}
-              className="absolute right-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 flex items-center justify-center transition-all shadow-xl hover:scale-110 border-2 border-gray-200 dark:border-gray-700"
-            >
-              <ChevronRight strokeWidth={2.5} />
-            </button>
+              <button
+                onClick={handleNextImage}
+                className="absolute right-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 flex items-center justify-center transition-all shadow-xl hover:scale-110 border-2 border-gray-200 dark:border-gray-700 p-2"
+              >
+                <ChevronRight width={24} height={24} strokeWidth={2.5} />
+              </button>
 
-
-            {/* Image Counter */}
-            <div className="absolute bottom-4 right-4 z-10 dark:bg-gray-900/90 bg-gray-400 text-white px-4 py-2 rounded-full text-sm font-semibold">
-              {currentImageIndex + 1} / {data?.images?.length}
+              <div className="absolute bottom-4 right-4 z-10 dark:bg-gray-900/90 bg-gray-400 text-white px-4 py-2 rounded-full text-sm font-semibold">
+                {currentImageIndex + 1} / {data?.images?.length}
+              </div>
             </div>
-          </div>
 
-          {/* Thumbnail Strip */}
-          <div className="bg-white dark:bg-slate-900 border-t border-[#E8E8E8] dark:border-slate-800 p-4 overflow-x-auto">
-            <div className="flex gap-3">
-              {data?.images?.map((src: string, idx: number) => (
-                <button
-                  key={idx}
-                  onClick={() => setCurrentImageIndex(idx)}
-                  className={`flex-shrink-0 w-24 h-20 rounded-lg border-2 overflow-hidden transition-all ${idx === currentImageIndex
-                      ? "border-[#008CFF] dark:border-blue-400 ring-2 ring-[#008CFF] dark:ring-blue-400"
-                      : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
-                    }`}
-                >
-                  <Image
-                    src={src}
-                    alt={`Thumbnail ${idx + 1}`}
-                    width={96}
-                    height={80}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-              ))}
+            <div className="bg-white dark:bg-slate-900 border-t border-[#E8E8E8] dark:border-slate-800 p-4 overflow-x-auto">
+              <div className="flex gap-3">
+                {data?.images?.map((src: string, idx: number) => (
+                  <button
+                    key={idx}
+                    onClick={() => setCurrentImageIndex(idx)}
+                    className={`flex-shrink-0 w-24 h-20 rounded-lg border-2 overflow-hidden transition-all ${idx === currentImageIndex
+                        ? "border-[#008CFF] dark:border-blue-400 ring-2 ring-[#008CFF] dark:ring-blue-400"
+                        : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
+                      }`}
+                  >
+                    <Image
+                      src={src}
+                      alt={`Thumbnail ${idx + 1}`}
+                      width={96}
+                      height={80}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }
