@@ -4,19 +4,16 @@ import { getIndividualListing } from "./actions";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { MapPin, Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 
 export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
   const [data, setData] = useState<any>(null);
@@ -560,7 +557,7 @@ function IndividualListing({ data }: { data: any }) {
 // Finance Section Component with Tabs
 function FinanceSection({ listingPrice, otdPrice, data }: { listingPrice: number; otdPrice: number; data: any }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-[389px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[500px_1fr]">
       {/* Calculate Your Payment - Left Side */}
       <CalculatorTab listingPrice={listingPrice} otdPrice={otdPrice} />
 
@@ -570,7 +567,6 @@ function FinanceSection({ listingPrice, otdPrice, data }: { listingPrice: number
   );
 }
 
-// Calculator Tab - Matches Figma Design
 function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPrice: number }) {
   const [downPaymentPercent, setDownPaymentPercent] = useState(15);
   const [creditScore, setCreditScore] = useState("good");
@@ -595,30 +591,36 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
     loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, loanTerm)) / (Math.pow(1 + monthlyRate, loanTerm) - 1);
 
   return (
-    <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl p-6 lg:p-8 h-fit">
-      <div className="flex flex-col gap-6">
-        <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50" style={{
-          fontFamily: 'Satoshi, sans-serif',
-          letterSpacing: '-0.5px',
-          lineHeight: '30px'
-        }}>
+    <div className="flex flex-col max-h-max items-start p-6 lg:p-8 gap-6 w-full max-w-[500px] bg-white dark:bg-slate-900 border border-[#E8E8E8] dark:border-slate-700 rounded-xl">
+      <div className="flex flex-col items-start gap-6 w-full">
+        <h3
+          className="text-2xl font-medium text-[#292929] dark:text-slate-50"
+          style={{
+            fontFamily: 'Satoshi, sans-serif',
+            letterSpacing: '-0.5px',
+            lineHeight: '30px'
+          }}
+        >
           Calculate Your Payment
         </h3>
 
         {/* Down Payment Input */}
-        <div className="flex flex-col gap-[5px]">
-          <label className="text-base font-medium text-[#424242] dark:text-slate-300" style={{
-            fontFamily: 'Satoshi, sans-serif',
-            letterSpacing: '-0.2px',
-            lineHeight: '24px'
-          }}>
-            Down Payment (0%)
+        <div className="flex flex-col items-start gap-[5px] w-full">
+          <label
+            className="text-base font-medium text-[#424242] dark:text-slate-300"
+            style={{
+              fontFamily: 'Satoshi, sans-serif',
+              letterSpacing: '-0.2px',
+              lineHeight: '24px'
+            }}
+          >
+            Down Payment ( 0% )
           </label>
           <input
             type="text"
             value={`$${downPayment.toFixed(0)}`}
             readOnly
-            className="h-[46px] px-[22px] py-3 bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 rounded-lg text-base text-[#191919] dark:text-slate-50"
+            className="flex items-center w-full h-[46px] px-[22px] py-3 bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 rounded-lg text-base text-[#191919] dark:text-slate-50"
             style={{
               fontFamily: 'Satoshi, sans-serif',
               letterSpacing: '-0.16px',
@@ -628,33 +630,42 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
         </div>
 
         {/* Total Display */}
-        <div className="flex justify-between items-center">
-          <span className="text-xl font-normal text-[#424242] dark:text-slate-300" style={{
-            fontFamily: 'Satoshi, sans-serif',
-            letterSpacing: '-0.3px',
-            lineHeight: '28px'
-          }}>
+        <div className="flex justify-between items-start w-full h-[30px]">
+          <span
+            className="text-xl font-normal text-[#424242] dark:text-slate-300"
+            style={{
+              fontFamily: 'Satoshi, sans-serif',
+              letterSpacing: '-0.3px',
+              lineHeight: '28px'
+            }}
+          >
             Total
           </span>
-          <span className="text-2xl font-medium text-[#424242] dark:text-slate-50" style={{
-            fontFamily: 'Satoshi, sans-serif',
-            letterSpacing: '-0.5px',
-            lineHeight: '30px'
-          }}>
+          <span
+            className="text-2xl font-medium text-[#424242] dark:text-slate-50"
+            style={{
+              fontFamily: 'Satoshi, sans-serif',
+              letterSpacing: '-0.5px',
+              lineHeight: '30px'
+            }}
+          >
             ${monthlyPayment.toFixed(2)}
           </span>
         </div>
 
         {/* Credit Score Selection */}
-        <div className="flex flex-col gap-4">
-          <label className="text-base font-medium text-[#424242] dark:text-slate-300" style={{
-            fontFamily: 'Satoshi, sans-serif',
-            letterSpacing: '-0.2px',
-            lineHeight: '24px'
-          }}>
+        <div className="flex flex-col items-start gap-4 w-full">
+          <label
+            className="text-base font-medium text-[#424242] dark:text-slate-300"
+            style={{
+              fontFamily: 'Satoshi, sans-serif',
+              letterSpacing: '-0.2px',
+              lineHeight: '24px'
+            }}
+          >
             Credit Score
           </label>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="flex items-start gap-3 w-full">
             {[
               { label: "Rebuilding", value: "rebuilding", range: "<640" },
               { label: "Fair", value: "fair", range: "641-699" },
@@ -664,40 +675,51 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
               <button
                 key={option.value}
                 onClick={() => setCreditScore(option.value)}
-                className={`h-[72.25px] flex flex-col items-center justify-center gap-[10px] rounded-lg border transition-all ${creditScore === option.value
-                  ? "bg-[#008CFF] border-[#008CFF] text-white"
-                  : "bg-[#F4F4F5] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                className={`flex flex-col justify-center items-center flex-1 h-[80.25px] rounded-xs transition-all ${creditScore === option.value
+                    ? "bg-[#008CFF] border-none text-white"
+                    : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
                   }`}
               >
-                <span className="text-xs font-bold" style={{
-                  fontFamily: 'Satoshi, sans-serif',
-                  lineHeight: '18px'
-                }}>
-                  {option.label}
-                </span>
-                <span className="text-xs font-medium" style={{
-                  fontFamily: 'Satoshi, sans-serif',
-                  letterSpacing: '-0.1px',
-                  lineHeight: '18px'
-                }}>
-                  {option.range}
-                </span>
+                <div className="flex flex-col items-center p-0">
+                  <span
+                    className="text-xs font-bold"
+                    style={{
+                      fontFamily: 'Satoshi, sans-serif',
+                      lineHeight: '18px'
+                    }}
+                  >
+                    {option.label}
+                  </span>
+                  <span
+                    className="text-xs font-medium"
+                    style={{
+                      fontFamily: 'Satoshi, sans-serif',
+                      letterSpacing: '-0.1px',
+                      lineHeight: '18px'
+                    }}
+                  >
+                    {option.range}
+                  </span>
+                </div>
               </button>
             ))}
           </div>
         </div>
 
         {/* Loan Term Selection */}
-        <div className="flex flex-col gap-4">
-          <div className="flex justify-between items-center">
-            <label className="text-base font-medium text-[#424242] dark:text-slate-300" style={{
-              fontFamily: 'Satoshi, sans-serif',
-              letterSpacing: '-0.2px',
-              lineHeight: '24px'
-            }}>
+        <div className="flex flex-col items-start gap-4 w-full rounded-none">
+          <div className="flex justify-between items-center w-full h-6 rounded-none">
+            <label
+              className="text-base font-medium text-[#424242] dark:text-slate-300"
+              style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '24px'
+              }}
+            >
               Loan Term
             </label>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setLoanTerm(Math.max(24, loanTerm - 12))}
                 className="w-4 h-4 flex items-center justify-center"
@@ -712,29 +734,37 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="flex items-center gap-3 w-full">
             {[48, 60, 72].map((term) => (
               <button
                 key={term}
                 onClick={() => setLoanTerm(term)}
-                className={`h-[72.25px] flex flex-col items-center justify-center gap-[10px] rounded-lg transition-all ${loanTerm === term
-                  ? "bg-[#008CFF] border-[#008CFF] text-white"
-                  : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                className={`flex justify-center items-center flex-1 h-[72.25px] rounded-none transition-all ${loanTerm === term
+                    ? "bg-[#008CFF] border-none text-white"
+                    : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
                   }`}
               >
-                <span className="text-xs font-bold" style={{
-                  fontFamily: 'Satoshi, sans-serif',
-                  lineHeight: '18px'
-                }}>
-                  {term}
-                </span>
-                <span className="text-xs font-medium" style={{
-                  fontFamily: 'Satoshi, sans-serif',
-                  letterSpacing: '-0.1px',
-                  lineHeight: '18px'
-                }}>
-                  Months
-                </span>
+                <div className="flex flex-col items-center">
+                  <span
+                    className="text-xs font-bold"
+                    style={{
+                      fontFamily: 'Satoshi, sans-serif',
+                      lineHeight: '18px'
+                    }}
+                  >
+                    {term}
+                  </span>
+                  <span
+                    className="text-xs font-medium"
+                    style={{
+                      fontFamily: 'Satoshi, sans-serif',
+                      letterSpacing: '-0.1px',
+                      lineHeight: '18px'
+                    }}
+                  >
+                    Months
+                  </span>
+                </div>
               </button>
             ))}
           </div>
@@ -742,7 +772,7 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
 
         {/* Calculate Button */}
         <Button
-          className="h-12 bg-[#008CFF] hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base"
+          className="flex justify-center items-center w-full h-12 px-6 gap-2 bg-[#008CFF] hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base"
           style={{
             fontFamily: 'Satoshi, sans-serif',
             letterSpacing: '-0.2px',
@@ -752,9 +782,10 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
           Calculate
         </Button>
       </div>
-    </Card>
+    </div>
   );
 }
+
 
 // Payment Breakdown Tab - Matches Figma Design
 function PaymentBreakdownTab({ data }: { data: any }) {
