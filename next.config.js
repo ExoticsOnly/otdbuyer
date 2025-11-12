@@ -9,23 +9,23 @@ global.fetch = async (url, options = {}) => {
 		Origin: process.env.NEXT_PUBLIC_CLIENT_URL || 'http://localhost:3000',
 	};
 	return originalFetch(url, options);
-};
+}
 
 const nextConfig = {
 	images: {
 		domains: [
 			"localhost",
 			"outthedoor.ai",
-			"imagesdl.dealercenter.net" // ✅ Added this domain
+			"imagesdl.dealercenter.net" 
 		],
 		remotePatterns: [
 			{
 				protocol: "https",
-				hostname: "**.amazonaws.com", // ✅ Allows all AWS S3 buckets
+				hostname: "**.amazonaws.com", 
 			},
 			{
 				protocol: "https",
-				hostname: "**", // ⚠️ allows all HTTPS hosts (works from Next 13.4+)
+				hostname: "**", 
 			},
 			{
 				protocol: "https",

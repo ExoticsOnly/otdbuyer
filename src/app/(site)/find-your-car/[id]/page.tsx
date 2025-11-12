@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Accordion,
   AccordionContent,
@@ -150,8 +151,8 @@ function IndividualListing({ data }: { data: any }) {
                         key={idx}
                         onClick={() => setCurrentImageIndex(idx)}
                         className={`flex-shrink-0 w-32 h-24 rounded-lg border-2 overflow-hidden transition-colors ${idx === currentImageIndex
-                            ? "border-[#008CFF] dark:border-blue-400"
-                            : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
+                          ? "border-[#008CFF] dark:border-blue-400"
+                          : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
                           } bg-white dark:bg-slate-800 cursor-pointer`}
                       >
                         <Image
@@ -301,65 +302,194 @@ function IndividualListing({ data }: { data: any }) {
                   </div>
                 </CardContent>
               </Card>
-
               {/* Dealer Contact */}
-              <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900">
-                <CardContent className="p-8">
-                  <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-50 mb-2">{data?.dealerName || "Authorized Dealer"}</h3>
-                  <p className="text-gray-600 dark:text-slate-400 flex items-center gap-2 mb-6">
-                    <MapPin className="w-4 h-4" />
-                    {data?.dealerAddress || "Contact dealer for address"}
-                  </p>
+              <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
+                <CardContent className="p-6 md:p-8 flex flex-row justify-between items-center gap-3">
+                  {/* Left Section - Dealer Info */}
+                  <div className="flex flex-col items-start gap-2">
+                    <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50 leading-[30px] tracking-[-0.5px]">
+                      {data?.dealerName || "Toyota of Orlando"}
+                    </h3>
+                    <p className="text-base font-normal text-[#64748B] dark:text-slate-400 leading-6 tracking-[-0.2px]">
+                      {data?.dealerAddress || "N. Example St. 1234 Denver, Colorado"}
+                    </p>
+                  </div>
 
-                  <div className="flex gap-3">
+                  {/* Right Section - Contact Icons */}
+                  <div className="flex flex-row items-start gap-3">
+                    {/* SMS/Messages Button */}
+                    <a
+                      href={`sms:${data?.dealerPhone}`}
+                      className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                    >
+                     <Image
+                        src="/images/individual_listings/message.svg"
+                        alt="SMS Icon"
+                        width={28}
+                        height={28}
+                        className="w-9 h-9"
+                      />
+                    </a>
+
+                    {/* Phone Button */}
                     <a
                       href={`tel:${data?.dealerPhone}`}
-                      className="w-11 h-11 rounded-lg bg-gray-100 dark:bg-slate-800 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+                      className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
                     >
-                      <span className="text-sm">☎️</span>
+                      <Image
+                        src="/images/individual_listings/phone.svg"
+                        alt="Phone Icon"
+                        width={28}
+                        height={28}
+                        className="w-9 h-9"
+                      />
                     </a>
+
+                    {/* Messenger Button */}
                     <a
-                      href={`mailto:${data?.dealerEmail}`}
-                      className="w-11 h-11 rounded-lg bg-blue-50 dark:bg-blue-950 flex items-center justify-center hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
+                      href={`https://m.me/${data?.dealerMessengerId || ''}`}
+                      className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
                     >
-                      <span className="text-sm">✉️</span>
+                      <Image
+                        src="/images/individual_listings/messenger.svg"
+                        alt="Messenger Icon"
+                        width={28}
+                        height={28}
+                        className="w-9 h-9"
+                      />
                     </a>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Fast Pass CTA */}
-              <Card className="border border-[#008CFF] dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30">
-                <CardContent className="p-8">
-                  <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-50 mb-2 flex items-center gap-2">
-                    <CheckCircle2 className="w-6 h-6 text-[#008CFF] dark:text-blue-400" />
-                    Simplify your car-buying journey.
-                  </h3>
-                  <p className="text-gray-600 dark:text-slate-400 mb-4">With Fast Pass, you can:</p>
+              {/* Fast Pass CTA - Updated to match Figma */}
+              <Card className="border-none bg-white dark:bg-slate-900 rounded-xl">
+                <CardContent className="p-6 lg:p-8 flex flex-col gap-6">
+                  {/* Header Section */}
+                  <div className="flex flex-col gap-4">
+                    <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50" style={{
+                      fontFamily: 'Satoshi, sans-serif',
+                      letterSpacing: '-0.5px',
+                      lineHeight: '30px'
+                    }}>
+                      Simplify your car-buying journey.
+                    </h3>
 
-                  <ul className="space-y-3 mb-6">
-                    <li className="flex items-start gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-[#008CFF] dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-900 dark:text-slate-300">Save time with pre-filled paperwork</span>
+                    <p className="text-lg font-medium text-[#64748B] dark:text-slate-400" style={{
+                      fontFamily: 'Satoshi, sans-serif',
+                      letterSpacing: '-0.2px',
+                      lineHeight: '28px'
+                    }}>
+                      With Fast Pass, you can
+                    </p>
+                  </div>
+
+                  {/* Benefits List */}
+                  <ul className="flex flex-col gap-4">
+                    <li className="flex items-start gap-2">
+                      <svg width="15" height="24" viewBox="0 0 15 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M14.7596 15.1174C14.7596 13.9472 14.5535 12.8676 14.1332 11.8787C13.7129 10.8897 13.1278 10.0327 12.3779 9.29924C11.6197 8.56579 10.7297 7.99716 9.69136 7.60159C8.66124 7.19778 7.54047 7 6.33729 7H3.14805H2.08496H0V9.64536C1.92014 10.181 2.98323 11.4584 4.81272 13.4609L10.5237 14.9278C10.7215 14.9608 10.911 15.0102 11.0923 15.0762L11.1418 15.0844C12.0318 15.4223 12.7405 16.1393 13.0537 17.0622L13.7542 19.1472C13.8942 18.8917 14.0179 18.6363 14.1332 18.3643C14.5535 17.3754 14.7596 16.2876 14.7596 15.1174Z" fill="#008CFF" />
+                        <path d="M7.52399 21.0175C7.52399 18.8913 5.80163 17.1689 3.67547 17.1689C3.09036 17.1689 2.53821 17.3008 2.052 17.5315C0.749927 18.1496 0 19.5341 0 20.9763V23.259H2.15089H2.54646C1.60699 22.7811 1.0054 21.7509 1.19494 20.5972C1.368 19.5753 2.19209 18.7265 3.21397 18.5452C4.80448 18.265 6.1972 19.4847 6.1972 21.0257C6.1972 22.0064 5.62857 22.847 4.81272 23.2673H6.38674C7.57344 23.2673 8.67772 23.0695 9.70784 22.6657C10.705 22.2784 11.5703 21.7262 12.3037 21.0257H7.52399V21.0175Z" fill="#008CFF" />
+                      </svg>
+
+                      <span className="text-lg font-medium text-[#424242] dark:text-slate-300 flex-1" style={{
+                        fontFamily: 'Satoshi, sans-serif',
+                        letterSpacing: '-0.2px',
+                        lineHeight: '28px'
+                      }}>
+                        Save time with pre-filled paperwork.
+                      </span>
                     </li>
-                    <li className="flex items-start gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-[#008CFF] dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-900 dark:text-slate-300">Skip the sales pitch and hassle</span>
+
+                    <li className="flex items-start gap-2">
+                      <svg width="15" height="24" viewBox="0 0 15 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M14.7596 15.1174C14.7596 13.9472 14.5535 12.8676 14.1332 11.8787C13.7129 10.8897 13.1278 10.0327 12.3779 9.29924C11.6197 8.56579 10.7297 7.99716 9.69136 7.60159C8.66124 7.19778 7.54047 7 6.33729 7H3.14805H2.08496H0V9.64536C1.92014 10.181 2.98323 11.4584 4.81272 13.4609L10.5237 14.9278C10.7215 14.9608 10.911 15.0102 11.0923 15.0762L11.1418 15.0844C12.0318 15.4223 12.7405 16.1393 13.0537 17.0622L13.7542 19.1472C13.8942 18.8917 14.0179 18.6363 14.1332 18.3643C14.5535 17.3754 14.7596 16.2876 14.7596 15.1174Z" fill="#008CFF" />
+                        <path d="M7.52399 21.0175C7.52399 18.8913 5.80163 17.1689 3.67547 17.1689C3.09036 17.1689 2.53821 17.3008 2.052 17.5315C0.749927 18.1496 0 19.5341 0 20.9763V23.259H2.15089H2.54646C1.60699 22.7811 1.0054 21.7509 1.19494 20.5972C1.368 19.5753 2.19209 18.7265 3.21397 18.5452C4.80448 18.265 6.1972 19.4847 6.1972 21.0257C6.1972 22.0064 5.62857 22.847 4.81272 23.2673H6.38674C7.57344 23.2673 8.67772 23.0695 9.70784 22.6657C10.705 22.2784 11.5703 21.7262 12.3037 21.0257H7.52399V21.0175Z" fill="#008CFF" />
+                      </svg>
+
+                      <span className="text-lg font-medium text-[#424242] dark:text-slate-300 flex-1" style={{
+                        fontFamily: 'Satoshi, sans-serif',
+                        letterSpacing: '-0.2px',
+                        lineHeight: '28px'
+                      }}>
+                        Skip the sales pitch and hassle.
+                      </span>
                     </li>
-                    <li className="flex items-start gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-[#008CFF] dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-900 dark:text-slate-300">Enjoy a stress-free, transparent process</span>
+
+                    <li className="flex items-start gap-2">
+                      <svg width="15" height="24" viewBox="0 0 15 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M14.7596 15.1174C14.7596 13.9472 14.5535 12.8676 14.1332 11.8787C13.7129 10.8897 13.1278 10.0327 12.3779 9.29924C11.6197 8.56579 10.7297 7.99716 9.69136 7.60159C8.66124 7.19778 7.54047 7 6.33729 7H3.14805H2.08496H0V9.64536C1.92014 10.181 2.98323 11.4584 4.81272 13.4609L10.5237 14.9278C10.7215 14.9608 10.911 15.0102 11.0923 15.0762L11.1418 15.0844C12.0318 15.4223 12.7405 16.1393 13.0537 17.0622L13.7542 19.1472C13.8942 18.8917 14.0179 18.6363 14.1332 18.3643C14.5535 17.3754 14.7596 16.2876 14.7596 15.1174Z" fill="#008CFF" />
+                        <path d="M7.52399 21.0175C7.52399 18.8913 5.80163 17.1689 3.67547 17.1689C3.09036 17.1689 2.53821 17.3008 2.052 17.5315C0.749927 18.1496 0 19.5341 0 20.9763V23.259H2.15089H2.54646C1.60699 22.7811 1.0054 21.7509 1.19494 20.5972C1.368 19.5753 2.19209 18.7265 3.21397 18.5452C4.80448 18.265 6.1972 19.4847 6.1972 21.0257C6.1972 22.0064 5.62857 22.847 4.81272 23.2673H6.38674C7.57344 23.2673 8.67772 23.0695 9.70784 22.6657C10.705 22.2784 11.5703 21.7262 12.3037 21.0257H7.52399V21.0175Z" fill="#008CFF" />
+                      </svg>
+
+                      <span className="text-lg font-medium text-[#424242] dark:text-slate-300 flex-1" style={{
+                        fontFamily: 'Satoshi, sans-serif',
+                        letterSpacing: '-0.2px',
+                        lineHeight: '28px'
+                      }}>
+                        Enjoy a stress-free, transparent process.
+                      </span>
                     </li>
                   </ul>
 
-                  <p className="text-xs text-gray-600 dark:text-slate-400 italic mb-6">No obligations. Just convenience.</p>
+                  {/* Disclaimer */}
+                  <p className="text-lg font-medium text-[#64748B] dark:text-slate-400" style={{
+                    fontFamily: 'Satoshi, sans-serif',
+                    letterSpacing: '-0.2px',
+                    lineHeight: '28px'
+                  }}>
+                    No obligations. Just convenience.
+                  </p>
 
-                  <Button className="w-full h-12 bg-[#008CFF] hover:bg-[#0078DD] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-semibold rounded-full">
-                    Get Started with Fast Pass
+                  {/* CTA Button */}
+                  <Button
+                    className="w-1/4 h-12 bg-[#008CFF] mb-5 hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base px-6 flex items-center justify-center gap-2"
+                    style={{
+                      fontFamily: 'Satoshi, sans-serif',
+                      letterSpacing: '-0.2px',
+                      lineHeight: '24px'
+                    }}
+                  >
+                    <span>Get Started</span>
+                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M7.29167 0C6.94649 0 6.66667 0.279822 6.66667 0.625C6.66667 0.970178 6.94649 1.25 7.29167 1.25C10.6284 1.25 13.3333 3.95495 13.3333 7.29167C13.3333 10.6284 10.6284 13.3333 7.29167 13.3333C6.94649 13.3333 6.66667 13.6132 6.66667 13.9583C6.66667 14.3035 6.94649 14.5833 7.29167 14.5833C11.3187 14.5833 14.5833 11.3187 14.5833 7.29167C14.5833 3.26459 11.3187 0 7.29167 0Z" fill="white" />
+                      <path d="M6.01639 5.23361C5.77231 4.98953 5.77231 4.5938 6.01639 4.34972C6.26047 4.10565 6.6562 4.10565 6.90028 4.34972L9.40027 6.84972C9.64435 7.0938 9.64435 7.48953 9.40027 7.73361L6.90028 10.2336C6.6562 10.4777 6.26047 10.4777 6.01639 10.2336C5.77231 9.98953 5.77231 9.5938 6.01639 9.34972L7.44945 7.91667H0.625C0.279822 7.91667 0 7.63684 0 7.29167C0 6.94649 0.279822 6.66667 0.625 6.66667H7.44945L6.01639 5.23361Z" fill="white" />
+                    </svg>
+
                   </Button>
+
+                  {/* Illustration */}
+                  <div className="w-full h-64 bg-[#F9FAFB] dark:bg-slate-800 rounded-xl flex items-center justify-center relative overflow-hidden">
+                    <Image
+                      src={"/images/individual_listings/car-rental-panel-1.svg"}
+                      alt="Car buying illustration"
+                      width={617}
+                      height={256}
+                      className="object-contain"
+                    />
+
+
+                    {/* Fallback placeholder */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="text-center">
+                        <svg width="120" height="120" viewBox="0 0 120 120" fill="none" className="mx-auto mb-4">
+                          <rect width="120" height="120" rx="12" fill="#E0E0E0" />
+                          <path d="M40 60C40 48.954 48.954 40 60 40C71.046 40 80 48.954 80 60C80 71.046 71.046 80 60 80C48.954 80 40 71.046 40 60Z" fill="#008CFF" opacity="0.3" />
+                          <path d="M55 55H65V65H55V55Z" fill="#008CFF" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
+
             </div>
+          </div>
+
+          {/* Finance Calculator & Payment Breakdown Section */}
+          <div className="mt-12 max-w-8xl mx-auto">
+            <FinanceSection listingPrice={data?.listingPrice} otdPrice={data?.otdPrice} data={data} />
           </div>
         </div>
       </div>
@@ -404,8 +534,8 @@ function IndividualListing({ data }: { data: any }) {
                     key={idx}
                     onClick={() => setCurrentImageIndex(idx)}
                     className={`flex-shrink-0 w-24 h-20 rounded-lg border-2 overflow-hidden transition-all ${idx === currentImageIndex
-                        ? "border-[#008CFF] dark:border-blue-400 ring-2 ring-[#008CFF] dark:ring-blue-400"
-                        : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
+                      ? "border-[#008CFF] dark:border-blue-400 ring-2 ring-[#008CFF] dark:ring-blue-400"
+                      : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
                       }`}
                   >
                     <Image
@@ -423,5 +553,515 @@ function IndividualListing({ data }: { data: any }) {
         </Dialog>
       )}
     </>
+  );
+}
+// Add this component at the bottom of your file, replacing the previous FinanceSection
+
+// Finance Section Component with Tabs
+function FinanceSection({ listingPrice, otdPrice, data }: { listingPrice: number; otdPrice: number; data: any }) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[389px_1fr]">
+      {/* Calculate Your Payment - Left Side */}
+      <CalculatorTab listingPrice={listingPrice} otdPrice={otdPrice} />
+
+      {/* OutTheDoor Payment Breakdown - Right Side */}
+      <PaymentBreakdownTab data={data} />
+    </div>
+  );
+}
+
+// Calculator Tab - Matches Figma Design
+function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPrice: number }) {
+  const [downPaymentPercent, setDownPaymentPercent] = useState(15);
+  const [creditScore, setCreditScore] = useState("good");
+  const [loanTerm, setLoanTerm] = useState(60);
+
+  const downPayment = (otdPrice * downPaymentPercent) / 100;
+  const loanAmount = otdPrice - downPayment;
+
+  const getAPR = (score: string) => {
+    const aprMap: Record<string, number> = {
+      "excellent": 4.5,
+      "good": 5.5,
+      "fair": 7.5,
+      "rebuilding": 10.5,
+    };
+    return aprMap[score] || 5.5;
+  };
+
+  const apr = getAPR(creditScore);
+  const monthlyRate = apr / 100 / 12;
+  const monthlyPayment =
+    loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, loanTerm)) / (Math.pow(1 + monthlyRate, loanTerm) - 1);
+
+  return (
+    <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl p-6 lg:p-8 h-fit">
+      <div className="flex flex-col gap-6">
+        <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50" style={{
+          fontFamily: 'Satoshi, sans-serif',
+          letterSpacing: '-0.5px',
+          lineHeight: '30px'
+        }}>
+          Calculate Your Payment
+        </h3>
+
+        {/* Down Payment Input */}
+        <div className="flex flex-col gap-[5px]">
+          <label className="text-base font-medium text-[#424242] dark:text-slate-300" style={{
+            fontFamily: 'Satoshi, sans-serif',
+            letterSpacing: '-0.2px',
+            lineHeight: '24px'
+          }}>
+            Down Payment (0%)
+          </label>
+          <input
+            type="text"
+            value={`$${downPayment.toFixed(0)}`}
+            readOnly
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 rounded-lg text-base text-[#191919] dark:text-slate-50"
+            style={{
+              fontFamily: 'Satoshi, sans-serif',
+              letterSpacing: '-0.16px',
+              lineHeight: '24px'
+            }}
+          />
+        </div>
+
+        {/* Total Display */}
+        <div className="flex justify-between items-center">
+          <span className="text-xl font-normal text-[#424242] dark:text-slate-300" style={{
+            fontFamily: 'Satoshi, sans-serif',
+            letterSpacing: '-0.3px',
+            lineHeight: '28px'
+          }}>
+            Total
+          </span>
+          <span className="text-2xl font-medium text-[#424242] dark:text-slate-50" style={{
+            fontFamily: 'Satoshi, sans-serif',
+            letterSpacing: '-0.5px',
+            lineHeight: '30px'
+          }}>
+            ${monthlyPayment.toFixed(2)}
+          </span>
+        </div>
+
+        {/* Credit Score Selection */}
+        <div className="flex flex-col gap-4">
+          <label className="text-base font-medium text-[#424242] dark:text-slate-300" style={{
+            fontFamily: 'Satoshi, sans-serif',
+            letterSpacing: '-0.2px',
+            lineHeight: '24px'
+          }}>
+            Credit Score
+          </label>
+          <div className="grid grid-cols-4 gap-3">
+            {[
+              { label: "Rebuilding", value: "rebuilding", range: "<640" },
+              { label: "Fair", value: "fair", range: "641-699" },
+              { label: "Good", value: "good", range: "700-749" },
+              { label: "Excellent", value: "excellent", range: "750-850" },
+            ].map((option) => (
+              <button
+                key={option.value}
+                onClick={() => setCreditScore(option.value)}
+                className={`h-[72.25px] flex flex-col items-center justify-center gap-[10px] rounded-lg border transition-all ${creditScore === option.value
+                  ? "bg-[#008CFF] border-[#008CFF] text-white"
+                  : "bg-[#F4F4F5] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                  }`}
+              >
+                <span className="text-xs font-bold" style={{
+                  fontFamily: 'Satoshi, sans-serif',
+                  lineHeight: '18px'
+                }}>
+                  {option.label}
+                </span>
+                <span className="text-xs font-medium" style={{
+                  fontFamily: 'Satoshi, sans-serif',
+                  letterSpacing: '-0.1px',
+                  lineHeight: '18px'
+                }}>
+                  {option.range}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Loan Term Selection */}
+        <div className="flex flex-col gap-4">
+          <div className="flex justify-between items-center">
+            <label className="text-base font-medium text-[#424242] dark:text-slate-300" style={{
+              fontFamily: 'Satoshi, sans-serif',
+              letterSpacing: '-0.2px',
+              lineHeight: '24px'
+            }}>
+              Loan Term
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setLoanTerm(Math.max(24, loanTerm - 12))}
+                className="w-4 h-4 flex items-center justify-center"
+              >
+                <ChevronLeft className="w-4 h-4 text-[#737373]" />
+              </button>
+              <button
+                onClick={() => setLoanTerm(Math.min(84, loanTerm + 12))}
+                className="w-4 h-4 flex items-center justify-center"
+              >
+                <ChevronRight className="w-4 h-4 text-[#737373]" />
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {[48, 60, 72].map((term) => (
+              <button
+                key={term}
+                onClick={() => setLoanTerm(term)}
+                className={`h-[72.25px] flex flex-col items-center justify-center gap-[10px] rounded-lg transition-all ${loanTerm === term
+                  ? "bg-[#008CFF] border-[#008CFF] text-white"
+                  : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                  }`}
+              >
+                <span className="text-xs font-bold" style={{
+                  fontFamily: 'Satoshi, sans-serif',
+                  lineHeight: '18px'
+                }}>
+                  {term}
+                </span>
+                <span className="text-xs font-medium" style={{
+                  fontFamily: 'Satoshi, sans-serif',
+                  letterSpacing: '-0.1px',
+                  lineHeight: '18px'
+                }}>
+                  Months
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Calculate Button */}
+        <Button
+          className="h-12 bg-[#008CFF] hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base"
+          style={{
+            fontFamily: 'Satoshi, sans-serif',
+            letterSpacing: '-0.2px',
+            lineHeight: '24px'
+          }}
+        >
+          Calculate
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+// Payment Breakdown Tab - Matches Figma Design
+function PaymentBreakdownTab({ data }: { data: any }) {
+  const [downPayment, setDownPayment] = useState(2000);
+  const [tradeIn, setTradeIn] = useState(3000);
+  const [creditScore, setCreditScore] = useState("good");
+  const [loanTerm, setLoanTerm] = useState(60);
+
+  const getAPR = (score: string) => {
+    const aprMap: Record<string, number> = {
+      "excellent": 4.5,
+      "good": 5.5,
+      "fair": 7.5,
+      "rebuilding": 10.5,
+    };
+    return aprMap[score] || 5.5;
+  };
+
+  const apr = getAPR(creditScore);
+  const loanBalance = (data?.otdPrice || 0) - downPayment - tradeIn;
+  const monthlyRate = apr / 100 / 12;
+  const numberOfPayments = loanTerm;
+  const monthlyPayment =
+    loanBalance * (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments)) /
+    (Math.pow(1 + monthlyRate, numberOfPayments) - 1);
+  const totalLoanInterest = monthlyPayment * numberOfPayments - loanBalance;
+  const totalFinancedCost = loanBalance + totalLoanInterest;
+
+  return (
+    <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl p-8 h-fit">
+      <div className="flex flex-col gap-6">
+        <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50" style={{
+          fontFamily: 'Satoshi, sans-serif',
+          letterSpacing: '-0.5px',
+          lineHeight: '30px'
+        }}>
+          OutheDoor Payment Breakdown
+        </h3>
+
+        <div className="flex flex-col gap-4">
+          {/* First Section - Listing Price to Dealer Fees */}
+          <div className="flex flex-col gap-2">
+            {/* Listing Price */}
+            <div className="flex justify-center items-center px-4 py-2 h-11 bg-[#F4F4F5] dark:bg-slate-800 rounded">
+              <span className="flex-1 text-lg font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Listing Price
+              </span>
+              <span className="text-lg font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${data?.listingPrice?.toLocaleString()}
+              </span>
+            </div>
+
+            {/* Taxes */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Taxes
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${data?.taxes?.toLocaleString() || "2,000"}
+              </span>
+            </div>
+
+            {/* Registration and Title Fees */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Registration and Title Fees
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${data?.registrationFees?.toLocaleString() || "1,000"}
+              </span>
+            </div>
+
+            {/* Dealer Fees */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Dealer Fees
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${data?.dealerFees?.toLocaleString() || "1,000"}
+              </span>
+            </div>
+          </div>
+
+          {/* Second Section - OutTheDoor Price to Down Payment */}
+          <div className="flex flex-col gap-2">
+            {/* OutTheDoor Price */}
+            <div className="flex justify-center items-center px-4 py-2 h-11 bg-[#F4F4F5] dark:bg-slate-800 rounded">
+              <span className="flex-1 text-lg font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                OutTheDoor Price
+              </span>
+              <span className="text-lg font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${data?.otdPrice?.toLocaleString()}
+              </span>
+            </div>
+
+            {/* Trade-In */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Trade-In
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${tradeIn.toLocaleString()}
+              </span>
+            </div>
+
+            {/* Down Payment */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Down Payment
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${downPayment.toLocaleString()}
+              </span>
+            </div>
+
+            {/* OutTheDoor Payment Breakdown Title */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-bold text-[#191919] dark:text-slate-50" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                "OutTheDoor Payment Breakdown"
+              </span>
+            </div>
+          </div>
+
+          {/* Third Section - Loan Details */}
+          <div className="flex flex-col gap-2">
+            {/* Loan Balance */}
+            <div className="flex justify-center items-center px-4 py-2 h-11 bg-[#F4F4F5] dark:bg-slate-800 rounded">
+              <span className="flex-1 text-lg font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Loan Balance
+              </span>
+              <span className="text-lg font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${loanBalance.toLocaleString()}
+              </span>
+            </div>
+
+            {/* Term */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Term
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                {loanTerm} months
+              </span>
+            </div>
+
+            {/* APR */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                APR
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                {apr}%
+              </span>
+            </div>
+
+            {/* Total Loan Interest Amount */}
+            <div className="flex justify-center items-center px-4 py-1 h-9 rounded">
+              <span className="flex-1 text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                Total Loan Interest Amount
+              </span>
+              <span className="text-lg font-normal text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.2px',
+                lineHeight: '28px'
+              }}>
+                ${totalLoanInterest.toFixed(2)}
+              </span>
+            </div>
+          </div>
+
+          {/* Fourth Section - Final Costs */}
+          <div className="flex flex-col gap-2">
+            {/* OutTheDoor Financed Cost */}
+            <div className="flex justify-center items-center px-4 py-2 h-11 bg-[#F4F4F5] dark:bg-slate-800 rounded">
+              <span className="flex-1 text-xl font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.3px',
+                lineHeight: '28px'
+              }}>
+                OutTheDoor Financed Cost
+              </span>
+              <span className="text-xl font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.3px',
+                lineHeight: '28px'
+              }}>
+                ${totalFinancedCost.toFixed(2)}
+              </span>
+            </div>
+
+            {/* Estimated Monthly Cost */}
+            <div className="flex justify-center items-center px-4 py-2 h-11 bg-[#F4F4F5] dark:bg-slate-800 rounded">
+              <span className="flex-1 text-xl font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.3px',
+                lineHeight: '28px'
+              }}>
+                Estimated Monthly Cost
+              </span>
+              <span className="text-xl font-bold text-[#424242] dark:text-slate-300" style={{
+                fontFamily: 'Satoshi, sans-serif',
+                letterSpacing: '-0.3px',
+                lineHeight: '28px'
+              }}>
+                ${monthlyPayment.toFixed(2)}
+              </span>
+            </div>
+          </div>
+
+          {/* Disclaimer */}
+          <p className="text-lg font-normal text-[#64748B] dark:text-slate-400" style={{
+            fontFamily: 'Satoshi, sans-serif',
+            letterSpacing: '-0.2px',
+            lineHeight: '28px'
+          }}>
+            Prices are Estimates and may differ at time of purchase
+          </p>
+        </div>
+      </div>
+    </Card>
   );
 }
