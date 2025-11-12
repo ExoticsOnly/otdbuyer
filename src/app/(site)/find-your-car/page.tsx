@@ -16,7 +16,6 @@ interface FindYouCarProps {
   searchParams: any;
 }
 
-
 type FeatureBuckets = {
   exteriorFeatures: string[];
   interiorFeatures: string[];
@@ -33,6 +32,14 @@ type FeatureCounts = {
   otherFeatures: Record<string, number>;
 };
 
+// Add new types for dynamic options
+type DynamicOptionCounts = {
+  make: Record<string, number>;
+  model: Record<string, number>;
+  trim: Record<string, number>;
+  bodyType: Record<string, number>;
+  cylinders: Record<string, number>;
+};
 
 function extractMakeModelTrim(filters: Array<Record<string, any>>) {
   let make: string | undefined;
@@ -47,10 +54,9 @@ function extractMakeModelTrim(filters: Array<Record<string, any>>) {
   return { make, model, trim };
 }
 
-function normalize(s?: string) {
+function normalize(s?: string | null) {
   return s?.toLowerCase().trim() ?? "";
 }
-
 
 type SortOption =
   | "price-low"
@@ -163,17 +169,14 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const scrollPositionRef = useRef<number>(0);
   const shouldRestoreScroll = useRef(false);
 
-  // Items per page depends only on sidebar state
   const itemsPerPage = sidebarOpen ? 9 : 12;
 
-  // Disable browser scroll restoration
   useEffect(() => {
     if ("scrollRestoration" in history) {
       history.scrollRestoration = "manual";
     }
   }, []);
 
-  // In your client component
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -197,15 +200,9 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     };
   }, []);
 
-
-  
-
-
-  // Keep only the filter key (searchKeys) separate from page so filtering doesn't recompute on page changes
   const searchKeysStr = searchParams?.searchKeys ?? "";
   const page = searchParams?.page ? parseInt(searchParams.page) : 1;
 
-  // Save and restore scroll when filters/page change
   useEffect(() => {
     scrollPositionRef.current = window.scrollY;
     shouldRestoreScroll.current = true;
@@ -218,13 +215,11 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     }
   });
 
-  // 1) Filter once per searchKeys change
   const filtered = useMemo(() => {
     const filters = parseFilters(searchKeysStr);
     return applyFilters(allListings, filters);
   }, [allListings, searchKeysStr]);
 
-  // 2) Sort only when filtered or sort changes
   const sorted = useMemo(() => {
     const data = [...filtered];
     switch (sortBy) {
@@ -243,7 +238,6 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     }
   }, [filtered, sortBy]);
 
-  // 3) Paginate only when page or itemsPerPage change
   const totalCount = sorted.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / itemsPerPage));
   const currentPage = Math.min(Math.max(page, 1), totalPages);
@@ -252,9 +246,6 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     return sorted.slice(start, start + itemsPerPage);
   }, [sorted, currentPage, itemsPerPage]);
 
-
-
-
   const filtersObj = useMemo(() => parseFilters(searchKeysStr), [searchKeysStr]);
 
   const { make: selMake, model: selModel, trim: selTrim } = useMemo(
@@ -262,11 +253,75 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     [filtersObj]
   );
 
-  // Only use make/model/trim to select the base subset for feature-option derivation
+  // Compute dynamic options for make, model, trim, bodyType, cylinders
+  const dynamicOptions = useMemo(() => {
+    const makeMap = new Map<string, number>();
+    const modelMap = new Map<string, number>();
+    const trimMap = new Map<string, number>();
+    const bodyTypeMap = new Map<string, number>();
+    const cylindersMap = new Map<string, number>();
+
+    allListings.forEach((item) => {
+      // Make
+      if (item.make) {
+        makeMap.set(item.make, (makeMap.get(item.make) ?? 0) + 1);
+      }
+
+      // Model - filter by selected make
+      if (item.model) {
+        const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
+        if (okMake) {
+          // Extract just the model name from "YYYY Make Model"
+          const modelParts = item.model.split(' ');
+          const modelName = modelParts.slice(2).join(' '); // Skip year and make
+          if (modelName) {
+            modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
+          }
+        }
+      }
+
+      // Trim - filter by selected make and model
+      if (item.trim) {
+        const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
+        const okModel = selModel ? normalize(item.model).includes(normalize(selModel)) : true;
+        if (okMake && okModel) {
+          trimMap.set(item.trim, (trimMap.get(item.trim) ?? 0) + 1);
+        }
+      }
+
+      // Body Type
+      if (item.bodyType) {
+        bodyTypeMap.set(item.bodyType, (bodyTypeMap.get(item.bodyType) ?? 0) + 1);
+      }
+
+      // Cylinders
+      if (item.cylinders) {
+        cylindersMap.set(item.cylinders, (cylindersMap.get(item.cylinders) ?? 0) + 1);
+      }
+    });
+
+    const sortAlpha = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
+
+    return {
+      makes: Array.from(makeMap.keys()).sort(sortAlpha),
+      models: Array.from(modelMap.keys()).sort(sortAlpha),
+      trims: Array.from(trimMap.keys()).sort(sortAlpha),
+      bodyTypes: Array.from(bodyTypeMap.keys()).sort(sortAlpha),
+      cylinders: Array.from(cylindersMap.keys()).sort(sortAlpha),
+      counts: {
+        make: Object.fromEntries(makeMap),
+        model: Object.fromEntries(modelMap),
+        trim: Object.fromEntries(trimMap),
+        bodyType: Object.fromEntries(bodyTypeMap),
+        cylinders: Object.fromEntries(cylindersMap),
+      }
+    };
+  }, [allListings, selMake, selModel]);
+
+  // Feature base subset for features only
   const featureBaseSubset = useMemo(() => {
     return allListings.filter((item: any) => {
       const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
-      // item.model is "<year> <make> <model>" per your transform, so use includes for model
       const okModel = selModel ? normalize(item.model).includes(normalize(selModel)) : true;
       const okTrim = selTrim ? normalize(item.trim) === normalize(selTrim) : true;
       return okMake && okModel && okTrim;
@@ -327,6 +382,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
               listings={allListings}
               availableFeatures={availableFeatures.buckets}
               featureCounts={availableFeatures.counts}
+              dynamicOptions={dynamicOptions}
             />
           </div>
         </aside>
@@ -410,8 +466,8 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
             <div className="space-y-8">
               <div
                 className={`grid gap-6 auto-rows-max ${sidebarOpen
-                    ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                  : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                   }`}
               >
                 {pageSlice.map((listing: ICard) => (

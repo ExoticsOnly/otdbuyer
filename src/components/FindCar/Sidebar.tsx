@@ -117,9 +117,23 @@ type FeatureCounts = {
 type SidebarProps = {
   isOpen: boolean;
   onClose: () => void;
-  listings: any[]; // ICard[] in your project
-  availableFeatures?: FeatureBuckets; // optional from parent
-  featureCounts?: FeatureCounts; // optional from parent
+  listings: any[];
+  availableFeatures?: FeatureBuckets;
+  featureCounts?: FeatureCounts;
+  dynamicOptions?: {
+    makes: string[];
+    models: string[];
+    trims: string[];
+    bodyTypes: string[];
+    cylinders: string[];
+    counts: {
+      make: Record<string, number>;
+      model: Record<string, number>;
+      trim: Record<string, number>;
+      bodyType: Record<string, number>;
+      cylinders: Record<string, number>;
+    };
+  };
 };
 
 // ---------- helpers ----------
@@ -198,6 +212,7 @@ export default function Sidebar({
   listings,
   availableFeatures,
   featureCounts: featureCountsProp,
+  dynamicOptions
 }: SidebarProps) {
   const currentYear = new Date().getFullYear();
 
@@ -616,47 +631,20 @@ export default function Sidebar({
                 setSearch({ ...search, make: value, model: undefined, trim: undefined })
               }
             >
-              <SelectTrigger
-                className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50"
-                style={{
-                  border: "1.5px solid #008CFF",
-                  borderRadius: "6px",
-                  fontFamily: "Satoshi, sans-serif",
-                  fontSize: "16px",
-                  lineHeight: "24px",
-                  letterSpacing: "-0.2px",
-                }}
-              >
+              <SelectTrigger className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50">
                 <SelectValue placeholder="Choose a Make" />
               </SelectTrigger>
-              <SelectContent
-                className="bg-[#F9FAFB] dark:bg-slate-900"
-                style={{
-                  border: "1px solid #E8E8E8",
-                  borderRadius: "6px",
-                  boxShadow: "0px 1px 2px rgba(166, 175, 195, 0.25)",
-                }}
-              >
-                {carHierarchy.map((make) => (
-                  <SelectItem
-                    key={make.value}
-                    value={make.value}
-                    className="text-[#737373] dark:text-slate-50"
-                    style={{
-                      padding: "7px 16px",
-                      fontFamily: "Satoshi, sans-serif",
-                      fontSize: "16px",
-                      lineHeight: "24px",
-                      letterSpacing: "-0.2px",
-                    }}
-                  >
-                    {make.label}
+              <SelectContent className="bg-[#F9FAFB] dark:bg-slate-900">
+                {dynamicOptions?.makes.map((make) => (
+                  <SelectItem key={make} value={make}>
+                    {make} ({dynamicOptions?.counts.make[make] ?? 0})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           )}
         </div>
+
 
         {/* Model */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
@@ -665,51 +653,22 @@ export default function Sidebar({
             <Select
               value={search.model || ""}
               onValueChange={(value) => setSearch({ ...search, model: value, trim: undefined })}
-              disabled={!search.make || availableModels.length === 0}
+              disabled={!search.make || (dynamicOptions?.models.length ?? 0) === 0}
             >
-              <SelectTrigger
-                className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{
-                  border: "1.5px solid #008CFF",
-                  borderRadius: "6px",
-                  fontFamily: "Satoshi, sans-serif",
-                  fontSize: "16px",
-                  lineHeight: "24px",
-                  letterSpacing: "-0.2px",
-                }}
-              >
-                <SelectValue
-                  placeholder={search.make ? "Choose a Model" : "Select a Make first"}
-                />
+              <SelectTrigger className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50">
+                <SelectValue placeholder={search.make ? "Choose a Model" : "Select a Make first"} />
               </SelectTrigger>
-              <SelectContent
-                className="bg-[#F9FAFB] dark:bg-slate-900"
-                style={{
-                  border: "1px solid #E8E8E8",
-                  borderRadius: "6px",
-                  boxShadow: "0px 1px 2px rgba(166, 175, 195, 0.25)",
-                }}
-              >
-                {availableModels.map((model) => (
-                  <SelectItem
-                    key={model.value}
-                    value={model.value}
-                    className="text-[#737373] dark:text-slate-50"
-                    style={{
-                      padding: "7px 16px",
-                      fontFamily: "Satoshi, sans-serif",
-                      fontSize: "16px",
-                      lineHeight: "24px",
-                      letterSpacing: "-0.2px",
-                    }}
-                  >
-                    {model.label}
+              <SelectContent className="bg-[#F9FAFB] dark:bg-slate-900">
+                {dynamicOptions?.models.map((model) => (
+                  <SelectItem key={model} value={model}>
+                    {model} ({dynamicOptions?.counts.model[model] ?? 0})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           )}
         </div>
+
 
         {/* Trim */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
@@ -718,51 +677,22 @@ export default function Sidebar({
             <Select
               value={search.trim || ""}
               onValueChange={(value) => setSearch({ ...search, trim: value })}
-              disabled={!search.model || availableTrims.length === 0}
+              disabled={!search.model || (dynamicOptions?.trims.length ?? 0) === 0}
             >
-              <SelectTrigger
-                className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{
-                  border: "1.5px solid #008CFF",
-                  borderRadius: "6px",
-                  fontFamily: "Satoshi, sans-serif",
-                  fontSize: "16px",
-                  lineHeight: "24px",
-                  letterSpacing: "-0.2px",
-                }}
-              >
-                <SelectValue
-                  placeholder={search.model ? "Choose a Trim" : "Select a Model first"}
-                />
+              <SelectTrigger className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50">
+                <SelectValue placeholder={search.model ? "Choose a Trim" : "Select a Model first"} />
               </SelectTrigger>
-              <SelectContent
-                className="bg-[#F9FAFB] dark:bg-slate-900"
-                style={{
-                  border: "1px solid #E8E8E8",
-                  borderRadius: "6px",
-                  boxShadow: "0px 1px 2px rgba(166, 175, 195, 0.25)",
-                }}
-              >
-                {availableTrims.map((t) => (
-                  <SelectItem
-                    key={t.value}
-                    value={t.value}
-                    className="text-[#737373] dark:text-slate-50"
-                    style={{
-                      padding: "7px 16px",
-                      fontFamily: "Satoshi, sans-serif",
-                      fontSize: "16px",
-                      lineHeight: "24px",
-                      letterSpacing: "-0.2px",
-                    }}
-                  >
-                    {t.label}
+              <SelectContent className="bg-[#F9FAFB] dark:bg-slate-900">
+                {dynamicOptions?.trims.map((trim) => (
+                  <SelectItem key={trim} value={trim}>
+                    {trim} ({dynamicOptions?.counts.trim[trim] ?? 0})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           )}
         </div>
+
 
         {/* Mileage */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
@@ -985,35 +915,27 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* Body Type with counts */}
+        {/* Body Type */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Body Type" section="bodyType" />
           {expandedSections.bodyType && (
             <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
-              {bodyTypes.map((feature) => (
-                <div key={feature.value} className="flex items-center gap-3 shrink-0">
+              {dynamicOptions?.bodyTypes.map((bodyType) => (
+                <div key={bodyType} className="flex items-center gap-3 shrink-0">
                   <CircularCheckbox
-                    id={feature.value}
-                    checked={(search.bodyType || []).includes(feature.value)}
-                    onCheckedChange={() => handleCheckboxChange("bodyType", feature.value)}
+                    id={bodyType}
+                    checked={(search.bodyType || []).includes(bodyType)}
+                    onCheckedChange={() => handleCheckboxChange("bodyType", bodyType)}
                   />
-                  <label
-                    htmlFor={feature.value}
-                    className="cursor-pointer text-[#737373] dark:text-slate-50"
-                    style={{
-                      fontFamily: "Satoshi, sans-serif",
-                      fontSize: "16px",
-                      lineHeight: "24px",
-                      letterSpacing: "-0.2px",
-                    }}
-                  >
-                    {feature.value.charAt(0).toUpperCase() + feature.value.slice(1)} ({getCount("bodyType", feature.value)})
+                  <label htmlFor={bodyType} className="cursor-pointer text-[#737373] dark:text-slate-50">
+                    {bodyType.charAt(0).toUpperCase() + bodyType.slice(1)} ({dynamicOptions?.counts.bodyType[bodyType] ?? 0})
                   </label>
                 </div>
               ))}
             </div>
           )}
         </div>
+
 
         {/* Features section – dynamically built */}
           <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
@@ -1069,35 +991,27 @@ export default function Sidebar({
             )}
           </div>
 
-        {/* Cylinders with counts */}
+        {/* Cylinders */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Cylinders" section="cylinders" />
           {expandedSections.cylinders && (
             <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
-              {cylinders.map((feature) => (
-                <div key={feature.value} className="flex items-center gap-3 shrink-0">
+              {dynamicOptions?.cylinders.map((cylinder) => (
+                <div key={cylinder} className="flex items-center gap-3 shrink-0">
                   <CircularCheckbox
-                    id={feature.value}
-                    checked={(search.cylinders || []).includes(feature.value)}
-                    onCheckedChange={() => handleCheckboxChange("cylinders", feature.value)}
+                    id={cylinder}
+                    checked={(search.cylinders || []).includes(cylinder)}
+                    onCheckedChange={() => handleCheckboxChange("cylinders", cylinder)}
                   />
-                  <label
-                    htmlFor={feature.value}
-                    className="cursor-pointer text-[#737373] dark:text-slate-50"
-                    style={{
-                      fontFamily: "Satoshi, sans-serif",
-                      fontSize: "16px",
-                      lineHeight: "24px",
-                      letterSpacing: "-0.2px",
-                    }}
-                  >
-                    {feature.label} ({getCount("cylinders", feature.value)})
+                  <label htmlFor={cylinder} className="cursor-pointer text-[#737373] dark:text-slate-50">
+                    {cylinder} Cylinders ({dynamicOptions?.counts.cylinders[cylinder] ?? 0})
                   </label>
                 </div>
               ))}
             </div>
           )}
         </div>
+
 
         {/* Seller Type */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
