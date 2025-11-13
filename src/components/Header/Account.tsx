@@ -11,13 +11,13 @@ const Account = ({ navbarOpen }: { navbarOpen: boolean }) => {
 		<div className='group relative block'>
 			<button
 				onClick={() => setDropdown(!dropdown)}
-				className={`ml-5 flex items-center rounded-lg px-5 py-2 font-satoshi font-medium text-white bg-primary dark:bg-primary-dark`}
+				className={`ml-5 flex items-center rounded-lg px-2.5 text-sm font-satoshi font-medium text-white bg-primary dark:bg-primary-dark`}
 			>
 				Account
 				<svg
-					className='ml-1.5 group-hover:rotate-180'
-					width='19'
-					height='18'
+					className='ml-1 group-hover:rotate-180'
+					width='13'
+					height='12'
 					viewBox='0 0 19 18'
 					fill='none'
 					xmlns='http://www.w3.org/2000/svg'
@@ -30,6 +30,7 @@ const Account = ({ navbarOpen }: { navbarOpen: boolean }) => {
 					/>
 				</svg>
 			</button>
+
 
 			<div
 				className={`border-[.5px]border-stroke absolute left-5 top-full z-9999 w-[280px] rounded-lg bg-white pb-2.5 pt-3.5 shadow-md duration-500 dark:bg-gray-dark lg:invisible lg:absolute lg:left-auto lg:right-0 lg:opacity-0 lg:group-hover:visible lg:group-hover:translate-y-2 lg:group-hover:opacity-100 ${

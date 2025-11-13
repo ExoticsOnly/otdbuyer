@@ -19,10 +19,14 @@ export default function AuthModal() {
         router.push("/auth/signin");
     };
 
+    const handleSignUp = () => {
+        router.push("/auth/signup");
+    };
+
     return (
         <Dialog open={true} onOpenChange={() => { }}>
             <DialogContent
-                className="sm:max-w-md min-h-[320px] [&>button]:hidden gap-6 p-8"
+                className="sm:max-w-md min-h-[320px] [&>button]:hidden gap-6 p-8 border-gray-700 dark:border-gray-800"
                 onInteractOutside={(e) => e.preventDefault()}
                 onEscapeKeyDown={(e) => e.preventDefault()}
             >
@@ -44,7 +48,15 @@ export default function AuthModal() {
                         className="w-full h-11 text-base font-medium"
                         size="lg"
                     >
-                        Sign In / Sign Up
+                        Sign In
+                    </Button>
+                    <Button
+                        onClick={handleSignUp}
+                        variant="outline"
+                        className="w-full h-11 text-base font-medium"
+                        size="lg"
+                    >
+                        Sign Up
                     </Button>
                 </div>
             </DialogContent>

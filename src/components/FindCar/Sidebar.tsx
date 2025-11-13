@@ -455,13 +455,15 @@ export default function Sidebar({
 
   // ----- dynamic features: compute subset -> buckets -> counts -----
   const featureBaseSubset = useMemo(() => {
-    return listings.filter((item) => {
-      const okMake = search.make ? norm(item.make) === norm(search.make) : true;
-      // item.model is "YYYY Make Model"; use includes for model name
-      const okModel = search.model ? norm(item.model).includes(norm(search.model)) : true;
-      const okTrim = search.trim ? norm(item.trim) === norm(search.trim) : true;
-      return okMake && okModel && okTrim;
-    });
+    if (listings) {
+      return listings.filter((item) => {
+        const okMake = search.make ? norm(item.make) === norm(search.make) : true;
+        // item.model is "YYYY Make Model"; use includes for model name
+        const okModel = search.model ? norm(item.model).includes(norm(search.model)) : true;
+        const okTrim = search.trim ? norm(item.trim) === norm(search.trim) : true;
+        return okMake && okModel && okTrim;
+      });
+    }
   }, [listings, search.make, search.model, search.trim]);
 
   const localBuckets: FeatureBuckets = useMemo(() => {
@@ -472,13 +474,15 @@ export default function Sidebar({
       tech = new Set<string>(),
       saf = new Set<string>(),
       oth = new Set<string>();
-    featureBaseSubset.forEach((item) => {
-      add(ex, item.exteriorFeatures);
-      add(inr, item.interiorFeatures);
-      add(tech, item.technologyFeatures);
-      add(saf, item.safetyFeatures);
-      add(oth, item.otherFeatures);
-    });
+    if (featureBaseSubset) {
+      featureBaseSubset.forEach((item) => {
+        add(ex, item.exteriorFeatures);
+        add(inr, item.interiorFeatures);
+        add(tech, item.technologyFeatures);
+        add(saf, item.safetyFeatures);
+        add(oth, item.otherFeatures);
+      });
+    }
     const sortAlpha = (a: string, b: string) =>
       a.localeCompare(b, undefined, { sensitivity: "base" });
     return {
@@ -504,13 +508,15 @@ export default function Sidebar({
       safetyFeatures: init(),
       otherFeatures: init(),
     };
-    featureBaseSubset.forEach((item) => {
-      bump(counts.exteriorFeatures, item.exteriorFeatures);
-      bump(counts.interiorFeatures, item.interiorFeatures);
-      bump(counts.technologyFeatures, item.technologyFeatures);
-      bump(counts.safetyFeatures, item.safetyFeatures);
-      bump(counts.otherFeatures, item.otherFeatures);
-    });
+    if (featureBaseSubset) {
+      featureBaseSubset.forEach((item) => {
+        bump(counts.exteriorFeatures, item.exteriorFeatures);
+        bump(counts.interiorFeatures, item.interiorFeatures);
+        bump(counts.technologyFeatures, item.technologyFeatures);
+        bump(counts.safetyFeatures, item.safetyFeatures);
+        bump(counts.otherFeatures, item.otherFeatures);
+      });
+    }
     return counts;
   }, [featureBaseSubset]);
 
@@ -938,58 +944,58 @@ export default function Sidebar({
 
 
         {/* Features section – dynamically built */}
-          <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
-            <SectionHeader title="Features" section="features" />
-            {expandedSections.features && (
-              <div className="flex flex-col items-start w-full">
-                {hasExterior && (
-                  <FeatureGroup
-                    title="Exterior"
-                    options={buckets.exteriorFeatures}
-                    counts={counts.exteriorFeatures}
-                    selected={selectedExteriorFeatures}
-                    onToggle={toggleExterior}
-                  />
-                )}
-                {hasInterior && (
-                  <FeatureGroup
-                    title="Interior"
-                    options={buckets.interiorFeatures}
-                    counts={counts.interiorFeatures}
-                    selected={selectedInteriorFeatures}
-                    onToggle={toggleInterior}
-                  />
-                )}
-                {hasTechnology && (
-                  <FeatureGroup
-                    title="Technology"
-                    options={buckets.technologyFeatures}
-                    counts={counts.technologyFeatures}
-                    selected={selectedTechnologyFeatures}
-                    onToggle={toggleTechnology}
-                  />
-                )}
-                {hasSafety && (
-                  <FeatureGroup
-                    title="Safety"
-                    options={buckets.safetyFeatures}
-                    counts={counts.safetyFeatures}
-                    selected={selectedSafetyFeatures}
-                    onToggle={toggleSafety}
-                  />
-                )}
-                {hasOther && (
-                  <FeatureGroup
-                    title="Other"
-                    options={buckets.otherFeatures}
-                    counts={counts.otherFeatures}
-                    selected={selectedOtherFeatures}
-                    onToggle={toggleOther}
-                  />
-                )}
-              </div>
-            )}
-          </div>
+        <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
+          <SectionHeader title="Features" section="features" />
+          {expandedSections.features && (
+            <div className="flex flex-col items-start w-full">
+              {hasExterior && (
+                <FeatureGroup
+                  title="Exterior"
+                  options={buckets.exteriorFeatures}
+                  counts={counts.exteriorFeatures}
+                  selected={selectedExteriorFeatures}
+                  onToggle={toggleExterior}
+                />
+              )}
+              {hasInterior && (
+                <FeatureGroup
+                  title="Interior"
+                  options={buckets.interiorFeatures}
+                  counts={counts.interiorFeatures}
+                  selected={selectedInteriorFeatures}
+                  onToggle={toggleInterior}
+                />
+              )}
+              {hasTechnology && (
+                <FeatureGroup
+                  title="Technology"
+                  options={buckets.technologyFeatures}
+                  counts={counts.technologyFeatures}
+                  selected={selectedTechnologyFeatures}
+                  onToggle={toggleTechnology}
+                />
+              )}
+              {hasSafety && (
+                <FeatureGroup
+                  title="Safety"
+                  options={buckets.safetyFeatures}
+                  counts={counts.safetyFeatures}
+                  selected={selectedSafetyFeatures}
+                  onToggle={toggleSafety}
+                />
+              )}
+              {hasOther && (
+                <FeatureGroup
+                  title="Other"
+                  options={buckets.otherFeatures}
+                  counts={counts.otherFeatures}
+                  selected={selectedOtherFeatures}
+                  onToggle={toggleOther}
+                />
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Cylinders */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
