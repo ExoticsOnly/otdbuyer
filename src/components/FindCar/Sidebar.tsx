@@ -302,7 +302,7 @@ export default function Sidebar({
         .map(([key, val]) => ({ [key]: val }));
 
       if (searchKeys.length === 0) {
-        router.push(pathname, { scroll: true });
+        router.push(pathname, { scroll: false });
         return;
       }
 
@@ -310,7 +310,7 @@ export default function Sidebar({
         JSON.stringify(searchKeys)
       )}&searchType=AND`;
 
-      router.push(`${pathname}?${queryString}`, { scroll: true });
+      router.push(`${pathname}?${queryString}`, { scroll: false });
     }, 300);
 
     return () => clearTimeout(timeoutId);
@@ -404,7 +404,7 @@ export default function Sidebar({
       seats: { min: 2, max: 10 },
       distanceMeter: { min: 0, max: 500 },
     });
-    router.push(pathname, { scroll: true });
+    router.push(pathname, { scroll: false });
   };
 
   const handleRangeChange = (filterName: string, min: number, max: number) => {
@@ -414,10 +414,10 @@ export default function Sidebar({
     const currentScroll = window.pageYOffset;
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
 
-    // Restore scroll immediately after state update
-    requestAnimationFrame(() => {
-      window.scrollTo(0, currentScroll);
-    });
+    // // Restore scroll immediately after state update
+    // requestAnimationFrame(() => {
+    //   window.scrollTo(0, currentScroll);
+    // });
   };
 
 

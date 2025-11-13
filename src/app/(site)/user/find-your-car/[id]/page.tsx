@@ -13,6 +13,8 @@ import {
 import { MapPin, Gauge, Fuel, Settings2, CheckCircle2 } from "lucide-react";
 import Calculator from "@/components/FindCar/Calculator";
 import DealerContact from "@/components/FindCar/DealerContact";
+import ChatbotWidget from "@/components/ChatbotWidget/widget"; // Add this import
+
 
 export default async function IndividualListing({ params }: { params: { id: string } }) {
   const data = await getIndividualListing({ id: params?.id });
@@ -31,18 +33,19 @@ export default async function IndividualListing({ params }: { params: { id: stri
   ];
 
   return (
+    <>
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <div>
-          <h1 className="mb-2 text-3xl font-bold tracking-tight">
+        <div className="my-auto">
+          <h1 className="mb-2 text-2xl font-bold tracking-tight">
             {data?.year} {data?.make?.toUpperCase()} {data?.model}
           </h1>
-          <div className="flex items-center gap-2 text-muted-foreground">
+          {/* <div className="flex items-center gap-0 text-muted-foreground">
             <Badge variant="outline">{data?.condition || "Used"}</Badge>
             <Separator orientation="vertical" className="h-4" />
             <span className="text-sm">VIN: {data?.vin || "N/A"}</span>
-          </div>
+          </div> */}
         </div>
 
         <Card className="w-full border-2 border-primary md:w-auto">
@@ -54,6 +57,7 @@ export default async function IndividualListing({ params }: { params: { id: stri
           </CardContent>
         </Card>
       </div>
+
 
       {/* Main Grid */}
       <div className="grid gap-8 lg:grid-cols-2">
@@ -159,19 +163,28 @@ export default async function IndividualListing({ params }: { params: { id: stri
             </CardContent>
           </Card>
 
-          {/* Dealer Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle>{data?.dealerName || "Authorized Dealer"}</CardTitle>
-              <CardDescription className="flex items-center gap-2">
-                <MapPin className="h-4 w-4" />
-                {data?.address || "123 Main St, City, State"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <DealerContact />
+          <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
+            <CardContent className="p-0">
+              <div className="p-6 md:p-8 flex flex-row justify-between items-center gap-3">
+                {/* Left Section - Dealer Info */}
+                <div className="flex flex-col items-start gap-2">
+                  <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50 leading-[30px] tracking-[-0.5px]">
+                    {data?.dealerName || "Authorized Dealer"}
+                  </h3>
+                  <p className="text-base font-normal text-[#64748B] dark:text-slate-400 leading-6 tracking-[-0.2px] flex items-center gap-0">
+                    <MapPin className="h-4 w-4 mr-1" />
+                    {data?.address || "123 Main St, City, State"}
+                  </p>
+                </div>
+
+                {/* Right Section - Contact Icons */}
+                <div className="flex flex-row items-start gap-3 flex-shrink-0">
+                  <DealerContact />
+                </div>
+              </div>
             </CardContent>
           </Card>
+
 
           {/* Fast Pass CTA */}
           <Card className="border-primary bg-primary/5">
@@ -214,6 +227,12 @@ export default async function IndividualListing({ params }: { params: { id: stri
       <div className="mt-8">
         <Calculator listingPrice={data?.listingPrice} otdPrice={data?.otdPrice} />
       </div>
+
+  
     </div>
+
+      {/* Chatbot Widget */}
+      <ChatbotWidget />
+    </>
   );
 }

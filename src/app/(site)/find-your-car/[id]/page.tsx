@@ -14,6 +14,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
+import ChatbotWidget from "@/components/ChatbotWidget/widget";
 
 export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
   const [data, setData] = useState<any>(null);
@@ -549,6 +550,8 @@ function IndividualListing({ data }: { data: any }) {
           </DialogContent>
         </Dialog>
       )}
+
+      <ChatbotWidget />
     </>
   );
 }
@@ -1094,5 +1097,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
         </div>
       </div>
     </Card>
+
+
   );
 }

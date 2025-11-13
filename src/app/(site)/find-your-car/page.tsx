@@ -203,17 +203,17 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const searchKeysStr = searchParams?.searchKeys ?? "";
   const page = searchParams?.page ? parseInt(searchParams.page) : 1;
 
-  useEffect(() => {
-    scrollPositionRef.current = window.scrollY;
-    shouldRestoreScroll.current = true;
-  }, [searchKeysStr, page, itemsPerPage, sortBy, sidebarOpen]);
+  // useEffect(() => {
+  //   scrollPositionRef.current = window.scrollY;
+  //   shouldRestoreScroll.current = true;
+  // }, [searchKeysStr, page, itemsPerPage, sortBy, sidebarOpen]);
 
-  useLayoutEffect(() => {
-    if (shouldRestoreScroll.current) {
-      window.scrollTo(0, scrollPositionRef.current);
-      shouldRestoreScroll.current = false;
-    }
-  });
+  // useLayoutEffect(() => {
+  //   if (shouldRestoreScroll.current) {
+  //     window.scrollTo(0, scrollPositionRef.current);
+  //     shouldRestoreScroll.current = false;
+  //   }
+  // });
 
   const filtered = useMemo(() => {
     const filters = parseFilters(searchKeysStr);

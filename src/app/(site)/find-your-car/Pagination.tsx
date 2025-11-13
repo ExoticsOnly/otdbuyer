@@ -30,7 +30,7 @@ export const PaginationComponent = ({ searchParams, totalPages }: PaginationProp
 
   const navigateToPage = (pageNum: number) => {
     const queryString = buildQueryString();
-    router.replace(`?page=${pageNum}${queryString}`, { scroll: false });
+    router.replace(`?page=${pageNum}${queryString}`, { scroll: true });
   };
 
   const getPageNumbers = () => {
