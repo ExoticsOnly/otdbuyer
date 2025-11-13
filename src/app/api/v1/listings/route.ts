@@ -52,7 +52,6 @@ export async function GET(req: NextRequest) {
           otdPrice: true,
           status: true,
           stock: true,
-          thumbnailS3: true,
           year: true,
           vin: true,
         },

@@ -169,7 +169,7 @@ async function main() {
   const csvPath = path.join(process.cwd(), "export.csv");
   const csvContent = fs.readFileSync(csvPath, "utf-8");
 
-  const records = parse(csvContent, {
+  const records: any = parse(csvContent, {
     columns: true,
     skip_empty_lines: true,
   });

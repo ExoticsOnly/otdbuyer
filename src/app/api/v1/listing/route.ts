@@ -86,7 +86,6 @@ export async function POST(req: NextRequest) {
         otdPrice: true,
         status: true,
         stock: true,
-        thumbnailS3: true,
         year: true,
         vin: true,
       },
