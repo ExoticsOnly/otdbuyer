@@ -94,11 +94,14 @@ function IndividualListing({ data }: { data: any }) {
         <div className="bg-white dark:bg-slate-900 px-10 py-10 border-b border-[#E8E8E8] dark:border-slate-800 rounded-xl">
           <div className="flex items-center justify-between max-w-8xl">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-50">
+              
+              {data?.trim && (
+                <>
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-50">
                 {data?.year} {data?.make} {data?.modelName}
               </h1>
-              {data?.trim && (
-                <p className="text-lg text-gray-600 dark:text-slate-400 mt-1">{data?.trim}</p>
+                {/* <p className="text-lg text-gray-600 dark:text-slate-400 mt-0">{data?.trim}</p> */}
+              </>
               )}
             </div>
 
@@ -106,7 +109,7 @@ function IndividualListing({ data }: { data: any }) {
             <div className="bg-white dark:bg-slate-900 border-none shadow-none">
               <div className="flex flex-col items-start justify-between pl-4 space-y-2">
                 <p className="text-sm text-gray-600 dark:text-slate-400 leading-none m-0">OTD Price</p>
-                <p className="text-3xl font-bold text-[#008CFF] dark:text-blue-400 leading-none m-0 -mt-1">
+                <p className="text-3xl font-bold text-[#008CFF] dark:text-blue-400 leading-none m-0">
                   ${data?.otdPrice?.toLocaleString()}
                 </p>
               </div>
@@ -351,9 +354,9 @@ function IndividualListing({ data }: { data: any }) {
                       <Image
                         src="/images/individual_listings/messenger.svg"
                         alt="Messenger Icon"
-                        width={28}
-                        height={28}
-                        className="w-9 h-9"
+                        width={26}
+                        height={26}
+                        className="w-8 h-8"
                       />
                     </a>
                   </div>
@@ -363,9 +366,9 @@ function IndividualListing({ data }: { data: any }) {
               {/* Fast Pass CTA */}
               {/* Fast Pass CTA - Updated to match Figma */}
               <Card className="border-none bg-white dark:bg-slate-900 rounded-xl">
-                <CardContent className="p-6 lg:p-8 flex flex-col gap-6">
+                <CardContent className="p-6 lg:p-8 flex flex-col gap-2">
                   {/* Header Section */}
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
                     <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50" style={{
                       fontFamily: 'Satoshi, sans-serif',
                       letterSpacing: '-0.5px',
