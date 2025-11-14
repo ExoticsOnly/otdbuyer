@@ -5,11 +5,12 @@ import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
-import { X } from "lucide-react";
 
 type Props = {
     formData: VehicleFormData;
+    photoFiles: File[];
     updateFormData: (data: Partial<VehicleFormData>) => void;
+    updateFiles: (files: File[]) => void;
     onNext: () => void;
     onBack: () => void;
     isFirstStep: boolean;
@@ -18,13 +19,16 @@ type Props = {
 
 export default function UploadPhoto({
     formData,
+    photoFiles: initialPhotoFiles,
     updateFormData,
+    updateFiles,
     onBack,
     isLastStep,
 }: Props) {
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
-    const [photos, setPhotos] = useState<string[]>(formData.photos || []);
+    const [photoFiles, setPhotoFiles] = useState<File[]>(initialPhotoFiles);
+    const [photoUrls, setPhotoUrls] = useState<string[]>([]);
     const [agreedToTerms, setAgreedToTerms] = useState(false);
     const [zipCode, setZipCode] = useState(formData.zipCode || "");
 
@@ -32,43 +36,77 @@ export default function UploadPhoto({
         setMounted(true);
     }, []);
 
+    // Load files from parent when component mounts or initialPhotoFiles change
+    useEffect(() => {
+        setPhotoFiles(initialPhotoFiles);
+    }, [initialPhotoFiles]);
+
+    // Generate URLs from File objects and clean up properly
+    useEffect(() => {
+        // Clean up old URLs to prevent memory leaks
+        photoUrls.forEach(url => URL.revokeObjectURL(url));
+
+        // Create new URLs from File objects
+        const newUrls = photoFiles.map(file => URL.createObjectURL(file));
+        setPhotoUrls(newUrls);
+
+        // Cleanup on unmount or when photoFiles change
+        return () => {
+            newUrls.forEach(url => URL.revokeObjectURL(url));
+        };
+    }, [photoFiles]);
+
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
 
     const vehicleInfo = {
-        year: "2018",
-        make: "Hyundai",
-        model: "Elantra",
+        year: formData.year || "2018",
+        make: formData.make || "Hyundai",
+        model: formData.model || "Elantra",
     };
 
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
         if (files) {
-            const newPhotos = Array.from(files).map((file) =>
-                URL.createObjectURL(file)
-            );
-            setPhotos([...photos, ...newPhotos]);
+            const newFiles = Array.from(files);
+            const updatedFiles = [...photoFiles, ...newFiles];
+            setPhotoFiles(updatedFiles);
+            updateFiles(updatedFiles); // Sync with parent immediately
         }
     };
 
     const handleRemovePhoto = (indexToRemove: number) => {
-        setPhotos(photos.filter((_, index) => index !== indexToRemove));
+        const updatedFiles = photoFiles.filter((_, index) => index !== indexToRemove);
+        setPhotoFiles(updatedFiles);
+        updateFiles(updatedFiles); // Sync with parent immediately
     };
 
     const handleSubmit = () => {
-        updateFormData({ photos, zipCode });
+        updateFormData({ zipCode });
+        updateFiles(photoFiles); // Ensure files are synced before submit
         alert("Form submitted successfully!");
     };
 
-    const handleEdit = () => {
+    const handleBack = () => {
+        // Save current state before going back
+        updateFormData({ zipCode });
+        updateFiles(photoFiles);
         onBack();
+    };
+
+    const handleEdit = () => {
+        handleBack();
     };
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1171px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
                 {/* Progress Sidebar */}
-                <ProgressSidebar currentStep={6} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+                <ProgressSidebar
+                    currentStep={9}
+                    vehicleInfo={vehicleInfo}
+                    onEdit={handleEdit}
+                />
 
                 {/* Main Form */}
                 <div
@@ -112,7 +150,11 @@ export default function UploadPhoto({
                                 />
 
                                 {/* Cloud Upload Icon */}
-                                <img src="/assets/sellCar/uploadCloud.svg" alt="Upload Icon" className="w-10 h-10 mt-10" />
+                                <img
+                                    src="/assets/sellCar/uploadCloud.svg"
+                                    alt="Upload Icon"
+                                    className="w-10 h-10 mt-10"
+                                />
 
                                 <div className="flex flex-col items-center gap-0">
                                     <p
@@ -129,29 +171,27 @@ export default function UploadPhoto({
                                     </p>
                                 </div>
                             </div>
+
                             {/* Preview uploaded photos */}
-                            {/* Preview uploaded photos */}
-                            {photos.length > 0 && (
+                            {photoUrls.length > 0 && (
                                 <div className="grid grid-cols-3 gap-4 mt-4 w-full">
-                                    {photos.map((photo, index) => (
+                                    {photoUrls.map((url, index) => (
                                         <div
                                             key={index}
                                             className="relative w-full h-24 rounded-lg"
                                         >
                                             <img
-                                                src={photo}
+                                                src={url}
                                                 alt={`Upload ${index + 1}`}
                                                 className="w-full h-full object-cover rounded-lg"
                                             />
-                                            {/* Remove Button with Visible X Icon */}
+                                            {/* Remove Button */}
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleRemovePhoto(index);
                                                 }}
-                                                className="absolute top-1 right-1 inline-flex items-center justify-center -p-1 z-20 transition-all
-             bg-neutral-100 dark:bg-neutral-700 shadow-md border border-neutral-300 dark:border-neutral-600
-             !w-7 !h-7 aspect-square !rounded-full shrink-0"
+                                                className="absolute top-1 right-1 inline-flex items-center justify-center z-20 transition-all bg-neutral-100 dark:bg-neutral-700 shadow-md border border-neutral-300 dark:border-neutral-600 !w-7 !h-7 aspect-square !rounded-full shrink-0"
                                                 style={{
                                                     width: 24,
                                                     height: 24,
@@ -161,18 +201,14 @@ export default function UploadPhoto({
                                                 }}
                                                 aria-label="Remove photo"
                                             >
-                                                <span className="text-black dark:text-white text-sm font-bold leading-none">×</span>
+                                                <span className="text-black dark:text-white text-sm font-bold leading-none">
+                                                    ×
+                                                </span>
                                             </button>
-
-
-
                                         </div>
                                     ))}
                                 </div>
                             )}
-
-
-
                         </div>
                     </div>
 
@@ -226,7 +262,7 @@ export default function UploadPhoto({
                     {/* Buttons */}
                     <div className="flex flex-row justify-center items-start gap-6 w-full">
                         <button
-                            onClick={onBack}
+                            onClick={handleBack}
                             className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
                                     ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
                                     : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
