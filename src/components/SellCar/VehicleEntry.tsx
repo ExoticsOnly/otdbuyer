@@ -77,7 +77,7 @@ export default function VehicleEntry({
         : vin.length === 17 && zipCode.length >= 5;
 
     return (
-        <div className="flex flex-col justify-center items-center p-10 sm:p-10 gap-8 w-full max-w-[600px] mx-auto rounded-xl bg-white dark:bg-[#070708] border border-border">
+        <div className="mt-20 flex flex-col justify-center items-center p-10 sm:p-10 gap-8 w-full max-w-[600px] mx-auto rounded-xl bg-white dark:bg-[#070708] border border-border">
             {/* Header */}
             <div className="flex flex-col justify-center items-start gap-2 w-full">
                 <h1

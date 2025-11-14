@@ -59,7 +59,7 @@ export default function VehicleDetails({
     };
 
     return (
-        <div className="flex flex-row justify-center items-start p-8 gap-10 w-full max-w-[1171px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
+        <div className="flex flex-row justify-center items-start p-8 gap-10 mt-10 w-full max-w-[1171px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
             {/* Progress Sidebar */}
             <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} />
 

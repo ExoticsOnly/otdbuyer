@@ -245,7 +245,7 @@ export default function SellYouCarClient() {
 
 
     return (
-        <div className="max-w-5xl mx-auto px-4 py-8 my-10 ">
+        <div className="max-w-5xl mx-auto px-4 py-8 my-20 ">
             {/* Current step component */}
             <CurrentStepComponent {...componentProps} />
         </div>

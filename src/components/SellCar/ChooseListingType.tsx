@@ -42,7 +42,7 @@ export default function ChooseListingType({
     const isDark = currentTheme === "dark";
 
     return (
-        <div className="flex flex-col justify-center items-center p-6 sm:p-8 md:py-6 md:px-8 gap-10 w-full max-w-[606px] mx-auto rounded-xl bg-white dark:bg-[#070708] border border-border">
+        <div className="mt-20 flex flex-col justify-center items-center p-6 sm:p-8 md:py-6 md:px-8 gap-10 w-full max-w-[606px] mx-auto rounded-xl bg-white dark:bg-[#070708] border border-border">
             {/* Get Instant Offer Option */}
             <label
                 htmlFor="instant_offer"

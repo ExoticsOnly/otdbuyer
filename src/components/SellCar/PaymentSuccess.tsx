@@ -1,25 +1,183 @@
 // components/SellCar/PaymentSuccess.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useSession } from "next-auth/react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Props = {
     formData: any;
 };
 
+const STORAGE_KEY = "vehicle_form_data";
+
 export default function PaymentSuccess({ formData }: Props) {
+    const { data: session, status: sessionStatus } = useSession();
     const { theme, resolvedTheme } = useTheme();
+    const searchParams = useSearchParams();
+    const router = useRouter();
+
     const [mounted, setMounted] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [listingId, setListingId] = useState<number | null>(null);
+
+    // ✅ Use ref to track if API call has been made
+    const hasCreatedListing = useRef(false);
 
     useEffect(() => {
         setMounted(true);
     }, []);
 
+    useEffect(() => {
+        const createListing = async () => {
+            // ✅ Prevent duplicate calls
+            if (hasCreatedListing.current) {
+                console.log("Listing creation already in progress or completed");
+                return;
+            }
+
+            // Wait for session to load
+            if (sessionStatus === "loading") {
+                return;
+            }
+
+            if (!session?.user) {
+                setError("Please sign in to create a listing");
+                setLoading(false);
+                return;
+            }
+
+            const sessionId = searchParams.get("session_id");
+
+            if (!sessionId) {
+                setError("Payment session not found");
+                setLoading(false);
+                return;
+            }
+
+            // ✅ Mark as in progress
+            hasCreatedListing.current = true;
+
+            try {
+                console.log("Creating listing with data:", formData);
+
+                const response = await fetch("/api/listings/private/create", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        formData,
+                        stripeSessionId: sessionId,
+                    }),
+                });
+
+                const contentType = response.headers.get("content-type");
+                if (!contentType || !contentType.includes("application/json")) {
+                    throw new Error("Server returned invalid response. Please try again.");
+                }
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    // If it's a duplicate, that's okay - just use the existing listing
+                    if (data.code === "DUPLICATE_LISTING" || response.status === 409) {
+                        console.log("Listing already exists");
+                        // You might want to fetch the existing listing ID here
+                        setLoading(false);
+                        sessionStorage.removeItem(STORAGE_KEY);
+                        return;
+                    }
+                    throw new Error(data.error || data.details || "Failed to create listing");
+                }
+
+                setListingId(data.listingId);
+
+                // Clear session storage
+                sessionStorage.removeItem(STORAGE_KEY);
+
+                setLoading(false);
+            } catch (err: any) {
+                console.error("Error creating listing:", err);
+                setError(err.message || "Failed to create listing");
+                setLoading(false);
+                // Reset on error so user can retry
+                hasCreatedListing.current = false;
+            }
+        };
+
+        if (mounted) {
+            createListing();
+        }
+    }, [mounted, session, sessionStatus, searchParams, formData]);
+
+
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
+
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4">
+                <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="w-12 h-12 animate-spin text-[#008CFF]" />
+                    <p className={cn(
+                        "text-lg",
+                        isDark ? "text-white" : "text-[#191919]"
+                    )}>
+                        Creating your listing...
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4">
+                <div
+                    className={cn(
+                        "max-w-2xl w-full p-12 rounded-2xl text-center",
+                        isDark ? "bg-[#191919]" : "bg-white"
+                    )}
+                >
+                    <div className="flex justify-center mb-6">
+                        <div className="w-20 h-20 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
+                            <span className="text-4xl">⚠️</span>
+                        </div>
+                    </div>
+
+                    <h1
+                        className={cn(
+                            "text-4xl font-bold mb-4",
+                            isDark ? "text-white" : "text-[#191919]"
+                        )}
+                    >
+                        Something Went Wrong
+                    </h1>
+
+                    <p
+                        className={cn(
+                            "text-xl mb-8",
+                            isDark ? "text-[#8E8E93]" : "text-[#737373]"
+                        )}
+                    >
+                        {error}
+                    </p>
+
+                    <button
+                        onClick={() => router.push("/sell-your-car?step=11")}
+                        className="w-full h-12 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-medium transition-all"
+                    >
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
@@ -41,7 +199,7 @@ export default function PaymentSuccess({ formData }: Props) {
                         isDark ? "text-white" : "text-[#191919]"
                     )}
                 >
-                    Payment Successful!
+                    Listing Created Successfully!
                 </h1>
 
                 <p
@@ -50,7 +208,7 @@ export default function PaymentSuccess({ formData }: Props) {
                         isDark ? "text-[#8E8E93]" : "text-[#737373]"
                     )}
                 >
-                    Your vehicle listing has been submitted successfully.
+                    Your vehicle is now live and visible to potential buyers.
                 </p>
 
                 <div
@@ -69,20 +227,43 @@ export default function PaymentSuccess({ formData }: Props) {
                     </p>
                     <p
                         className={cn(
-                            "text-2xl font-bold",
+                            "text-2xl font-bold mb-4",
                             isDark ? "text-white" : "text-[#191919]"
                         )}
                     >
                         {formData.year} {formData.make} {formData.model}
                     </p>
+                    {listingId && (
+                        <p
+                            className={cn(
+                                "text-sm",
+                                isDark ? "text-[#636366]" : "text-[#B1B1B1]"
+                            )}
+                        >
+                            Listing ID: #{listingId}
+                        </p>
+                    )}
                 </div>
 
-                <button
-                    onClick={() => (window.location.href = "/dashboard")}
-                    className="w-full h-12 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-medium transition-all"
-                >
-                    Go to Dashboard
-                </button>
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <button
+                        onClick={() => router.push("/dashboard")}
+                        className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-medium transition-all"
+                    >
+                        Go to Dashboard
+                    </button>
+                    <button
+                        onClick={() => router.push("/sell-your-car")}
+                        className={cn(
+                            "flex-1 h-12 rounded-[30px] font-medium transition-all",
+                            isDark
+                                ? "border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                : "border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                        )}
+                    >
+                        List Another Vehicle
+                    </button>
+                </div>
             </div>
         </div>
     );

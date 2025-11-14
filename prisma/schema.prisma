@@ -82,11 +82,13 @@ model User {
   sessions              Session[]
   status                String?
   subscriptionId        String?      @unique @map(name: "subscription_id")
-  // relations
   Company               Company?     @relation(fields: [companyId], references: [id])
   companyId             Int?
-  leads                 Leads[]    // Added relation to Leads
+  leads                 Leads[]
+
+  carListings           CarListing[]   // back relation
 }
+
 
 model VerificationToken {
   id         String   @id @default(cuid())
@@ -132,49 +134,70 @@ model Company {
 //////////////////
 // Listings
 model CarListing {
-  id           Int         @id @default(autoincrement())
-  // dealer listing dashboard
-  dateAdded    DateTime    @default(now())
-  daysListed   Int         @default(0)
-  inquiries    Int         @default(0)
-  listingPrice Float?      @default(0)
-  make         String?
-  mileage      Int?
-  model        String?
-  otdPrice     Float?      @default(0)
-  status       String?     @default("published")
-  stock        Int?
-  images       String[]    @default([])
-  vin          String?
-  year         Int?
-  // details
-  engine       String?
-  licensePlate String?
-  style        String?
-  trim         String?
-  zipcode      String?
-  // Additional fields for marketplace
-  bodyType     String?
-  fuelType     String?
-  transmission String?
-  driveType    String?
-  cylinders    String?
-  seats        Int?
-  exteriorColor String?
-  interiorColor String?
-  distanceMeter Float?
-  sellerType   String?     @default("dealer")
-  // Categorized features
-  exteriorFeatures   String[]  @default([])
-  interiorFeatures   String[]  @default([])
-  technologyFeatures String[]  @default([])
-  safetyFeatures     String[]  @default([])
-  otherFeatures      String[]  @default([])
-  // relation
-  carDetails   CarDetails? @relation("CarListingToDetails")
-  Company      Company     @relation(fields: [companyId], references: [id])
-  companyId    Int
+  id              Int         @id @default(autoincrement())
+  dateAdded       DateTime    @default(now())
+  daysListed      Int         @default(0)
+  inquiries       Int         @default(0)
+  listingPrice    Float?      @default(0)
+  make            String?
+  mileage         Int?
+  model           String?
+  otdPrice        Float?      @default(0)
+  status          String?     @default("published")
+  stock           Int?
+  images          String[]    @default([])
+  vin             String?
+  year            Int?
+  engine          String?
+  licensePlate    String?
+  style           String?
+  trim            String?
+  zipcode         String?
+  bodyType        String?
+  fuelType        String?
+  transmission    String?
+  driveType       String?
+  cylinders       String?
+  seats           Int?
+  exteriorColor   String?
+  interiorColor   String?
+  distanceMeter   Float?
+  sellerType      String?     @default("dealer")
+  exteriorFeatures   String[] @default([])
+  interiorFeatures   String[] @default([])
+  technologyFeatures String[] @default([])
+  safetyFeatures     String[] @default([])
+  otherFeatures      String[] @default([])
+
+  // Contact Information (NEW - RECOMMENDED)
+  contactName     String?
+  contactPhone    String?
+  contactEmail    String?
+  
+  // Vehicle History (NEW - RECOMMENDED)
+  titleType       String?
+  ownershipType   String?
+  hasAccident     Boolean?    @default(false)
+  
+  // Vehicle Condition (NEW - RECOMMENDED)
+  numberOfKeys    Int?
+  tiresCondition  String?
+  
+  // Payment Info (NEW - RECOMMENDED)
+  stripeSessionId String?     @unique
+  stripePriceId   String?
+  paymentStatus   String?     @default("pending")
+  
+  // Existing relations
+  user        User?      @relation(fields: [userId], references: [id])
+  userId      String?
+
+  Company     Company?   @relation(fields: [companyId], references: [id])
+  companyId   Int?
+
+  carDetails  CarDetails? @relation("CarListingToDetails")
 }
+
 
 
 model CarDetails {
