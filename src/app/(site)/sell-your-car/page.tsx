@@ -76,6 +76,21 @@ export type VehicleFormData = {
 
     // Step 8: Photos
     photos?: string[];
+
+    // Step 3/4 core
+    make?: string;
+    model?: string;
+    year?: string;      // already exists; we'll compose a summary string
+    transmission?: string;   // new
+    driveType?: string;      // new
+    doors?: string;          // new
+    plantCity?: string;      // new
+    plantCountry?: string;   // new
+    steering?: string;       // new
+
+    // raw NHTSA rows for debugging/preview
+    vinDecodedRaw?: any[];
+
 };
 
 const STORAGE_KEY = "vehicle_form_data";

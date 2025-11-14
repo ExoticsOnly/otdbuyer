@@ -68,7 +68,7 @@ export default function UploadPhoto({
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1171px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
                 {/* Progress Sidebar */}
-                <ProgressSidebar currentStep={8} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+                <ProgressSidebar currentStep={6} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
 
                 {/* Main Form */}
                 <div

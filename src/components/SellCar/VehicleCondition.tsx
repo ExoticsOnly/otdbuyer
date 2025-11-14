@@ -1,7 +1,7 @@
 // components/VehicleCondition.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTheme } from "next-themes";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
@@ -88,14 +88,18 @@ export default function VehicleCondition({
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
 
-    const vehicleInfo = {
-        year: "2018",
-        make: "Hyundai",
-        model: "Elantra",
-    };
+    // Sidebar vehicle header from decoded values
+    const vehicleInfo = useMemo(
+        () => ({
+            year: formData.year || "—",
+            make: formData.make || "—",
+            model: formData.model || "—",
+        }),
+        [formData.year, formData.make, formData.model]
+    );
 
     const handleNext = () => {
-        // Save current tab data
+        // Persist all fields from all tabs
         updateFormData({
             exteriorCondition: {
                 hasBeenRepainted,
@@ -105,6 +109,7 @@ export default function VehicleCondition({
                 damageLocations,
                 damageTypes,
                 windshieldReplacement,
+                windowMirrorLightDamage,
                 vehicleHistory,
             },
             mechanicalCondition: {
@@ -120,46 +125,46 @@ export default function VehicleCondition({
             },
         });
 
-        // Navigate tabs: exterior -> mechanical -> interior -> next component
+        // Enforce linear tab flow: exterior -> mechanical -> interior -> next step
         if (activeTab === "exterior") {
             setActiveTab("mechanical");
         } else if (activeTab === "mechanical") {
             setActiveTab("interior");
         } else {
-            // On interior tab, go to next component
             onNext();
         }
     };
 
     const handleBack = () => {
-        // Navigate tabs: interior -> mechanical -> exterior -> previous component
+        // Reverse linear flow: interior -> mechanical -> exterior -> previous step
         if (activeTab === "interior") {
             setActiveTab("mechanical");
         } else if (activeTab === "mechanical") {
             setActiveTab("exterior");
         } else {
-            // On exterior tab, go to previous component
             onBack();
         }
     };
 
+    const handleEdit = () => onBack();
 
-    const handleEdit = () => {
-        onBack();
-    };
-
-    const toggleArrayValue = (arr: string[], value: string, setter: Function) => {
-        if (arr.includes(value)) {
-            setter(arr.filter((v) => v !== value));
-        } else {
-            setter([...arr, value]);
-        }
+    const toggleArrayValue = (arr: string[], value: string, setter: (v: string[]) => void) => {
+        setter(arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value]);
     };
 
     const minorDefectOptions = [
         { value: "Dings", label: "Dings", description: "Small dime-sized dents" },
-        { value: "Scuffs", label: "Scuffs", description: "Paint damage that doesn't go through all layers of clear coat or paint and can likely be buffed out" },
-        { value: "Chipped Paint", label: "Chipped Paint", description: "Small bits of missing paint, typically seen on front side bumpers" },
+        {
+            value: "Scuffs",
+            label: "Scuffs",
+            description:
+                "Paint damage that doesn't go through all layers of clear coat or paint and can likely be buffed out",
+        },
+        {
+            value: "Chipped Paint",
+            label: "Chipped Paint",
+            description: "Small bits of missing paint, typically seen on front side bumpers",
+        },
     ];
 
     const damageLocationOptions = [
@@ -170,13 +175,7 @@ export default function VehicleCondition({
         "Top/Roof",
     ];
 
-    const damageTypeOptions = [
-        "Dents",
-        "Scratches",
-        "Rust",
-        "Faded Paint",
-        "Loose/Missing Panel",
-    ];
+    const damageTypeOptions = ["Dents", "Scratches", "Rust", "Faded Paint", "Loose/Missing Panel"];
 
     const vehicleHistoryOptions = [
         "Hail Damage",
@@ -189,8 +188,8 @@ export default function VehicleCondition({
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1171px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
-                {/* Progress Sidebar */}
-                <ProgressSidebar currentStep={6} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+                {/* Progress Sidebar (step 7 in your flow) */}
+                <ProgressSidebar currentStep={4} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
 
                 {/* Main Form */}
                 <div
@@ -214,55 +213,12 @@ export default function VehicleCondition({
                             </span>
                         </div>
 
-                        {/* Tabs */}
-                        {/* <div className={`flex gap-1 w-full border-b ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"}`}>
-                            <button
-                                onClick={() => setActiveTab("exterior")}
-                                className={`pb-3 px-4 font-medium text-base rounded-none transition-all ${activeTab === "exterior"
-                                    ? isDark
-                                        ? "border-b-2 border-[#0A84FF] text-[#0A84FF]"
-                                        : "border-b-2 border-[#008CFF] text-[#008CFF]"
-                                    : isDark
-                                        ? "text-[#8E8E93]"
-                                        : "text-[#737373]"
-                                    }`}
-                            >
-                                Exterior
-                            </button>
-                            <button
-                                onClick={() => setActiveTab("mechanical")}
-                                className={`pb-3 px-4 font-medium text-base rounded-none transition-all ${activeTab === "mechanical"
-                                    ? isDark
-                                        ? "border-b-2 border-[#0A84FF] text-[#0A84FF]"
-                                        : "border-b-2 border-[#008CFF] text-[#008CFF]"
-                                    : isDark
-                                        ? "text-[#8E8E93]"
-                                        : "text-[#737373]"
-                                    }`}
-                            >
-                                Mechanical
-                            </button>
-                            <button
-                                onClick={() => setActiveTab("interior")}
-                                className={`pb-3 px-4 font-medium text-base rounded-none transition-all ${activeTab === "interior"
-                                    ? isDark
-                                        ? "border-b-2 border-[#0A84FF] text-[#0A84FF]"
-                                        : "border-b-2 border-[#008CFF] text-[#008CFF]"
-                                    : isDark
-                                        ? "text-[#8E8E93]"
-                                        : "text-[#737373]"
-                                    }`}
-                            >
-                                Interior
-                            </button>
-                        </div> */}
-
                         {/* Form Content */}
                         <div className="flex flex-col items-start gap-6 w-full max-h-[500px] overflow-y-auto pr-2">
-                            {/* Exterior Condition */}
+                            {/* Exterior */}
                             {activeTab === "exterior" && (
                                 <div className="flex flex-col items-start gap-6 w-full">
-                                    {/* Has Been Repainted */}
+                                    {/* Repainted */}
                                     <div className="flex flex-col items-start gap-2.5 w-full">
                                         <label
                                             className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
@@ -274,8 +230,8 @@ export default function VehicleCondition({
                                             value={hasBeenRepainted ? "Yes" : "No"}
                                             onChange={(e) => setHasBeenRepainted(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -288,7 +244,7 @@ export default function VehicleCondition({
                                         </select>
                                     </div>
 
-                                    {/* Has Minor Defects */}
+                                    {/* Minor defects */}
                                     <div className="flex flex-col items-start gap-3 w-full">
                                         <div className="flex flex-col items-start gap-2.5 w-full">
                                             <label
@@ -301,8 +257,8 @@ export default function VehicleCondition({
                                                 value={hasMinorDefects ? "Yes" : "No"}
                                                 onChange={(e) => setHasMinorDefects(e.target.value === "Yes")}
                                                 className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                        ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                        : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                     }`}
                                                 style={{
                                                     backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -315,7 +271,6 @@ export default function VehicleCondition({
                                             </select>
                                         </div>
 
-                                        {/* Nested Minor Defects */}
                                         {hasMinorDefects && (
                                             <div
                                                 className={`flex flex-col items-start gap-4 w-full pl-8 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
@@ -356,7 +311,7 @@ export default function VehicleCondition({
                                         )}
                                     </div>
 
-                                    {/* Has Significant Damage */}
+                                    {/* Significant damage */}
                                     <div className="flex flex-col items-start gap-3 w-full">
                                         <div className="flex flex-col items-start gap-2.5 w-full">
                                             <label
@@ -369,8 +324,8 @@ export default function VehicleCondition({
                                                 value={hasSignificantDamage ? "Yes" : "No"}
                                                 onChange={(e) => setHasSignificantDamage(e.target.value === "Yes")}
                                                 className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                        ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                        : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                     }`}
                                                 style={{
                                                     backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -383,7 +338,6 @@ export default function VehicleCondition({
                                             </select>
                                         </div>
 
-                                        {/* Nested Significant Damage */}
                                         {hasSignificantDamage && (
                                             <div
                                                 className={`flex flex-col items-start gap-4 w-full pl-8 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
@@ -393,7 +347,7 @@ export default function VehicleCondition({
                                                     Example: Baseball sized damage or larger
                                                 </p>
 
-                                                {/* Damage Locations */}
+                                                {/* Damage locations */}
                                                 <div className="flex flex-col gap-2 w-full">
                                                     <p className={`font-medium text-base ${isDark ? "text-white" : "text-[#424242]"}`}>
                                                         Where is the damage
@@ -418,7 +372,7 @@ export default function VehicleCondition({
                                                     ))}
                                                 </div>
 
-                                                {/* Nested Damage Types */}
+                                                {/* Damage types */}
                                                 {damageLocations.length > 0 && (
                                                     <div
                                                         className={`flex flex-col items-start gap-4 w-full pl-8 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
@@ -436,9 +390,7 @@ export default function VehicleCondition({
                                                                     <input
                                                                         type="checkbox"
                                                                         checked={damageTypes.includes(type)}
-                                                                        onChange={() =>
-                                                                            toggleArrayValue(damageTypes, type, setDamageTypes)
-                                                                        }
+                                                                        onChange={() => toggleArrayValue(damageTypes, type, setDamageTypes)}
                                                                         className="w-5 h-5 accent-blue-500"
                                                                     />
                                                                     <span className={`font-medium ${isDark ? "text-white" : "text-[#424242]"}`}>
@@ -453,7 +405,7 @@ export default function VehicleCondition({
                                         )}
                                     </div>
 
-                                    {/* Windshield Replacement */}
+                                    {/* Windshield */}
                                     <div className="flex flex-col items-start gap-2.5 w-full">
                                         <label
                                             className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
@@ -465,8 +417,8 @@ export default function VehicleCondition({
                                             value={windshieldReplacement ? "Yes" : "No"}
                                             onChange={(e) => setWindshieldReplacement(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -482,7 +434,7 @@ export default function VehicleCondition({
                                         </p>
                                     </div>
 
-                                    {/* Other Damage */}
+                                    {/* Other windows/mirrors/lights */}
                                     <div className="flex flex-col items-start gap-2.5 w-full">
                                         <label
                                             className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
@@ -494,8 +446,8 @@ export default function VehicleCondition({
                                             value={windowMirrorLightDamage ? "Yes" : "No"}
                                             onChange={(e) => setWindowMirrorLightDamage(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -508,13 +460,13 @@ export default function VehicleCondition({
                                         </select>
                                     </div>
 
-                                    {/* Vehicle History */}
+                                    {/* Vehicle history (single-choice) */}
                                     <div className="flex flex-col gap-2 w-full">
                                         <p className={`font-medium text-base ${isDark ? "text-white" : "text-[#424242]"}`}>
                                             Has any of the following happened to the vehicle?
                                         </p>
                                         <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
-                                            (Select all that apply)
+                                            (Select one)
                                         </p>
                                         {vehicleHistoryOptions.map((option) => (
                                             <label key={option} className="flex items-center gap-3 cursor-pointer">
@@ -522,13 +474,9 @@ export default function VehicleCondition({
                                                     type="radio"
                                                     name="vehicleHistory"
                                                     checked={vehicleHistory.includes(option)}
-                                                    onChange={() => {
-                                                        if (option === "None of the above") {
-                                                            setVehicleHistory(["None of the above"]);
-                                                        } else {
-                                                            setVehicleHistory([option]);
-                                                        }
-                                                    }}
+                                                    onChange={() =>
+                                                        setVehicleHistory(option === "None of the above" ? [option] : [option])
+                                                    }
                                                     className="w-5 h-5 accent-blue-500"
                                                 />
                                                 <span className={`font-medium ${isDark ? "text-white" : "text-[#424242]"}`}>
@@ -540,7 +488,7 @@ export default function VehicleCondition({
                                 </div>
                             )}
 
-                            {/* Mechanical Condition */}
+                            {/* Mechanical */}
                             {activeTab === "mechanical" && (
                                 <div className="flex flex-col items-start gap-6 w-full">
                                     <div className="flex flex-col items-start gap-2.5 w-full">
@@ -554,8 +502,8 @@ export default function VehicleCondition({
                                             value={hasMechanicalIssues ? "Yes" : "No"}
                                             onChange={(e) => setHasMechanicalIssues(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -579,8 +527,8 @@ export default function VehicleCondition({
                                             value={hasFluidLeaks ? "Yes" : "No"}
                                             onChange={(e) => setHasFluidLeaks(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -604,8 +552,8 @@ export default function VehicleCondition({
                                             value={hasAftermarketParts ? "Yes" : "No"}
                                             onChange={(e) => setHasAftermarketParts(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -620,7 +568,7 @@ export default function VehicleCondition({
                                 </div>
                             )}
 
-                            {/* Interior Condition */}
+                            {/* Interior */}
                             {activeTab === "interior" && (
                                 <div className="flex flex-col items-start gap-6 w-full">
                                     <div className="flex flex-col items-start gap-2.5 w-full">
@@ -634,8 +582,8 @@ export default function VehicleCondition({
                                             value={seatMaterial}
                                             onChange={(e) => setSeatMaterial(e.target.value)}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -659,8 +607,8 @@ export default function VehicleCondition({
                                             value={hasBeenSmokedIn ? "Yes" : "No"}
                                             onChange={(e) => setHasBeenSmokedIn(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -684,8 +632,8 @@ export default function VehicleCondition({
                                             value={hasSeatDamage ? "Yes" : "No"}
                                             onChange={(e) => setHasSeatDamage(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -709,8 +657,8 @@ export default function VehicleCondition({
                                             value={hasInteriorDamage ? "Yes" : "No"}
                                             onChange={(e) => setHasInteriorDamage(e.target.value === "Yes")}
                                             className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
                                                 }`}
                                             style={{
                                                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -732,17 +680,15 @@ export default function VehicleCondition({
                         <button
                             onClick={handleBack}
                             className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
-                                ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                                : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
                                 }`}
                         >
                             Back
                         </button>
                         <button
                             onClick={handleNext}
-                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark
-                                ? "bg-[#0A84FF] hover:bg-[#0077DD]"
-                                : "bg-[#008CFF] hover:bg-[#0077DD]"
+                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
                                 }`}
                         >
                             Next

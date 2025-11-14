@@ -20,13 +20,13 @@ type Props = {
 };
 
 const STEPS: Step[] = [
-    { label: "Vehicle Details", stepNumber: 3 },
-    { label: "Vehicle Color & Options", stepNumber: 4 },
-    { label: "Vehicle History", stepNumber: 5 },
-    { label: "Vehicle Condition", stepNumber: 6 },
-    { label: "Additional Information", stepNumber: 7 },
-    { label: "Upload Pictures", stepNumber: 8 },
-    // { label: "Get an Offer", stepNumber: 9 },
+    { label: "Vehicle Details", stepNumber: 1 },
+    { label: "Vehicle Color & Options", stepNumber: 2 },
+    { label: "Vehicle History", stepNumber: 3 },
+    { label: "Vehicle Condition", stepNumber: 4 },
+    { label: "Additional Information", stepNumber: 5 },
+    { label: "Upload Pictures", stepNumber: 6 },
+    // { label: "Get an Offer", stepNumber: 8 },
 ];
 
 export default function ProgressSidebar({ currentStep, vehicleInfo, onEdit }: Props) {

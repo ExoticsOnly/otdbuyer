@@ -1,7 +1,7 @@
 // components/VehicleColorOptions.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTheme } from "next-themes";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
@@ -53,33 +53,34 @@ export default function VehicleColorOptions({
 }: Props) {
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
+
     const [exteriorColor, setExteriorColor] = useState(formData.exteriorColor || "");
     const [interiorColor, setInteriorColor] = useState(formData.interiorColor || "");
     const [packageOptions, setPackageOptions] = useState<string[]>(
         formData.packageOptions || []
     );
 
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+    useEffect(() => setMounted(true), []);
 
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
 
-    const vehicleInfo = {
-        year: "2018",
-        make: "Hyundai",
-        model: "Elantra",
-    };
+    // Use decoded values (year/make/model) from the VIN step
+    const vehicleInfo = useMemo(
+        () => ({
+            year: formData.year || "—",
+            make: formData.make || "—",
+            model: formData.model || "—",
+        }),
+        [formData.year, formData.make, formData.model]
+    );
 
     const handleNext = () => {
         updateFormData({ exteriorColor, interiorColor, packageOptions });
         onNext();
     };
 
-    const handleEdit = () => {
-        onBack();
-    };
+    const handleEdit = () => onBack();
 
     const togglePackage = (pkg: string) => {
         setPackageOptions((prev) =>
@@ -91,7 +92,8 @@ export default function VehicleColorOptions({
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1400px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
                 {/* Progress Sidebar */}
-                <ProgressSidebar currentStep={4} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+                {/* This step is 5 in your flow (after vin-preview and vehicle-details) */}
+                <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
 
                 {/* Main Form */}
                 <div
@@ -99,15 +101,13 @@ export default function VehicleColorOptions({
                         }`}
                 >
                     <div className="flex flex-col items-start gap-4 w-full">
-                        {/* Heading */}
                         <h2
                             className={`font-bold text-[32px] leading-[44px] tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
                                 }`}
                         >
-                            Color Option
+                            Color options
                         </h2>
 
-                        {/* Form Content */}
                         <div className="flex flex-col items-start gap-6 w-full">
                             {/* Exterior Color Section */}
                             <div className="flex flex-col items-start gap-3 w-full">
@@ -115,10 +115,9 @@ export default function VehicleColorOptions({
                                     className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
                                         }`}
                                 >
-                                    What color is your vehicle's exterior?
+                                    What color is your vehicle&apos;s exterior?
                                 </label>
 
-                                {/* Exterior Color Grid - Scrollable */}
                                 <div className="w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800">
                                     <div className="flex flex-row items-start gap-5 pb-2">
                                         {EXTERIOR_COLORS.map((color) => {
@@ -130,14 +129,13 @@ export default function VehicleColorOptions({
                                                     className={`flex flex-col items-center gap-3 min-w-[140px] ${!isSelected ? "opacity-60" : ""
                                                         }`}
                                                 >
-                                                    {/* Fixed-size color box */}
                                                     <div
-                                                        className={`w-[140px] h-20 rounded-lg flex-shrink-0 relative flex items-center justify-center ${isSelected ? "border-[3px] border-[#008CFF]" : ""
+                                                        className={`w-[140px] h-20 rounded-lg flex-shrink-0 relative ${isSelected ? "border-[3px] border-[#008CFF]" : ""
                                                             }`}
                                                         style={{ backgroundColor: color.color }}
                                                     >
                                                         {isSelected && (
-                                                            <div className="absolute w-7 h-7">
+                                                            <div className="absolute inset-0 flex items-center justify-center">
                                                                 <svg
                                                                     width="28"
                                                                     height="28"
@@ -157,7 +155,6 @@ export default function VehicleColorOptions({
                                                             </div>
                                                         )}
                                                     </div>
-                                                    {/* Text container remains same */}
                                                     <div className="w-[140px] h-12 flex items-center justify-center">
                                                         <span
                                                             className={`text-sm leading-5 tracking-[-0.1px] text-center break-words ${isSelected
@@ -185,10 +182,9 @@ export default function VehicleColorOptions({
                                     className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
                                         }`}
                                 >
-                                    What color is your vehicle's interior?
+                                    What color is your vehicle&apos;s interior?
                                 </label>
 
-                                {/* Interior Color Grid - Scrollable */}
                                 <div className="w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800">
                                     <div className="flex flex-row items-start gap-5 pb-2">
                                         {INTERIOR_COLORS.map((color) => {
@@ -200,14 +196,13 @@ export default function VehicleColorOptions({
                                                     className={`flex flex-col items-center gap-3 min-w-[140px] ${!isSelected ? "opacity-60" : ""
                                                         }`}
                                                 >
-                                                    {/* Fixed-size color box */}
                                                     <div
-                                                        className={`w-[140px] h-20 rounded-lg flex-shrink-0 relative flex items-center justify-center ${isSelected ? "border-[3px] border-[#008CFF]" : ""
+                                                        className={`w-[140px] h-20 rounded-lg flex-shrink-0 relative ${isSelected ? "border-[3px] border-[#008CFF]" : ""
                                                             }`}
                                                         style={{ backgroundColor: color.color }}
                                                     >
                                                         {isSelected && (
-                                                            <div className="absolute w-7 h-7">
+                                                            <div className="absolute inset-0 flex items-center justify-center">
                                                                 <svg
                                                                     width="28"
                                                                     height="28"
@@ -227,7 +222,6 @@ export default function VehicleColorOptions({
                                                             </div>
                                                         )}
                                                     </div>
-                                                    {/* Text container remains same */}
                                                     <div className="w-[140px] h-12 flex items-center justify-center">
                                                         <span
                                                             className={`text-sm leading-5 tracking-[-0.1px] text-center break-words ${isSelected

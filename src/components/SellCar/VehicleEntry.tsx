@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
+import { decodeVin, mapNhtsaToForm } from "@/lib/vin";
 
 type Props = {
     formData: VehicleFormData;
@@ -37,13 +38,34 @@ export default function VehicleEntry({
         setMounted(true);
     }, []);
 
-    const handleNext = () => {
+    const handleNext = async () => {
         if (activeTab === "license") {
             updateFormData({ licensePlate, licenseState, zipCode });
-        } else {
-            updateFormData({ vin, zipCode });
+            onNext();
+            return;
         }
-        onNext();
+
+        // VIN path
+        if (vin.length === 17) {
+            try {
+                const rows = await decodeVin(vin);
+                const mapped = mapNhtsaToForm(rows);
+
+                // Merge but don't clobber user-entered non-empty values
+                updateFormData({
+                    vin,
+                    zipCode,
+                    ...mapped,
+                });
+
+                // Go to your vin-preview step for user confirmation
+                onNext();
+            } catch (e) {
+                // Fallback: continue without decoded data
+                updateFormData({ vin, zipCode });
+                onNext();
+            }
+        }
     };
 
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";

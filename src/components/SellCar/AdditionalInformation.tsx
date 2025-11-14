@@ -1,7 +1,7 @@
 // components/AdditionalInformation.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTheme } from "next-themes";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
@@ -23,32 +23,35 @@ export default function AdditionalInformation({
 }: Props) {
   const { theme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+
   const [numberOfKeys, setNumberOfKeys] = useState(formData.numberOfKeys || "1");
-  const [hasOpenRecall, setHasOpenRecall] = useState(
+  const [hasOpenRecall, setHasOpenRecall] = useState<boolean | null>(
     formData.hasOpenRecall ?? null
   );
   const [tiresLastReplaced, setTiresLastReplaced] = useState(
     formData.tiresLastReplaced || "Less than 12k miles ago"
   );
-  const [hasTireIssues, setHasTireIssues] = useState(
-    formData.hasTireIssues ?? true
+  const [hasTireIssues, setHasTireIssues] = useState<boolean>(
+    formData.hasTireIssues ?? false
   );
-  const [hasWheelIssues, setHasWheelIssues] = useState(
+  const [hasWheelIssues, setHasWheelIssues] = useState<boolean>(
     formData.hasWheelIssues ?? false
   );
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useEffect(() => setMounted(true), []);
 
   const currentTheme = mounted ? (resolvedTheme || theme) : "light";
   const isDark = currentTheme === "dark";
 
-  const vehicleInfo = {
-    year: "2018",
-    make: "Hyundai",
-    model: "Elantra",
-  };
+  // Use VIN-decoded year/make/model for the sidebar
+  const vehicleInfo = useMemo(
+    () => ({
+      year: formData.year || "—",
+      make: formData.make || "—",
+      model: formData.model || "—",
+    }),
+    [formData.year, formData.make, formData.model]
+  );
 
   const handleNext = () => {
     updateFormData({
@@ -61,15 +64,13 @@ export default function AdditionalInformation({
     onNext();
   };
 
-  const handleEdit = () => {
-    onBack();
-  };
+  const handleEdit = () => onBack();
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1071px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
-        {/* Progress Sidebar */}
-        <ProgressSidebar currentStep={7} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+        {/* Progress Sidebar (step 8 in your flow: after Vehicle Condition) */}
+        <ProgressSidebar currentStep={5} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
 
         {/* Main Form */}
         <div
@@ -124,17 +125,11 @@ export default function AdditionalInformation({
                 </label>
                 <select
                   value={
-                    hasOpenRecall === null
-                      ? "I don't know"
-                      : hasOpenRecall
-                        ? "Yes"
-                        : "No"
+                    hasOpenRecall === null ? "I don't know" : hasOpenRecall ? "Yes" : "No"
                   }
                   onChange={(e) => {
                     const val = e.target.value;
-                    setHasOpenRecall(
-                      val === "I don't know" ? null : val === "Yes"
-                    );
+                    setHasOpenRecall(val === "I don't know" ? null : val === "Yes");
                   }}
                   className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
                       ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
@@ -174,13 +169,9 @@ export default function AdditionalInformation({
                       backgroundPosition: "right 20px center",
                     }}
                   >
-                    <option value="Less than 12k miles ago">
-                      Less than 12k miles ago
-                    </option>
+                    <option value="Less than 12k miles ago">Less than 12k miles ago</option>
                     <option value="12k-24k miles ago">12k-24k miles ago</option>
-                    <option value="More than 24k miles ago">
-                      More than 24k miles ago
-                    </option>
+                    <option value="More than 24k miles ago">More than 24k miles ago</option>
                   </select>
                 </div>
                 <p
