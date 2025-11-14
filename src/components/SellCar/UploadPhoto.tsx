@@ -24,6 +24,7 @@ export default function UploadPhoto({
     updateFiles,
     onBack,
     isLastStep,
+    onNext
 }: Props) {
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -83,8 +84,8 @@ export default function UploadPhoto({
 
     const handleSubmit = () => {
         updateFormData({ zipCode });
-        updateFiles(photoFiles); // Ensure files are synced before submit
-        alert("Form submitted successfully!");
+        updateFiles(photoFiles); 
+        onNext();
     };
 
     const handleBack = () => {
@@ -103,7 +104,7 @@ export default function UploadPhoto({
             <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1171px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
                 {/* Progress Sidebar */}
                 <ProgressSidebar
-                    currentStep={9}
+                    currentStep={6}
                     vehicleInfo={vehicleInfo}
                     onEdit={handleEdit}
                 />

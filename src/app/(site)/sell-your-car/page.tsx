@@ -2,6 +2,7 @@
 
 import AdditionalInformation from "@/components/SellCar/AdditionalInformation";
 import ChooseListingType from "@/components/SellCar/ChooseListingType";
+import SellerInformation from "@/components/SellCar/SellerInformation";
 import UploadPhoto from "@/components/SellCar/UploadPhoto";
 import VehicleColorOptions from "@/components/SellCar/VehicleColorOptions";
 import VehicleCondition from "@/components/SellCar/VehicleCondition";
@@ -44,6 +45,10 @@ export type VehicleFormData = {
     isStolen?: boolean;
 
     photoFiles?: File[];
+
+    contactName?: string;
+    contactPhone?: string;
+    vehicleLocation?: string; // ZIP code
 
     // Step 6: Vehicle Condition
     exteriorCondition?: {
@@ -97,7 +102,6 @@ export type VehicleFormData = {
 
 const STORAGE_KEY = "vehicle_form_data";
 
-// Define steps configuration
 const STEPS = [
     { id: 1, name: "listing-type", component: ChooseListingType },
     { id: 2, name: "vehicle-entry", component: VehicleEntry },
@@ -107,7 +111,8 @@ const STEPS = [
     { id: 6, name: "vehicle-history", component: VehicleHistory },
     { id: 7, name: "vehicle-condition", component: VehicleCondition },
     { id: 8, name: "additional-info", component: AdditionalInformation },
-    { id: 9, name: "upload-photos", component: UploadPhoto },
+    { id: 9, name: "upload-photos", component: UploadPhoto }, 
+    { id: 10, name: "seller-information", component: SellerInformation }, 
 ];
 
 export default function SellYouCarClient() {

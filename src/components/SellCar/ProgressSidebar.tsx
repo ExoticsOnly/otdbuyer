@@ -26,7 +26,8 @@ const STEPS: Step[] = [
     { label: "Vehicle Condition", stepNumber: 4 },
     { label: "Additional Information", stepNumber: 5 },
     { label: "Upload Pictures", stepNumber: 6 },
-    // { label: "Get an Offer", stepNumber: 8 },
+    { label: "Seller Information", stepNumber: 7 },
+
 ];
 
 export default function ProgressSidebar({ currentStep, vehicleInfo, onEdit }: Props) {
@@ -45,7 +46,6 @@ export default function ProgressSidebar({ currentStep, vehicleInfo, onEdit }: Pr
             className={`flex flex-col items-start p-6 sm:p-8 gap-8 w-full max-w-[387px] border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
                 }`}
         >
-
             {/* Vehicle Image */}
             <div className="w-full h-[130px] bg-white rounded-lg overflow-hidden flex items-center justify-center">
                 <img
