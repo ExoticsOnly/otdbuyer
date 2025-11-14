@@ -2,6 +2,8 @@
 
 import AdditionalInformation from "@/components/SellCar/AdditionalInformation";
 import ChooseListingType from "@/components/SellCar/ChooseListingType";
+import PaymentSuccess from "@/components/SellCar/PaymentSuccess";
+import PricingPayment from "@/components/SellCar/PricingPayment";
 import SellerInformation from "@/components/SellCar/SellerInformation";
 import UploadPhoto from "@/components/SellCar/UploadPhoto";
 import VehicleColorOptions from "@/components/SellCar/VehicleColorOptions";
@@ -84,6 +86,8 @@ export type VehicleFormData = {
     // Step 8: Photos
 
     photos?: string[];
+    selectedPriceId?: string;
+    contactEmail?: string;
 
     // Step 3/4 core
     make?: string;
@@ -113,6 +117,8 @@ const STEPS = [
     { id: 8, name: "additional-info", component: AdditionalInformation },
     { id: 9, name: "upload-photos", component: UploadPhoto }, 
     { id: 10, name: "seller-information", component: SellerInformation }, 
+    { id: 11, name: "pricing-payment", component: PricingPayment },
+    { id: 12, name: "payment-success", component: PaymentSuccess },
 ];
 
 export default function SellYouCarClient() {
@@ -239,7 +245,7 @@ export default function SellYouCarClient() {
 
 
     return (
-        <div className="max-w-5xl mx-auto px-4 py-8 my-40 ">
+        <div className="max-w-5xl mx-auto px-4 py-8 my-10 ">
             {/* Current step component */}
             <CurrentStepComponent {...componentProps} />
         </div>

@@ -81,11 +81,11 @@ export default function UploadPhoto({
         setPhotoFiles(updatedFiles);
         updateFiles(updatedFiles); // Sync with parent immediately
     };
-
+    // In UploadPhoto component, update handleSubmit:
     const handleSubmit = () => {
         updateFormData({ zipCode });
-        updateFiles(photoFiles); 
-        onNext();
+        updateFiles(photoFiles);
+        onNext(); // This will now go to payment page (step 11)
     };
 
     const handleBack = () => {

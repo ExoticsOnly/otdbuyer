@@ -6,7 +6,7 @@ import { CarIcon } from "./components/Car";
 import { IPackages } from "./types";
 import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
-import { pricingData } from "@/pricing/pricingData";
+import { pricingData } from "@/pricing/dealer/pricingData";
 
 
 const Packages = ({ setPlan, setStep }: any) => {

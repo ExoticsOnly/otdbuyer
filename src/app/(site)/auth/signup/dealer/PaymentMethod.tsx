@@ -2,7 +2,6 @@
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
-import { Check } from "lucide-react";
 import { Price } from "@/types/priceItem";
 import { useSession } from "next-auth/react";
 
@@ -11,16 +10,11 @@ const PaymentMethod = ({ plan, email }: { plan?: Price; email?: string }) => {
   const { theme } = useTheme();
   const { data: session } = useSession();
 
-  console.log("SSession", session);
-
   const handlePayNow = async () => {
     if (!plan?.priceId) {
       console.log("No pricing plan selected");
       return;
     }
-
-    // setLoading(true);
-    // setError(null);
 
     try {
       const response = await fetch('/api/stripe/payment', {
@@ -30,7 +24,7 @@ const PaymentMethod = ({ plan, email }: { plan?: Price; email?: string }) => {
         },
         body: JSON.stringify({
           priceId: plan.priceId,
-          email: email, // Add actual userId if available from session/context
+          email: email, 
         }),
       });
 
@@ -48,8 +42,6 @@ const PaymentMethod = ({ plan, email }: { plan?: Price; email?: string }) => {
       }
     } catch (err) {
       console.error('Payment error:', err);
-      // setError(err instanceof Error ? err.message : 'Payment failed');
-      // setLoading(false);
     }
   };
 

@@ -7,7 +7,11 @@ import type Stripe from "stripe";
 export async function POST(request: Request) {
   try {
     const data = await request.json();
-    const { priceId, email } = data;
+    const {
+      priceId,
+      email,
+      successUrl = `/thank-you?session_id={CHECKOUT_SESSION_ID}`,
+    } = data;
 
     // Validate required fields
     if (!priceId) {
@@ -21,9 +25,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
 
-    const successUrl = absoluteUrl(
-      `/thank-you?session_id={CHECKOUT_SESSION_ID}`
-    );
+     const absoluteSuccessUrl = absoluteUrl(successUrl);
     const cancelUrl = absoluteUrl("/signup");
 
     // Check if user exists in database
@@ -117,7 +119,7 @@ export async function POST(request: Request) {
         },
       ],
       mode: "subscription",
-      success_url: successUrl,
+      success_url: absoluteSuccessUrl,
       cancel_url: cancelUrl,
       allow_promotion_codes: true,
       billing_address_collection: "required",
