@@ -13,52 +13,52 @@ export async function POST(req: NextRequest) {
     // Build a comprehensive prompt with all vehicle details
     const prompt = `You are an expert automotive pricing analyst. Based on the following vehicle details, predict a fair market "Out The Door" (OTD) price in USD. The OTD price should include the vehicle price, taxes, fees, and other typical costs a buyer would pay.
 
-Vehicle Details:
-- Year: ${vehicleData.year || "Unknown"}
-- Make: ${vehicleData.make || "Unknown"}
-- Model: ${vehicleData.model || "Unknown"}
-- Trim: ${vehicleData.trim || "Unknown"}
-- Mileage: ${vehicleData.mileage || "Unknown"} miles
-- VIN: ${vehicleData.vin || "Not provided"}
+        Vehicle Details:
+        - Year: ${vehicleData.year || "Unknown"}
+        - Make: ${vehicleData.make || "Unknown"}
+        - Model: ${vehicleData.model || "Unknown"}
+        - Trim: ${vehicleData.trim || "Unknown"}
+        - Mileage: ${vehicleData.mileage || "Unknown"} miles
+        - VIN: ${vehicleData.vin || "Not provided"}
 
-Specifications:
-- Engine: ${vehicleData.engine || "Unknown"}
-- Transmission: ${vehicleData.transmission || "Unknown"}
-- Drive Type: ${vehicleData.driveType || "Unknown"}
-- Body Style: ${vehicleData.style || "Unknown"}
-- Fuel Type: ${vehicleData.fuelType || "Unknown"}
-- Exterior Color: ${vehicleData.exteriorColor || "Unknown"}
-- Interior Color: ${vehicleData.interiorColor || "Unknown"}
+        Specifications:
+        - Engine: ${vehicleData.engine || "Unknown"}
+        - Transmission: ${vehicleData.transmission || "Unknown"}
+        - Drive Type: ${vehicleData.driveType || "Unknown"}
+        - Body Style: ${vehicleData.style || "Unknown"}
+        - Fuel Type: ${vehicleData.fuelType || "Unknown"}
+        - Exterior Color: ${vehicleData.exteriorColor || "Unknown"}
+        - Interior Color: ${vehicleData.interiorColor || "Unknown"}
 
-Condition:
-- Title Type: ${vehicleData.titleType || "Unknown"}
-- Ownership Type: ${vehicleData.ownershipType || "Unknown"}
-- Has Accident History: ${vehicleData.hasAccident ? "Yes" : "No"}
-- Number of Keys: ${vehicleData.numberOfKeys || "Unknown"}
-- Tires Condition: ${vehicleData.tiresCondition || "Unknown"}
+        Condition:
+        - Title Type: ${vehicleData.titleType || "Unknown"}
+        - Ownership Type: ${vehicleData.ownershipType || "Unknown"}
+        - Has Accident History: ${vehicleData.hasAccident ? "Yes" : "No"}
+        - Number of Keys: ${vehicleData.numberOfKeys || "Unknown"}
+        - Tires Condition: ${vehicleData.tiresCondition || "Unknown"}
 
-Safety Features:
-${vehicleData.safetyFeatures?.length > 0 ? vehicleData.safetyFeatures.join(", ") : "None specified"}
+        Safety Features:
+        ${vehicleData.safetyFeatures?.length > 0 ? vehicleData.safetyFeatures.join(", ") : "None specified"}
 
-Package Options:
-${vehicleData.packageOptions?.length > 0 ? vehicleData.packageOptions.join(", ") : "None specified"}
+        Package Options:
+        ${vehicleData.packageOptions?.length > 0 ? vehicleData.packageOptions.join(", ") : "None specified"}
 
-Location:
-- ZIP Code: ${vehicleData.zipCode || "Unknown"}
+        Location:
+        - ZIP Code: ${vehicleData.zipCode || "Unknown"}
 
-Please provide:
-1. A realistic OTD price estimate
-2. Brief justification (2-3 sentences)
+        Please provide:
+        1. A realistic OTD price estimate
+        2. Brief justification (2-3 sentences)
 
-Return your response in the following JSON format:
-{
-  "otdPrice": <number>,
-  "confidence": "<high|medium|low>",
-  "justification": "<your explanation>"
-}`;
+        Return your response in the following JSON format:
+        {
+        "otdPrice": <number>,
+        "confidence": "<high|medium|low>",
+        "justification": "<your explanation>"
+        }`;
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini", // Cost-effective model
+      model: "gpt-4o-mini", 
       messages: [
         {
           role: "system",
@@ -71,7 +71,7 @@ Return your response in the following JSON format:
         },
       ],
       response_format: { type: "json_object" },
-      temperature: 0.3, // Lower temperature for more consistent pricing
+      temperature: 0.3, 
     });
 
     const responseContent = completion.choices[0]?.message?.content;

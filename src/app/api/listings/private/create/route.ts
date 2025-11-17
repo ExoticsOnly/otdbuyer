@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { uploadMultiplePhotos } from "@/lib/s3-helpers";
+import { stripe } from "@/lib/stripe";
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +22,64 @@ export async function POST(req: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // ✅ Retrieve Stripe checkout session and subscription details
+    let subscriptionId: string | null = null;
+    let subscriptionStatus: string | null = null;
+    let subscriptionEndsAt: Date | null = null;
+    let stripePriceId: string | null = null;
+    let paymentStatus: string = "pending";
+
+    if (stripeSessionId) {
+      try {
+        const checkoutSession =
+          await stripe.checkout.sessions.retrieve(stripeSessionId);
+
+        if (checkoutSession.subscription) {
+          const subscription = await stripe.subscriptions.retrieve(
+            checkoutSession.subscription as string
+          );
+
+          subscriptionId = subscription.id;
+          subscriptionStatus = subscription.status;
+
+          // ✅ Fix: Safely access current_period_end
+          const periodEnd = (subscription as any).current_period_end;
+          if (periodEnd && typeof periodEnd === "number") {
+            subscriptionEndsAt = new Date(periodEnd * 1000);
+            console.log("Subscription ends at:", subscriptionEndsAt);
+          } else {
+            console.warn("Invalid current_period_end:", periodEnd);
+          }
+
+          // ✅ Fix: Safely access price ID
+          const items = (subscription as any).items;
+          if (items?.data?.[0]?.price?.id) {
+            stripePriceId = items.data[0].price.id;
+          }
+
+          if (
+            subscription.status === "active" ||
+            subscription.status === "trialing"
+          ) {
+            paymentStatus = "completed";
+          } else if (subscription.status === "past_due") {
+            paymentStatus = "failed";
+          }
+        }
+
+        console.log("Payment details retrieved from Stripe:", {
+          subscriptionId,
+          subscriptionStatus,
+          subscriptionEndsAt,
+          stripePriceId,
+          paymentStatus,
+        });
+      } catch (stripeError) {
+        console.error("Error retrieving Stripe session:", stripeError);
+        // Continue without payment details if Stripe call fails
+      }
     }
 
     // Extract safety features
@@ -62,7 +121,7 @@ export async function POST(req: NextRequest) {
         console.log("Predicting OTD price using AI...");
 
         const priceResponse = await fetch(
-          `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/listings/private/predict-price`,
+          `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/listings/predict-price`,
           {
             method: "POST",
             headers: {
@@ -86,14 +145,15 @@ export async function POST(req: NextRequest) {
             `AI predicted OTD price: $${predictedOtdPrice} (${priceData.prediction.confidence} confidence)`
           );
           console.log(`Justification: ${priceData.prediction.justification}`);
+        } else {
+          console.log("Price prediction failed:", priceResponse.status);
         }
       } catch (priceError) {
         console.error("Error predicting price:", priceError);
-        // Continue without predicted price
       }
     }
 
-    // Create listing
+    // Create listing with payment details
     const listing = await prisma.carListing.create({
       data: {
         user: { connect: { id: user.id } },
@@ -136,12 +196,25 @@ export async function POST(req: NextRequest) {
 
         sellerType: user.companyId ? "dealer" : "private",
 
-        status: "published",
+        // ✅ Payment and subscription details
+        stripeSessionId: stripeSessionId || null,
+        stripePriceId: stripePriceId,
+        paymentStatus: paymentStatus,
+        subscriptionId: subscriptionId,
+        subscriptionStatus: subscriptionStatus,
+        subscriptionEndsAt: subscriptionEndsAt, // Will be null if invalid
+
+        status:
+          paymentStatus === "completed" ||
+          subscriptionStatus === "active" ||
+          subscriptionStatus === "trialing"
+            ? "published"
+            : "pending",
 
         listingPrice: vehicleData.listingPrice
           ? parseFloat(vehicleData.listingPrice)
           : null,
-        otdPrice: predictedOtdPrice, // ✅ Use AI-predicted price
+        otdPrice: predictedOtdPrice,
 
         fuelType:
           vehicleData.vinDecodedRaw?.find(
@@ -156,7 +229,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    console.log("Listing created, now processing photos...");
+    console.log("Listing created with payment details:", {
+      listingId: listing.id,
+      stripeSessionId: listing.stripeSessionId,
+      subscriptionId: listing.subscriptionId,
+      paymentStatus: listing.paymentStatus,
+      status: listing.status,
+    });
 
     // Upload photos to S3
     let photoUrls: string[] = [];
@@ -206,6 +285,12 @@ export async function POST(req: NextRequest) {
       listingId: listing.id,
       photoUrls: photoUrls,
       predictedPrice: predictedOtdPrice,
+      paymentDetails: {
+        stripeSessionId: listing.stripeSessionId,
+        subscriptionId: listing.subscriptionId,
+        subscriptionStatus: listing.subscriptionStatus,
+        paymentStatus: listing.paymentStatus,
+      },
       message: "Listing created successfully",
     });
   } catch (err) {

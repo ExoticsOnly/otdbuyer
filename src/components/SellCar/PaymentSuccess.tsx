@@ -43,7 +43,7 @@ export default function PaymentSuccess({ formData }: Props) {
             // Mark as in progress immediately
             hasCreatedListing.current = true;
 
-            const sessionId = 'testing123';
+            const sessionId = searchParams.get("session_id");
 
             try {
                 console.log("Creating listing with data:", formData);
