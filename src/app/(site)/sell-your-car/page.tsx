@@ -231,13 +231,6 @@ export default function SellYouCarClient() {
 
     return (
         <div className="max-w-5xl mx-auto px-4 py-8 my-20 ">
-            {/* Debug: Show photo count */}
-            {currentStep === 9 && (
-                <div className="mb-4 p-2 bg-blue-100 dark:bg-blue-900 rounded">
-                    Photos in storage: {fileStorageRef.current.length}
-                </div>
-            )}
-
             {/* Current step component */}
             <CurrentStepComponent {...componentProps} />
         </div>

@@ -13,10 +13,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Parse JSON body (now we can use JSON since photos are base64 strings)
     const { formData: vehicleData, stripeSessionId } = await req.json();
 
-    // Get user from database
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
     });
@@ -25,7 +23,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Extract safety features from vehicleData
+    // Extract safety features
     const safetyFeatures: string[] = [];
     if (vehicleData.vinDecodedRaw && Array.isArray(vehicleData.vinDecodedRaw)) {
       const isOn = (key: string) => {
@@ -54,12 +52,52 @@ export async function POST(req: NextRequest) {
         safetyFeatures.push("Auto High-Beam");
     }
 
-    // Create listing first (without images)
+    // ✅ Predict OTD price using AI if not provided
+    let predictedOtdPrice = vehicleData.otdPrice
+      ? parseFloat(vehicleData.otdPrice)
+      : null;
+
+    if (!predictedOtdPrice) {
+      try {
+        console.log("Predicting OTD price using AI...");
+
+        const priceResponse = await fetch(
+          `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/listings/private/predict-price`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              ...vehicleData,
+              safetyFeatures,
+              fuelType:
+                vehicleData.vinDecodedRaw?.find(
+                  (r: any) => r.Variable === "Fuel Type - Primary"
+                )?.Value || null,
+            }),
+          }
+        );
+
+        if (priceResponse.ok) {
+          const priceData = await priceResponse.json();
+          predictedOtdPrice = priceData.prediction.otdPrice;
+          console.log(
+            `AI predicted OTD price: $${predictedOtdPrice} (${priceData.prediction.confidence} confidence)`
+          );
+          console.log(`Justification: ${priceData.prediction.justification}`);
+        }
+      } catch (priceError) {
+        console.error("Error predicting price:", priceError);
+        // Continue without predicted price
+      }
+    }
+
+    // Create listing
     const listing = await prisma.carListing.create({
       data: {
         user: { connect: { id: user.id } },
 
-        // Vehicle basics
         vin: vehicleData.vin,
         year: vehicleData.year ? parseInt(vehicleData.year) : null,
         make: vehicleData.make,
@@ -103,9 +141,7 @@ export async function POST(req: NextRequest) {
         listingPrice: vehicleData.listingPrice
           ? parseFloat(vehicleData.listingPrice)
           : null,
-        otdPrice: vehicleData.otdPrice
-          ? parseFloat(vehicleData.otdPrice)
-          : null,
+        otdPrice: predictedOtdPrice, // ✅ Use AI-predicted price
 
         fuelType:
           vehicleData.vinDecodedRaw?.find(
@@ -122,7 +158,7 @@ export async function POST(req: NextRequest) {
 
     console.log("Listing created, now processing photos...");
 
-    // Now upload photos to S3 if they exist
+    // Upload photos to S3
     let photoUrls: string[] = [];
 
     if (vehicleData.photos && vehicleData.photos.length > 0) {
@@ -131,11 +167,9 @@ export async function POST(req: NextRequest) {
           `Converting ${vehicleData.photos.length} base64 images to Files...`
         );
 
-        // Convert base64 strings to File objects
         const photoFiles: File[] = vehicleData.photos
           .map((base64String: string, index: number) => {
             try {
-              // Convert base64 to File
               return base64ToFile(base64String, `photo-${index + 1}.jpg`);
             } catch (error) {
               console.error(`Error converting photo ${index}:`, error);
@@ -146,7 +180,6 @@ export async function POST(req: NextRequest) {
 
         console.log(`Successfully converted ${photoFiles.length} images`);
 
-        // Upload files to S3
         if (photoFiles.length > 0) {
           console.log("Uploading photos to S3...");
           const uploadedUrls = await uploadMultiplePhotos(
@@ -157,7 +190,6 @@ export async function POST(req: NextRequest) {
           photoUrls = uploadedUrls;
           console.log("Photos uploaded successfully:", photoUrls);
 
-          // Update listing with photo URLs
           await prisma.carListing.update({
             where: { id: listing.id },
             data: { images: photoUrls },
@@ -166,7 +198,6 @@ export async function POST(req: NextRequest) {
         }
       } catch (uploadError) {
         console.error("Error uploading photos:", uploadError);
-        // Don't fail the listing creation, just log the error
       }
     }
 
@@ -174,6 +205,7 @@ export async function POST(req: NextRequest) {
       success: true,
       listingId: listing.id,
       photoUrls: photoUrls,
+      predictedPrice: predictedOtdPrice,
       message: "Listing created successfully",
     });
   } catch (err) {
@@ -188,9 +220,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// Helper function to convert base64 to File
 function base64ToFile(base64String: string, filename: string): File {
-  // Remove data URL prefix if present
   const arr = base64String.split(",");
   const mime = arr[0].match(/:(.*?);/)?.[1] || "image/jpeg";
   const bstr = atob(arr[arr.length - 1]);
