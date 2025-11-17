@@ -40,31 +40,16 @@ export default function PaymentSuccess({ formData }: Props) {
                 return;
             }
 
-            // Wait for session to load
-            if (sessionStatus === "loading") {
-                return;
-            }
-
-            if (!session?.user) {
-                setError("Please sign in to create a listing");
-                setLoading(false);
-                return;
-            }
-
-            const sessionId = searchParams.get("session_id");
-
-            if (!sessionId) {
-                setError("Payment session not found");
-                setLoading(false);
-                return;
-            }
-
-            // ✅ Mark as in progress
+            // Mark as in progress immediately
             hasCreatedListing.current = true;
+
+            const sessionId = 'testing123';
 
             try {
                 console.log("Creating listing with data:", formData);
+                console.log("Photos to upload:", formData.photos?.length || 0);
 
+                // Send as JSON (photos are now base64 strings)
                 const response = await fetch("/api/listings/private/create", {
                     method: "POST",
                     headers: {
@@ -84,10 +69,9 @@ export default function PaymentSuccess({ formData }: Props) {
                 const data = await response.json();
 
                 if (!response.ok) {
-                    // If it's a duplicate, that's okay - just use the existing listing
                     if (data.code === "DUPLICATE_LISTING" || response.status === 409) {
                         console.log("Listing already exists");
-                        // You might want to fetch the existing listing ID here
+                        setListingId(data.listingId);
                         setLoading(false);
                         sessionStorage.removeItem(STORAGE_KEY);
                         return;
@@ -95,12 +79,16 @@ export default function PaymentSuccess({ formData }: Props) {
                     throw new Error(data.error || data.details || "Failed to create listing");
                 }
 
+                console.log("Listing created successfully:", data);
+                console.log("Photo URLs:", data.photoUrls);
+
+                // Set listing ID and stop loading
                 setListingId(data.listingId);
+                setLoading(false);
 
                 // Clear session storage
                 sessionStorage.removeItem(STORAGE_KEY);
 
-                setLoading(false);
             } catch (err: any) {
                 console.error("Error creating listing:", err);
                 setError(err.message || "Failed to create listing");
@@ -110,11 +98,11 @@ export default function PaymentSuccess({ formData }: Props) {
             }
         };
 
-        if (mounted) {
+        // Only call createListing once when component mounts
+        if (mounted && !hasCreatedListing.current) {
             createListing();
         }
-    }, [mounted, session, sessionStatus, searchParams, formData]);
-
+    }, [mounted]); // Only depend on mounted, not formData or other changing values
 
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
@@ -169,7 +157,12 @@ export default function PaymentSuccess({ formData }: Props) {
                     </p>
 
                     <button
-                        onClick={() => router.push("/sell-your-car?step=11")}
+                        onClick={() => {
+                            // Reset the ref to allow retry
+                            hasCreatedListing.current = false;
+                            setError(null);
+                            setLoading(true);
+                        }}
                         className="w-full h-12 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-medium transition-all"
                     >
                         Try Again

@@ -1,152 +1,205 @@
 // app/api/listings/private/create/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
-import { prisma } from "@/libs/prismaDb";
-
-export const dynamic = "force-dynamic";
+import { uploadMultiplePhotos } from "@/lib/s3-helpers";
 
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "Unauthorized - Please sign in" },
-        { status: 401 }
-      );
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { formData, stripeSessionId } = body;
+    // Parse JSON body (now we can use JSON since photos are base64 strings)
+    const { formData: vehicleData, stripeSessionId } = await req.json();
 
-    console.log("Creating listing for user:", session.user.id);
+    // Get user from database
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+    });
 
-    // ✅ Check if listing already exists with this Stripe session
-    if (stripeSessionId) {
-      const existingListing = await prisma.carListing.findUnique({
-        where: {
-          stripeSessionId: stripeSessionId,
-        },
-      });
-
-      if (existingListing) {
-        console.log(
-          "Listing already exists, returning existing:",
-          existingListing.id
-        );
-        return NextResponse.json(
-          {
-            success: true,
-            listingId: existingListing.id,
-            message: "Listing already exists",
-            alreadyExists: true,
-          },
-          { status: 200 }
-        );
-      }
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Validate required fields
-    if (!formData.make || !formData.model || !formData.year) {
-      return NextResponse.json(
-        { error: "Missing required vehicle information" },
-        { status: 400 }
-      );
+    // Extract safety features from vehicleData
+    const safetyFeatures: string[] = [];
+    if (vehicleData.vinDecodedRaw && Array.isArray(vehicleData.vinDecodedRaw)) {
+      const isOn = (key: string) => {
+        const v = vehicleData.vinDecodedRaw.find(
+          (r: any) => r.Variable === key
+        )?.Value;
+        return v === "Standard" || v === "Optional";
+      };
+
+      if (isOn("Anti-lock Braking System (ABS)")) safetyFeatures.push("ABS");
+      if (isOn("Electronic Stability Control (ESC)"))
+        safetyFeatures.push("ESC");
+      if (isOn("Traction Control")) safetyFeatures.push("Traction Control");
+      if (isOn("Forward Collision Warning (FCW)")) safetyFeatures.push("FCW");
+      if (isOn("Crash Imminent Braking (CIB)")) safetyFeatures.push("CIB");
+      if (isOn("Dynamic Brake Support (DBS)")) safetyFeatures.push("DBS");
+      if (isOn("Pedestrian Automatic Emergency Braking (PAEB)"))
+        safetyFeatures.push("PAEB");
+      if (isOn("Blind Spot Warning (BSW)")) safetyFeatures.push("Blind Spot");
+      if (isOn("Lane Departure Warning (LDW)")) safetyFeatures.push("LDW");
+      if (isOn("Lane Keeping Assistance (LKA)")) safetyFeatures.push("LKA");
+      if (isOn("Backup Camera")) safetyFeatures.push("Backup Camera");
+      if (isOn("Daytime Running Light (DRL)")) safetyFeatures.push("DRL");
+      if (isOn("Adaptive Driving Beam (ADB)")) safetyFeatures.push("ADB");
+      if (isOn("Semiautomatic Headlamp Beam Switching"))
+        safetyFeatures.push("Auto High-Beam");
     }
 
-    // Create the car listing
+    // Create listing first (without images)
     const listing = await prisma.carListing.create({
       data: {
-        // Basic vehicle info
-        vin: formData.vin || null,
-        make: formData.make,
-        model: formData.model,
-        year: formData.year ? parseInt(formData.year) : null,
-        trim: formData.trim || null,
-        style: formData.style || null,
-        engine: formData.engine || null,
-        mileage: formData.mileage ? parseInt(formData.mileage) : null,
-        transmission: formData.transmission || null,
-        driveType: formData.driveType || null,
-        zipcode: formData.zipCode || formData.vehicleLocation || null,
+        user: { connect: { id: user.id } },
 
-        // License plate
-        licensePlate: formData.licensePlate || null,
+        // Vehicle basics
+        vin: vehicleData.vin,
+        year: vehicleData.year ? parseInt(vehicleData.year) : null,
+        make: vehicleData.make,
+        model: vehicleData.model,
+        trim: vehicleData.trim,
+        style: vehicleData.style,
+        bodyType: vehicleData.style,
+        engine: vehicleData.engine,
+        transmission: vehicleData.transmission,
+        driveType: vehicleData.driveType,
+        mileage: vehicleData.mileage ? parseInt(vehicleData.mileage) : null,
 
-        // Colors
-        exteriorColor: formData.exteriorColor || null,
-        interiorColor: formData.interiorColor || null,
+        cylinders: vehicleData.engine?.match(/(\d+)-Cylinder/)?.[1] || null,
 
-        // Vehicle history
-        titleType: formData.titleType || null,
-        ownershipType: formData.ownershipType || null,
-        hasAccident: formData.hasAccident || false,
+        exteriorColor: vehicleData.exteriorColor,
+        interiorColor: vehicleData.interiorColor,
 
-        // Contact information
-        contactName: formData.contactName || null,
-        contactPhone: formData.contactPhone || null,
-        contactEmail: formData.contactEmail || session.user.email || null,
+        zipcode: vehicleData.zipCode,
+        licensePlate: vehicleData.licensePlate,
 
-        // Vehicle condition
-        numberOfKeys: formData.numberOfKeys
-          ? parseInt(formData.numberOfKeys)
+        titleType: vehicleData.titleType,
+        ownershipType: vehicleData.ownershipType,
+        hasAccident: vehicleData.hasAccident || false,
+
+        numberOfKeys: vehicleData.numberOfKeys
+          ? parseInt(vehicleData.numberOfKeys)
           : null,
-        tiresCondition: formData.tiresLastReplaced || null,
+        tiresCondition: vehicleData.tiresLastReplaced,
 
-        // Seller type and user
-        sellerType: "private",
-        userId: session.user.id,
-        companyId: null,
+        contactName: vehicleData.contactName,
+        contactPhone: vehicleData.contactPhone,
+        contactEmail: vehicleData.contactEmail || session.user.email,
 
-        // Payment info
-        stripeSessionId: stripeSessionId || null,
-        stripePriceId: formData.selectedPriceId || null,
-        paymentStatus: "completed",
+        safetyFeatures: safetyFeatures,
+        exteriorFeatures: vehicleData.packageOptions || [],
 
-        // Status
+        sellerType: user.companyId ? "dealer" : "private",
+
         status: "published",
 
-        // Default values
-        images: [],
+        listingPrice: vehicleData.listingPrice
+          ? parseFloat(vehicleData.listingPrice)
+          : null,
+        otdPrice: vehicleData.otdPrice
+          ? parseFloat(vehicleData.otdPrice)
+          : null,
+
+        fuelType:
+          vehicleData.vinDecodedRaw?.find(
+            (r: any) => r.Variable === "Fuel Type - Primary"
+          )?.Value || null,
+
+        seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
+
         daysListed: 0,
         inquiries: 0,
-        listingPrice: 0,
-        otdPrice: 0,
+        images: [],
       },
     });
 
-    console.log("Listing created successfully:", listing.id);
+    console.log("Listing created, now processing photos...");
 
-    return NextResponse.json(
-      {
-        success: true,
-        listingId: listing.id,
-        message: "Listing created successfully",
-        alreadyExists: false,
-      },
-      { status: 201 }
-    );
-  } catch (error: any) {
-    console.error("Error creating listing:", error);
+    // Now upload photos to S3 if they exist
+    let photoUrls: string[] = [];
 
-    // Handle unique constraint errors gracefully
-    if (error.code === "P2002") {
-      return NextResponse.json(
-        {
-          error: "This listing has already been created",
-          code: "DUPLICATE_LISTING",
-        },
-        { status: 409 }
-      );
+    if (vehicleData.photos && vehicleData.photos.length > 0) {
+      try {
+        console.log(
+          `Converting ${vehicleData.photos.length} base64 images to Files...`
+        );
+
+        // Convert base64 strings to File objects
+        const photoFiles: File[] = vehicleData.photos
+          .map((base64String: string, index: number) => {
+            try {
+              // Convert base64 to File
+              return base64ToFile(base64String, `photo-${index + 1}.jpg`);
+            } catch (error) {
+              console.error(`Error converting photo ${index}:`, error);
+              return null;
+            }
+          })
+          .filter(Boolean) as File[];
+
+        console.log(`Successfully converted ${photoFiles.length} images`);
+
+        // Upload files to S3
+        if (photoFiles.length > 0) {
+          console.log("Uploading photos to S3...");
+          const uploadedUrls = await uploadMultiplePhotos(
+            photoFiles,
+            user.id.toString(),
+            listing.id.toString()
+          );
+          photoUrls = uploadedUrls;
+          console.log("Photos uploaded successfully:", photoUrls);
+
+          // Update listing with photo URLs
+          await prisma.carListing.update({
+            where: { id: listing.id },
+            data: { images: photoUrls },
+          });
+          console.log("Listing updated with photo URLs");
+        }
+      } catch (uploadError) {
+        console.error("Error uploading photos:", uploadError);
+        // Don't fail the listing creation, just log the error
+      }
     }
 
+    return NextResponse.json({
+      success: true,
+      listingId: listing.id,
+      photoUrls: photoUrls,
+      message: "Listing created successfully",
+    });
+  } catch (err) {
+    console.error("Error creating listing:", err);
     return NextResponse.json(
       {
         error: "Failed to create listing",
-        details: error.message,
+        details: err instanceof Error ? err.message : String(err),
       },
       { status: 500 }
     );
   }
+}
+
+// Helper function to convert base64 to File
+function base64ToFile(base64String: string, filename: string): File {
+  // Remove data URL prefix if present
+  const arr = base64String.split(",");
+  const mime = arr[0].match(/:(.*?);/)?.[1] || "image/jpeg";
+  const bstr = atob(arr[arr.length - 1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+
+  return new File([u8arr], filename, { type: mime });
 }

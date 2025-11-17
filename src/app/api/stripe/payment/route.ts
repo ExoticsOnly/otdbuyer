@@ -10,7 +10,8 @@ export async function POST(request: Request) {
     const {
       priceId,
       email,
-      successUrl = `/thank-you?session_id={CHECKOUT_SESSION_ID}`,
+      successUrl = `/sell-your-car?step=12&session_id={CHECKOUT_SESSION_ID}`,
+      listingData, // Important: pass listing metadata to track which listing this subscription is for
     } = data;
 
     // Validate required fields
@@ -25,8 +26,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
 
-     const absoluteSuccessUrl = absoluteUrl(successUrl);
-    const cancelUrl = absoluteUrl("/signup");
+    const absoluteSuccessUrl = absoluteUrl(successUrl);
+    const cancelUrl = absoluteUrl("/sell-your-car?step=11");
 
     // Check if user exists in database
     let user = await prisma.user.findUnique({
@@ -39,37 +40,8 @@ export async function POST(request: Request) {
       // User exists and has a Stripe customer ID
       stripeCustomerId = user.customerId;
 
-      // Check if they already have an active subscription
-      if (user.subscriptionId) {
-        try {
-          const existingSubscription = await stripe.subscriptions.retrieve(
-            user.subscriptionId
-          );
-
-          if (
-            existingSubscription.status === "active" ||
-            existingSubscription.status === "trialing"
-          ) {
-            // Redirect to billing portal instead
-            const billingSession = await stripe.billingPortal.sessions.create({
-              customer: stripeCustomerId,
-              return_url: absoluteUrl("/user/billing"),
-            });
-
-            return NextResponse.json(
-              {
-                url: billingSession.url,
-                message: "You already have an active subscription",
-              },
-              { status: 200 }
-            );
-          }
-        } catch (error) {
-          console.log(
-            "Subscription no longer exists, continuing with checkout"
-          );
-        }
-      }
+      // ✅ REMOVED: Don't check for existing subscriptions
+      // Allow multiple subscriptions to the same product (one per listing)
     } else {
       // Check if customer exists in Stripe by email
       const existingCustomers = await stripe.customers.list({
@@ -108,17 +80,18 @@ export async function POST(request: Request) {
       }
     }
 
-    // Create checkout session with the customer ID
+    // ✅ Create checkout session for RECURRING SUBSCRIPTION
+    // Each listing will have its own separate subscription
     const sessionConfig: Stripe.Checkout.SessionCreateParams = {
-      customer: stripeCustomerId, // Use customer ID to prevent email changes
+      customer: stripeCustomerId,
       payment_method_types: ["card", "amazon_pay"],
       line_items: [
         {
-          price: priceId,
+          price: priceId, // Your monthly recurring price ID
           quantity: 1,
         },
       ],
-      mode: "subscription",
+      mode: "subscription", // ✅ Keep as "subscription" for monthly recurring
       success_url: absoluteSuccessUrl,
       cancel_url: cancelUrl,
       allow_promotion_codes: true,
@@ -126,11 +99,27 @@ export async function POST(request: Request) {
       metadata: {
         email: email.toLowerCase(),
         priceId: priceId,
+        // ✅ IMPORTANT: Add listing metadata to track which listing this subscription is for
+        ...(listingData && {
+          listingVin: listingData.vin,
+          vehicleYear: listingData.year,
+          vehicleMake: listingData.make,
+          vehicleModel: listingData.model,
+        }),
       },
       subscription_data: {
         metadata: {
           email: email.toLowerCase(),
+          // ✅ Add listing identifiers to subscription metadata
+          ...(listingData && {
+            listingVin: listingData.vin,
+            vehicleYear: listingData.year,
+            vehicleMake: listingData.make,
+            vehicleModel: listingData.model,
+          }),
         },
+        // ✅ Optional: Add trial period
+        // trial_period_days: 7, // 7-day free trial
       },
     };
 

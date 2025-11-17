@@ -6,6 +6,9 @@ import { useTheme } from "next-themes";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
 
+import { useRef } from "react";
+import { createListingAction } from "@/app/actions/private/createListing";
+
 type Props = {
     formData: VehicleFormData;
     updateFormData: (data: Partial<VehicleFormData>) => void;
@@ -14,6 +17,8 @@ type Props = {
     isFirstStep: boolean;
     isLastStep: boolean;
 };
+
+const STORAGE_KEY = "vehicle_form_data";
 
 export default function SellerInformation({
     formData,
@@ -28,17 +33,19 @@ export default function SellerInformation({
 
     const [contactName, setContactName] = useState(formData.contactName || "");
     const [contactPhone, setContactPhone] = useState(formData.contactPhone || "");
-    const [vehicleLocation, setVehicleLocation] = useState(formData.vehicleLocation || "");
+    const [zipCode, setZipCode] = useState(formData.zipCode || "");
 
     const [errors, setErrors] = useState({
         contactName: "",
         contactPhone: "",
-        vehicleLocation: "",
+        zipCode: "",
     });
 
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    const fileStorageRef = useRef<File[]>([]);
 
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
@@ -80,19 +87,19 @@ export default function SellerInformation({
     const handleNext = () => {
         const nameError = validateName(contactName);
         const phoneError = validatePhone(contactPhone);
-        const zipError = validateZipCode(vehicleLocation);
+        const zipError = validateZipCode(zipCode);
 
         setErrors({
             contactName: nameError,
             contactPhone: phoneError,
-            vehicleLocation: zipError,
+            zipCode: zipError,
         });
 
         if (!nameError && !phoneError && !zipError) {
             updateFormData({
                 contactName,
                 contactPhone,
-                vehicleLocation,
+                zipCode,
             });
             onNext();
         }
@@ -124,11 +131,12 @@ export default function SellerInformation({
     };
 
     const handleZipChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setVehicleLocation(e.target.value);
-        if (errors.vehicleLocation) {
-            setErrors({ ...errors, vehicleLocation: "" });
+        setZipCode(e.target.value);
+        if (errors.zipCode) {
+            setErrors({ ...errors, zipCode: "" });
         }
     };
+
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
@@ -215,19 +223,19 @@ export default function SellerInformation({
                             </label>
                             <input
                                 type="text"
-                                value={vehicleLocation}
+                                value={zipCode}
                                 onChange={handleZipChange}
                                 placeholder="12345"
                                 maxLength={10}
-                                className={`w-full px-4 py-3 rounded-lg border text-base leading-6 tracking-[-0.2px] transition-colors ${errors.vehicleLocation
+                                className={`w-full px-4 py-3 rounded-lg border text-base leading-6 tracking-[-0.2px] transition-colors ${errors.zipCode
                                         ? "border-red-500 focus:border-red-500"
                                         : isDark
                                             ? "bg-[#1C1C1E] border-[#636366] text-white placeholder:text-[#636366] focus:border-[#0A84FF]"
                                             : "bg-white border-[#B1B1B1] text-[#424242] placeholder:text-[#B1B1B1] focus:border-[#008CFF]"
                                     } outline-none`}
                             />
-                            {errors.vehicleLocation && (
-                                <span className="text-sm text-red-500">{errors.vehicleLocation}</span>
+                            {errors.zipCode && (
+                                <span className="text-sm text-red-500">{errors.zipCode}</span>
                             )}
                         </div>
                     </div>

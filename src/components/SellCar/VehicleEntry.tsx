@@ -32,7 +32,7 @@ export default function VehicleEntry({
 
     // VIN fields
     const [vin, setVin] = useState(formData.vin || "");
-    const [zipCode, setZipCode] = useState(formData.zipCode || "");
+    // const [zipCode, setZipCode] = useState(formData.zipCode || "");
 
     useEffect(() => {
         setMounted(true);
@@ -40,7 +40,7 @@ export default function VehicleEntry({
 
     const handleNext = async () => {
         if (activeTab === "license") {
-            updateFormData({ licensePlate, licenseState, zipCode });
+            updateFormData({ licensePlate, licenseState });
             onNext();
             return;
         }
@@ -54,15 +54,15 @@ export default function VehicleEntry({
                 // Merge but don't clobber user-entered non-empty values
                 updateFormData({
                     vin,
-                    zipCode,
                     ...mapped,
+                    
                 });
 
                 // Go to your vin-preview step for user confirmation
                 onNext();
             } catch (e) {
                 // Fallback: continue without decoded data
-                updateFormData({ vin, zipCode });
+                updateFormData({ vin });
                 onNext();
             }
         }
@@ -73,8 +73,8 @@ export default function VehicleEntry({
 
     // Validation based on active tab
     const isValid = activeTab === "license"
-        ? licensePlate.length >= 2 && licenseState.length === 2 && zipCode.length >= 5
-        : vin.length === 17 && zipCode.length >= 5;
+        ? licensePlate.length >= 2 && licenseState.length === 2
+        : vin.length === 17 
 
     return (
         <div className="mt-20 flex flex-col justify-center items-center p-10 sm:p-10 gap-8 w-full max-w-[600px] mx-auto rounded-xl bg-white dark:bg-[#070708] border border-border">
@@ -211,7 +211,7 @@ export default function VehicleEntry({
                         </div>
 
                         {/* ZIP Code Input */}
-                        <div className="flex flex-col items-start gap-2 w-full">
+                        {/* <div className="flex flex-col items-start gap-2 w-full">
                             <label
                                 className={`font-medium text-sm leading-5 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
                                     }`}
@@ -229,7 +229,7 @@ export default function VehicleEntry({
                                         : "bg-white text-[#B1B1B1] placeholder:text-[#B1B1B1] border border-[#E8E8E8] focus:border-[#008CFF] focus:outline-none"
                                     }`}
                             />
-                        </div>
+                        </div> */}
                     </div>
                 )}
 
@@ -258,7 +258,7 @@ export default function VehicleEntry({
                         </div>
 
                         {/* ZIP Code Input */}
-                        <div className="flex flex-col items-start gap-2 w-full">
+                        {/* <div className="flex flex-col items-start gap-2 w-full">
                             <label
                                 className={`font-medium text-sm leading-5 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
                                     }`}
@@ -283,7 +283,7 @@ export default function VehicleEntry({
                             >
                                 Where is my VIN code?
                             </a>
-                        </div>
+                        </div> */}
                     </div>
                 )}
 

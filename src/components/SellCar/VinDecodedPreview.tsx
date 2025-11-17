@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { useTheme } from "next-themes";
 
 // Align with the extended VehicleFormData used in the flow
 type VehicleFormData = {
@@ -42,8 +43,6 @@ type Props = {
     isLastStep?: boolean;
 };
 
-const PRIMARY = "#008CFF";
-
 const colorHex = (nameOrHex?: string) => {
     if (!nameOrHex) return "#2A2C2E";
     if (nameOrHex.startsWith("#")) return nameOrHex;
@@ -63,6 +62,11 @@ export default function VinDecodedPreview({
     onNext,
     onBack,
 }: Props) {
+    const { theme, resolvedTheme } = useTheme();
+    const [mounted, setMounted] = React.useState(false);
+
+    React.useEffect(() => setMounted(true), []);
+
     const {
         vin,
         year,
@@ -83,6 +87,9 @@ export default function VinDecodedPreview({
         photos,
         vinDecodedRaw,
     } = formData;
+
+    const currentTheme = mounted ? (resolvedTheme || theme) : "light";
+    const isDark = currentTheme === "dark";
 
     // Helpers to read raw NHTSA variables if present
     const getVar = (key: string) =>
@@ -120,152 +127,183 @@ export default function VinDecodedPreview({
     const plant = [plantCity, plantCountry].filter(Boolean).join(", ") || "—";
 
     return (
-        <div className="mx-auto w-full max-w-[829px] flex flex-col gap-8">
-            {/* Top vehicle card */}
-            <div className="flex justify-center items-start p-8 gap-10 bg-white dark:bg-[#070708] border border-neutral-200 dark:border-[#424242] rounded-xl">
-                <div className="relative w-[366px] h-[130px] bg-white rounded-lg overflow-hidden">
-                    {/* If you later store decoded image, swap here; fallback to placeholder */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src={photos?.[0] || "/assets/car-placeholder.png"}
-                        alt="Vehicle"
-                        className="absolute inset-0 m-auto max-w-[293px] max-h-[409px] object-contain"
-                    />
+        <div className="min-h-screen flex items-center justify-center p-4">
+            <div className="flex flex-row justify-center items-start p-8 gap-10 bg-white dark:bg-[#070708] rounded-xl">
+                {/* Left side: Vehicle Card */}
+                <div className="flex flex-col items-start gap-6 w-[366px] shrink-0">
+                    <div className="relative w-full h-[200px] bg-[#F9FAFB] dark:bg-[#1C1C1E] rounded-lg overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src={photos?.[0] || "/assets/car-placeholder.png"}
+                            alt="Vehicle"
+                            className="absolute inset-0 m-auto max-w-full max-h-full object-contain"
+                        />
+                    </div>
+
+                    <div className="flex flex-col gap-2 w-full">
+                        <h5
+                            className={`font-bold text-[28px] leading-10 tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            {title}
+                        </h5>
+                        <p
+                            className={`text-[20px] leading-7 tracking-[-0.3px] ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            {subline1}
+                        </p>
+                        <p
+                            className={`text-[15px] leading-7 tracking-[-0.3px] ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                }`}
+                        >
+                            {subline2}
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex flex-col gap-2 w-[366px]">
-                    <h5 className="font-bold text-[28px] leading-10 tracking-[-0.5px] text-neutral-900 dark:text-white">
-                        {title}
-                    </h5>
-                    <p className="text-[20px] leading-7 tracking-[-0.3px] text-neutral-900 dark:text-white">
-                        {subline1}
-                    </p>
-                    <p className="text-[15px] leading-7 tracking-[-0.3px] text-neutral-900 dark:text-white">
-                        {subline2}
-                    </p>
-                </div>
-            </div>
+                {/* Right side: Details */}
+                <div
+                    className={`flex flex-col items-start p-8 gap-8 w-auto border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                        }`}
+                >
+                    {/* Header */}
+                    <div className="flex flex-col gap-1">
+                        <span
+                            className={`font-bold text-base ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            VIN: {vin ?? "—"}
+                        </span>
+                        <p
+                            className={`text-[18px] leading-7 font-medium tracking-[-0.3px] ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            Automatically populated vehicle details decoded from your VIN:
+                        </p>
+                    </div>
 
-            {/* Details card */}
-            <div className="flex flex-col p-8 gap-8 bg-white dark:bg-[#070708] border border-neutral-200 dark:border-[#424242] rounded-xl">
-                <div className="flex flex-col gap-1 max-w-[512px]">
-                    <span className="font-bold">VIN: {vin ?? "—"}</span>
-                    <p className="text-[20px] leading-7 font-medium tracking-[-0.3px] text-neutral-900 dark:text-white">
-                        Automatically populated vehicle details decoded from your VIN:
-                    </p>
-                </div>
+                    {/* Key specs */}
+                    <div className="grid grid-cols-[auto_auto] gap-y-3 gap-x-8">
+                        {[
+                            ["Make:", make || "—"],
+                            ["Model:", model || "—"],
+                            ["Year:", year || "—"],
+                            ["Trim:", trim || "—"],
+                            ["Engine:", engine || "—"],
+                            ["Transmission:", transmission || "—"],
+                            ["Fuel Type:", fuelType || "—"],
+                            ["Drive Type:", driveType || "—"],
+                            ["Body Class:", style || "—"],
+                            ["Doors:", doors || "—"],
+                            ["Steering:", steering || "—"],
+                            ["Plant:", plant],
+                            ["Mileage:", mileage || "—"],
+                        ].map(([label, value]) => (
+                            <React.Fragment key={label}>
+                                <span
+                                    className={`text-[16px] leading-6 font-medium whitespace-nowrap ${isDark ? "text-white" : "text-[#424242]"
+                                        }`}
+                                >
+                                    {label}
+                                </span>
+                                <span
+                                    className={`text-[16px] leading-6 ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                        }`}
+                                >
+                                    {value as string}
+                                </span>
+                            </React.Fragment>
+                        ))}
 
-                {/* Key specs */}
-                <div className="grid grid-cols-[206px_minmax(0,1fr)_auto] gap-y-2">
-                    {[
-                        ["Make:", make || "—"],
-                        ["Model:", model || "—"],
-                        ["Year:", year || "—"],
-                        ["Trim:", trim || "—"],
-                        ["Engine:", engine || "—"],
-                        ["Transmission:", transmission || "—"],
-                        ["Fuel Type:", fuelType || "—"],
-                        ["Drive Type:", driveType || "—"],
-                        ["Body Class:", style || "—"],
-                        ["Doors:", doors || "—"],
-                        ["Steering:", steering || "—"],
-                        ["Plant:", plant],
-                        ["Mileage:", mileage || "—"],
-                    ].map(([label, value]) => (
-                        <div key={label} className="contents">
-                            <span className="text-[18px] leading-7 font-medium text-neutral-900 dark:text-white whitespace-nowrap">
-                                {label}
-                            </span>
-                            <span className="min-w-0 text-[18px] leading-7 text-neutral-900 dark:text-white whitespace-nowrap truncate">
-                                {value as string}
-                            </span>
-                            <span />
-                        </div>
-                    ))}
-
-                    {/* Color with swatch */}
-                    <div className="contents">
-                        <span className="text-[18px] leading-7 font-medium text-neutral-900 dark:text-white whitespace-nowrap">
+                        {/* Color with swatch */}
+                        <span
+                            className={`text-[16px] leading-6 font-medium whitespace-nowrap ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
                             Color:
                         </span>
-                        <div className="min-w-0 flex items-center gap-2">
-                            <span className="min-w-0 text-[18px] leading-7 text-neutral-900 dark:text-white whitespace-nowrap truncate">
+                        <div className="flex items-center gap-2">
+                            <span
+                                className={`text-[16px] leading-6 ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                    }`}
+                            >
                                 {exteriorColor || "Phantom Black"}
                             </span>
                             <span
                                 aria-hidden
-                                className="shrink-0 w-7 h-7 rounded-full border border-neutral-300 dark:border-[#424242]"
-                                style={{ background: colorHex(exteriorColor ?? "Phantom Black") }}
+                                className={`shrink-0 w-6 h-6 rounded-full border ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                                    }`}
+                                style={{
+                                    background: colorHex(exteriorColor ?? "Phantom Black"),
+                                }}
                             />
                         </div>
-                        <span />
+
+                        {/* License Plate */}
+                        <span
+                            className={`text-[16px] leading-6 font-medium whitespace-nowrap ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            License Plate:
+                        </span>
+                        <span
+                            className={`text-[16px] leading-6 ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                }`}
+                        >
+                            {licensePlate || "—"}
+                        </span>
                     </div>
 
-                    {/* VIN and Plate */}
-                    {[
-                        ["VIN:", vin || "—"],
-                        ["License Plate Number:", licensePlate || "—"],
-                    ].map(([label, value]) => (
-                        <div key={label} className="contents">
-                            <span className="text-[18px] leading-7 font-medium text-neutral-900 dark:text-white whitespace-nowrap">
-                                {label}
-                            </span>
-                            <span className="min-w-0 text-[18px] leading-7 text-neutral-900 dark:text-white whitespace-nowrap truncate">
-                                {value as string}
-                            </span>
-                            <span />
+                    {/* Safety / ADAS chips */}
+                    {safetyChips.length > 0 && (
+                        <div className="flex flex-col gap-3">
+                            <div
+                                className={`text-[16px] leading-6 font-medium ${isDark ? "text-white" : "text-[#424242]"
+                                    }`}
+                            >
+                                Safety & ADAS:
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {safetyChips.map((chip) => (
+                                    <span
+                                        key={chip}
+                                        className={`px-3 py-1.5 rounded-full text-sm border ${isDark
+                                                ? "border-[#38383A] text-[#A1A1AA]"
+                                                : "border-[#E2E2E2] text-[#737373]"
+                                            }`}
+                                    >
+                                        {chip}
+                                    </span>
+                                ))}
+                            </div>
                         </div>
-                    ))}
-                </div>
+                    )}
 
-                {/* Safety / ADAS chips */}
-                {safetyChips.length > 0 && (
-                    <div className="flex flex-col gap-2">
-                        <div className="text-[18px] leading-7 font-medium text-neutral-900 dark:text-white">
-                            Safety & ADAS:
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            {safetyChips.map((chip) => (
-                                <span
-                                    key={chip}
-                                    className="px-3 py-1 rounded-full text-sm border border-neutral-300 dark:border-[#424242] text-neutral-800 dark:text-neutral-200"
-                                >
-                                    {chip}
-                                </span>
-                            ))}
-                        </div>
+                    {/* Actions */}
+                    <div className="flex flex-row justify-center items-start gap-6 w-full">
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
+                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                }`}
+                        >
+                            Back
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onNext}
+                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark
+                                    ? "bg-[#0A84FF] hover:bg-[#0077DD]"
+                                    : "bg-[#008CFF] hover:bg-[#0077DD]"
+                                }`}
+                        >
+                            Looks good
+                        </button>
                     </div>
-                )}
-
-                {/* Raw VIN data (optional for debugging) */}
-                {vinDecodedRaw?.length ? (
-                    <details className="mt-2">
-                        <summary className="cursor-pointer text-sm text-[#008CFF] dark:text-[#0A84FF]">
-                            Show VIN data (raw)
-                        </summary>
-                        <pre className="mt-2 text-xs overflow-x-auto border rounded-md p-3">
-                            {JSON.stringify(vinDecodedRaw, null, 2)}
-                        </pre>
-                    </details>
-                ) : null}
-
-                {/* Actions */}
-                <div className="grid grid-cols-2 gap-6 w-full">
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="h-12 rounded-[30px] border text-[16px] font-medium text-[#008CFF] border-[#008CFF] bg-white dark:bg-[rgba(40,40,40,0.35)]"
-                    >
-                        Back
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={onNext}
-                        className="h-12 rounded-[30px] bg-[#008CFF] text-white"
-                    >
-                        Looks good
-                    </button>
                 </div>
             </div>
         </div>

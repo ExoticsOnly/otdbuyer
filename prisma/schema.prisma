@@ -86,9 +86,8 @@ model User {
   companyId             Int?
   leads                 Leads[]
 
-  carListings           CarListing[]   // back relation
+  carListings CarListing[] // back relation
 }
-
 
 model VerificationToken {
   id         String   @id @default(cuid())
@@ -127,77 +126,76 @@ model Company {
   CarListings         CarListing[]
   Leads               Leads[]
   Users               User[]
-  // Subscriptions Subscriptions[]
-  // Analytics Analytics[]
 }
 
 //////////////////
 // Listings
 model CarListing {
-  id              Int         @id @default(autoincrement())
-  dateAdded       DateTime    @default(now())
-  daysListed      Int         @default(0)
-  inquiries       Int         @default(0)
-  listingPrice    Float?      @default(0)
-  make            String?
-  mileage         Int?
-  model           String?
-  otdPrice        Float?      @default(0)
-  status          String?     @default("published")
-  stock           Int?
-  images          String[]    @default([])
-  vin             String?
-  year            Int?
-  engine          String?
-  licensePlate    String?
-  style           String?
-  trim            String?
-  zipcode         String?
-  bodyType        String?
-  fuelType        String?
-  transmission    String?
-  driveType       String?
-  cylinders       String?
-  seats           Int?
-  exteriorColor   String?
-  interiorColor   String?
-  distanceMeter   Float?
-  sellerType      String?     @default("dealer")
+  id                 Int      @id @default(autoincrement())
+  dateAdded          DateTime @default(now())
+  daysListed         Int      @default(0)
+  inquiries          Int      @default(0)
+  listingPrice       Float?   @default(0)
+  make               String?
+  mileage            Int?
+  model              String?
+  otdPrice           Float?   @default(0)
+  status             String?  @default("published")
+  stock              Int?
+  images             String[] @default([])
+  vin                String?
+  year               Int?
+  engine             String?
+  licensePlate       String?
+  style              String?
+  trim               String?
+  zipcode            String?
+  bodyType           String?
+  fuelType           String?
+  transmission       String?
+  driveType          String?
+  cylinders          String?
+  seats              Int?
+  exteriorColor      String?
+  interiorColor      String?
+  distanceMeter      Float?
+  sellerType         String?  @default("dealer")
   exteriorFeatures   String[] @default([])
   interiorFeatures   String[] @default([])
   technologyFeatures String[] @default([])
   safetyFeatures     String[] @default([])
   otherFeatures      String[] @default([])
 
-  // Contact Information (NEW - RECOMMENDED)
-  contactName     String?
-  contactPhone    String?
-  contactEmail    String?
-  
-  // Vehicle History (NEW - RECOMMENDED)
-  titleType       String?
-  ownershipType   String?
-  hasAccident     Boolean?    @default(false)
-  
-  // Vehicle Condition (NEW - RECOMMENDED)
-  numberOfKeys    Int?
-  tiresCondition  String?
-  
-  // Payment Info (NEW - RECOMMENDED)
-  stripeSessionId String?     @unique
+  contactName  String?
+  contactPhone String?
+  contactEmail String?
+
+  titleType     String?
+  ownershipType String?
+  hasAccident   Boolean? @default(false)
+
+  numberOfKeys   Int?
+  tiresCondition String?
+
+  stripeSessionId String? @unique
   stripePriceId   String?
-  paymentStatus   String?     @default("pending")
-  
-  // Existing relations
-  user        User?      @relation(fields: [userId], references: [id])
-  userId      String?
+  paymentStatus   String? @default("pending")
 
-  Company     Company?   @relation(fields: [companyId], references: [id])
-  companyId   Int?
+  // ✅ Subscription tracking fields
+  subscriptionId     String?   @unique // Stripe subscription ID
+  subscriptionStatus String? // active, canceled, past_due, trialing, incomplete, incomplete_expired, unpaid
+  subscriptionEndsAt DateTime? // When current subscription period ends
 
-  carDetails  CarDetails? @relation("CarListingToDetails")
+  // Correct user relation
+  user   User?   @relation(fields: [userId], references: [id])
+  userId String?
+
+  // FIXED: Make company optional
+  companyId Int? // <--- MUST be nullable
+  Company   Company? @relation(fields: [companyId], references: [id])
+
+  carDetails CarDetails? @relation("CarListingToDetails")
 }
-
 
 
 model CarDetails {
@@ -285,26 +283,26 @@ model CarLibrary {
 // Leads
 
 model Leads {
-  id     Int    @id @default(autoincrement()) // Primary key
-  createdAt DateTime @default(now())  // Automatically set creation time
-  updatedAt DateTime @updatedAt      // Automatically update on modification
+  id             Int       @id @default(autoincrement()) // Primary key
+  createdAt      DateTime  @default(now()) // Automatically set creation time
+  updatedAt      DateTime  @updatedAt // Automatically update on modification
   //
-  type   String // Type of inquiry
-  name   String // Name of the person
-  email  String // Email address
-  phone  String // Phone number
-  priority String?
-  year   Int // Year of the car
-  make   String // Make of the car
-  model  String // Model of the car
-  note   String?
-  status String? // Status of the inquiry
+  type           String // Type of inquiry
+  name           String // Name of the person
+  email          String // Email address
+  phone          String // Phone number
+  priority       String?
+  year           Int // Year of the car
+  make           String // Make of the car
+  model          String // Model of the car
+  note           String?
+  status         String? // Status of the inquiry
   followupMethod String?
-  followupDate DateTime?
+  followupDate   DateTime?
 
   // relation
   Company   Company @relation(fields: [companyId], references: [id])
   companyId Int
-  User      User?    @relation(fields: [userId], references: [id])
-  userId    String?   // User handling the lead (optional)
+  User      User?   @relation(fields: [userId], references: [id])
+  userId    String? // User handling the lead (optional)
 }

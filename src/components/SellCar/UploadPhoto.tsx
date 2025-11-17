@@ -8,9 +8,7 @@ import ProgressSidebar from "./ProgressSidebar";
 
 type Props = {
     formData: VehicleFormData;
-    photoFiles: File[];
     updateFormData: (data: Partial<VehicleFormData>) => void;
-    updateFiles: (files: File[]) => void;
     onNext: () => void;
     onBack: () => void;
     isFirstStep: boolean;
@@ -19,43 +17,21 @@ type Props = {
 
 export default function UploadPhoto({
     formData,
-    photoFiles: initialPhotoFiles,
     updateFormData,
-    updateFiles,
     onBack,
     isLastStep,
     onNext
 }: Props) {
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
-    const [photoFiles, setPhotoFiles] = useState<File[]>(initialPhotoFiles);
-    const [photoUrls, setPhotoUrls] = useState<string[]>([]);
     const [agreedToTerms, setAgreedToTerms] = useState(false);
-    const [zipCode, setZipCode] = useState(formData.zipCode || "");
+
+    // Get photos from formData (base64 strings)
+    const photos = formData.photos || [];
 
     useEffect(() => {
         setMounted(true);
     }, []);
-
-    // Load files from parent when component mounts or initialPhotoFiles change
-    useEffect(() => {
-        setPhotoFiles(initialPhotoFiles);
-    }, [initialPhotoFiles]);
-
-    // Generate URLs from File objects and clean up properly
-    useEffect(() => {
-        // Clean up old URLs to prevent memory leaks
-        photoUrls.forEach(url => URL.revokeObjectURL(url));
-
-        // Create new URLs from File objects
-        const newUrls = photoFiles.map(file => URL.createObjectURL(file));
-        setPhotoUrls(newUrls);
-
-        // Cleanup on unmount or when photoFiles change
-        return () => {
-            newUrls.forEach(url => URL.revokeObjectURL(url));
-        };
-    }, [photoFiles]);
 
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
@@ -66,32 +42,50 @@ export default function UploadPhoto({
         model: formData.model || "Elantra",
     };
 
-    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Convert File to Base64
+    const fileToBase64 = (file: File): Promise<string> => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = (error) => reject(error);
+        });
+    };
+
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
-        if (files) {
-            const newFiles = Array.from(files);
-            const updatedFiles = [...photoFiles, ...newFiles];
-            setPhotoFiles(updatedFiles);
-            updateFiles(updatedFiles); // Sync with parent immediately
+        if (!files || files.length === 0) return;
+
+        try {
+            const filesArray = Array.from(files);
+
+            // Convert all files to base64
+            const base64Strings = await Promise.all(
+                filesArray.map((file) => fileToBase64(file))
+            );
+
+            // Add new base64 strings to existing photos
+            const updatedPhotos = [...photos, ...base64Strings];
+
+            // Update formData with base64 strings
+            updateFormData({ photos: updatedPhotos });
+
+            console.log(`Added ${base64Strings.length} photos. Total: ${updatedPhotos.length}`);
+        } catch (error) {
+            console.error("Error converting files to base64:", error);
         }
     };
 
     const handleRemovePhoto = (indexToRemove: number) => {
-        const updatedFiles = photoFiles.filter((_, index) => index !== indexToRemove);
-        setPhotoFiles(updatedFiles);
-        updateFiles(updatedFiles); // Sync with parent immediately
+        const updatedPhotos = photos.filter((_, index) => index !== indexToRemove);
+        updateFormData({ photos: updatedPhotos });
     };
-    // In UploadPhoto component, update handleSubmit:
+
     const handleSubmit = () => {
-        updateFormData({ zipCode });
-        updateFiles(photoFiles);
-        onNext(); // This will now go to payment page (step 11)
+        onNext();
     };
 
     const handleBack = () => {
-        // Save current state before going back
-        updateFormData({ zipCode });
-        updateFiles(photoFiles);
         onBack();
     };
 
@@ -102,20 +96,17 @@ export default function UploadPhoto({
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1171px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
-                {/* Progress Sidebar */}
                 <ProgressSidebar
                     currentStep={6}
                     vehicleInfo={vehicleInfo}
                     onEdit={handleEdit}
                 />
 
-                {/* Main Form */}
                 <div
                     className={`flex flex-col items-start p-8 gap-10 flex-1 max-w-[680px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
                     <div className="flex flex-col items-start gap-4 w-full space-y-6">
-                        {/* Heading */}
                         <h2
                             className={`font-bold text-[28px] leading-[40px] tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
                                 }`}
@@ -123,17 +114,7 @@ export default function UploadPhoto({
                             Upload Your Car Photo
                         </h2>
 
-                        {/* Form Content */}
                         <div className="flex flex-col items-start gap-2.5 w-full">
-                            {/* ZIP Code Label */}
-                            <label
-                                className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                    }`}
-                            >
-                                ZIP Code
-                            </label>
-
-                            {/* Upload Area */}
                             <div
                                 className={`w-full h-[200px] flex flex-col justify-center items-center gap-2.5 px-4 rounded-lg border border-dashed cursor-pointer transition-colors ${isDark
                                         ? "bg-[#1C1C1E] border-[#636366] hover:border-[#8E8E93]"
@@ -150,7 +131,6 @@ export default function UploadPhoto({
                                     id="file-upload"
                                 />
 
-                                {/* Cloud Upload Icon */}
                                 <img
                                     src="/assets/sellCar/uploadCloud.svg"
                                     alt="Upload Icon"
@@ -174,19 +154,18 @@ export default function UploadPhoto({
                             </div>
 
                             {/* Preview uploaded photos */}
-                            {photoUrls.length > 0 && (
+                            {photos.length > 0 && (
                                 <div className="grid grid-cols-3 gap-4 mt-4 w-full">
-                                    {photoUrls.map((url, index) => (
+                                    {photos.map((base64String, index) => (
                                         <div
                                             key={index}
                                             className="relative w-full h-24 rounded-lg"
                                         >
                                             <img
-                                                src={url}
+                                                src={base64String}
                                                 alt={`Upload ${index + 1}`}
                                                 className="w-full h-full object-cover rounded-lg"
                                             />
-                                            {/* Remove Button */}
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();

@@ -46,8 +46,6 @@ export type VehicleFormData = {
     hasAccident?: boolean;
     isStolen?: boolean;
 
-    photoFiles?: File[];
-
     contactName?: string;
     contactPhone?: string;
     vehicleLocation?: string; // ZIP code
@@ -83,9 +81,10 @@ export type VehicleFormData = {
     hasTireIssues?: boolean;
     hasWheelIssues?: boolean;
 
-    // Step 8: Photos
-
+    // Step 8: Photos - Note: File objects are NOT stored here
+    // They are stored separately in fileStorageRef
     photos?: string[];
+
     selectedPriceId?: string;
     contactEmail?: string;
 
@@ -115,8 +114,8 @@ const STEPS = [
     { id: 6, name: "vehicle-history", component: VehicleHistory },
     { id: 7, name: "vehicle-condition", component: VehicleCondition },
     { id: 8, name: "additional-info", component: AdditionalInformation },
-    { id: 9, name: "upload-photos", component: UploadPhoto }, 
-    { id: 10, name: "seller-information", component: SellerInformation }, 
+    { id: 9, name: "upload-photos", component: UploadPhoto },
+    { id: 10, name: "seller-information", component: SellerInformation },
     { id: 11, name: "pricing-payment", component: PricingPayment },
     { id: 12, name: "payment-success", component: PaymentSuccess },
 ];
@@ -130,11 +129,7 @@ export default function SellYouCarClient() {
     const [isLoading, setIsLoading] = useState(true);
 
     // Store File objects separately in a ref (not serializable to JSON)
-    const fileStorageRef = useRef<{
-        photoFiles: File[];
-    }>({
-        photoFiles: [],
-    });
+    const fileStorageRef = useRef<File[]>([]);
 
     // Get current step from URL, default to 1
     const currentStepParam = searchParams.get("step");
@@ -161,15 +156,6 @@ export default function SellYouCarClient() {
         }
     }, [formData, isLoading]);
 
-    useEffect(() => {
-        if (!isLoading) {
-            const { photoFiles, ...serializableData } = formData;
-            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(serializableData));
-        }
-    }, [formData, isLoading]);
-
-
-
     // Update form data
     const updateFormData = (data: Partial<VehicleFormData>) => {
         setFormData((prev) => ({ ...prev, ...data }));
@@ -177,7 +163,7 @@ export default function SellYouCarClient() {
 
     // Update file storage
     const updateFiles = (files: File[]) => {
-        fileStorageRef.current.photoFiles = files;
+        fileStorageRef.current = files;
     };
 
     // Navigate to a specific step
@@ -204,7 +190,7 @@ export default function SellYouCarClient() {
     const clearFormData = () => {
         sessionStorage.removeItem(STORAGE_KEY);
         setFormData({});
-        fileStorageRef.current.photoFiles = [];
+        fileStorageRef.current = [];
         goToStep(1);
     };
 
@@ -239,13 +225,19 @@ export default function SellYouCarClient() {
 
     // Add file-specific props for UploadPhoto
     if (currentStep === 9) {
-        componentProps.photoFiles = fileStorageRef.current.photoFiles;
+        componentProps.photoFiles = fileStorageRef.current;
         componentProps.updateFiles = updateFiles;
     }
 
-
     return (
         <div className="max-w-5xl mx-auto px-4 py-8 my-20 ">
+            {/* Debug: Show photo count */}
+            {currentStep === 9 && (
+                <div className="mb-4 p-2 bg-blue-100 dark:bg-blue-900 rounded">
+                    Photos in storage: {fileStorageRef.current.length}
+                </div>
+            )}
+
             {/* Current step component */}
             <CurrentStepComponent {...componentProps} />
         </div>
