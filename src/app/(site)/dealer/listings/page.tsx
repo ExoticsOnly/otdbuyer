@@ -26,17 +26,17 @@ import {
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
 
-import { formatCurrency, formatDate } from "../../../utils";
-import { getListings } from "./actions";
-import { manufacturerOptions, searchMap, sortByOptions } from "./utils";
+import { formatCurrency, formatDate } from "@/utils/format";
+import { getListings } from "@/app/actions/listings";
+import { manufacturerOptions, searchMap, sortByOptions } from "@/utils/listings";
 import { IGetAndSetLeads } from "../leads/types";
-import { IListing } from "./types";
+import { IListing } from "@/types/listings";
 import { setListings } from "../../../redux/listingsSlice";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
-import CreateModal from "./components/CreateModal";
-import DeleteModal from "./components/DeleteModal";
-import EditModal from "./components/EditModal";
-import PauseModal from "./components/PauseModal";
+import CreateModal from "@/components/Listings/CreateModal";
+import DeleteModal from "@/components/Listings/DeleteModal";
+import EditModal from "@/components/Listings/EditModal";
+import PauseModal from "@/components/Listings/PauseModal";
 
 const columnMap = {
   dateAdded: "Date Added",

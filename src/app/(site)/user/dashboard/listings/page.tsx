@@ -1,0 +1,425 @@
+"use client";
+import { useEffect, useState } from "react";
+import { MoreHorizontal, Edit, Pause, Trash2, Search, SortAsc } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
+
+import { formatCurrency, formatDate } from "@/utils/format";
+import { getListings } from "@/app/actions/find-your-car";
+import { manufacturerOptions, searchMap, sortByOptions } from "./utils";
+import { IGetAndSetLeads } from "@/types/leads";
+import { IListing } from "@/types/listings";
+import { setListings } from "../../../../redux/listingsSlice";
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks"
+import CreateModal from "@/components/Listings/CreateModal";
+import DeleteModal from "@/components/Listings/DeleteModal";
+import EditModal from "@/components/Listings/EditModal";
+import PauseModal from "@/components/Listings/PauseModal";
+
+const columnMap = {
+  dateAdded: "Date Added",
+  inquiries: "Inquiries",
+  listingPrice: "Listing Price",
+  make: "Make",
+  model: "Model",
+  otdPrice: "OTD Price",
+  status: "Status",
+  stock: "Stock No.",
+  vin: "Vin No.",
+  year: "Year",
+};
+
+const columnOrder: Array<keyof typeof columnMap> = [
+  "make",
+  "vin",
+  "stock",
+  "model",
+  "year",
+  "listingPrice",
+  "otdPrice",
+  "dateAdded",
+  "status",
+  "inquiries",
+];
+
+const Listings = () => {
+  // Modal state
+  const [activeRow, setActiveRow] = useState<IListing | undefined>(undefined);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showPauseModal, setShowPauseModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  // Table state
+  const data = useAppSelector((state: any) => state.listings);
+  const dispatch = useAppDispatch();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [paginateTo, setPaginateTo] = useState<number>(1);
+  const [search, setSearch] = useState("");
+  const [searchKeys, setSearchKeys] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<Record<string, any>>({});
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+
+  useEffect(() => {
+    (async () => {
+      getAndSetListings({ page: currentPage, sortBy });
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (paginateTo || Object.keys(sortBy).length > 0) {
+      getAndSetListings({ page: paginateTo, search, searchKeys, sortBy });
+    }
+  }, [paginateTo, sortBy]);
+
+  const getAndSetListings = async ({
+    page,
+    search,
+    searchKeys,
+    sortBy,
+  }: IGetAndSetLeads) => {
+    // build searchParams as strings to match getListings expected shape
+    const searchParams: Record<string, string> = {};
+    if (page !== undefined && page !== null) searchParams.page = String(page);
+    if (search) searchParams.search = search;
+    if (searchKeys && searchKeys.length) searchParams.searchKeys = JSON.stringify(searchKeys);
+    if (sortBy && Object.keys(sortBy).length) searchParams.sortBy = JSON.stringify(sortBy);
+
+    const { currentPage, data, totalCount, totalPages } =
+      await getListings({ searchParams });
+
+    data.forEach((row: any, idx: number) => {
+      row.make = manufacturerOptions.find((opt) => {
+        return opt.value === row.make;
+      })?.text;
+      row.dateAdded = row.dateAdded ? formatDate(row.dateAdded) : row.dateAdded;
+      if (row.listingPrice !== undefined && row.listingPrice !== null) {
+        const listingPriceNum =
+          typeof row.listingPrice === "number"
+            ? row.listingPrice
+            : Number(row.listingPrice);
+        row.listingPrice = !isNaN(listingPriceNum)
+          ? formatCurrency(listingPriceNum)
+          : row.listingPrice;
+      }
+      if (row.otdPrice !== undefined && row.otdPrice !== null) {
+        const otdPriceNum =
+          typeof row.otdPrice === "number" ? row.otdPrice : Number(row.otdPrice);
+        row.otdPrice = !isNaN(otdPriceNum)
+          ? formatCurrency(otdPriceNum)
+          : row.otdPrice;
+      }
+    });
+
+    currentPage && setCurrentPage(currentPage);
+    if (data) {
+      // Ensure each listing has the required thumbnailS3 property expected by the Listing type
+      const normalized = data.map((row: any) => ({
+        ...row,
+        thumbnailS3: row.thumbnailS3 ?? "",
+      }));
+      dispatch(setListings(normalized));
+    }
+    totalCount && setTotalCount(totalCount);
+    totalPages && setTotalPages(totalPages);
+  };
+
+  const updateSearchKeys = ({
+    data,
+    key,
+    search,
+  }: {
+    data: boolean;
+    key: string;
+    search: string;
+  }) => {
+    setSearchKeys((prev: any[]) => {
+      if (data) {
+        return [...prev, { [key]: search }];
+      }
+      return prev.filter((obj: any) => !obj.hasOwnProperty(key));
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header with Search and Actions */}
+      <Card>
+        <CardContent className="flex items-center justify-between gap-4 pt-6">
+          {/* Search with filters */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search listings..."
+                  className="pl-10"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      getAndSetListings({
+                        page: currentPage,
+                        search,
+                        searchKeys,
+                      });
+                    }
+                  }}
+                />
+              </div>
+            </PopoverTrigger>
+            <PopoverContent className="w-64">
+              <div className="space-y-4">
+                <h4 className="font-medium text-sm">Search in:</h4>
+                <div className="space-y-2">
+                  {Object.entries(searchMap).map(([key, val]) => (
+                    <div key={key} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={key}
+                        checked={searchKeys.some((obj: any) =>
+                          obj.hasOwnProperty(key)
+                        )}
+                        onCheckedChange={(checked: any) => {
+                          updateSearchKeys({
+                            data: checked as boolean,
+                            key,
+                            search,
+                          });
+                        }}
+                      />
+                      <label
+                        htmlFor={key}
+                        className="text-sm font-normal cursor-pointer"
+                      >
+                        {val}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* Sort and Add buttons */}
+          <div className="flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline">
+                  <SortAsc className="mr-2 h-4 w-4" />
+                  Sort By
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64">
+                <div className="space-y-4">
+                  <h4 className="font-medium text-sm">Sort by:</h4>
+                  <div className="space-y-2">
+                    {sortByOptions.map(({ type, value }) => (
+                      <div key={value} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={value}
+                          checked={
+                            sortBy[Object.keys(type)[0]] ===
+                            Object.values(type)[0]
+                          }
+                          onCheckedChange={(checked: any) => {
+                            if (checked) {
+                              setSortBy({
+                                ...sortBy,
+                                ...type,
+                              });
+                            } else {
+                              const sortByCopy = { ...sortBy };
+                              delete sortByCopy[Object.keys(type)[0]];
+                              setSortBy(sortByCopy);
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor={value}
+                          className="text-sm font-normal cursor-pointer"
+                        >
+                          {value}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            <Button
+              onClick={() => {
+                setActiveRow({} as IListing);
+                setShowCreateModal(true);
+              }}
+            >
+              Add New Car
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Table */}
+      {data.length > 0 && (
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {columnOrder.map((key) => (
+                    <TableHead key={key}>{columnMap[key]}</TableHead>
+                  ))}
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.map((row: any, index: number) => (
+                  <TableRow key={row.id || index}>
+                    {columnOrder.map((key: any) => (
+                      <TableCell key={key}>{row[key]}</TableCell>
+                    ))}
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setActiveRow(row);
+                              setShowEditModal(true);
+                            }}
+                          >
+                            <Edit className="mr-2 h-4 w-4" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setActiveRow(row);
+                              setShowPauseModal(true);
+                            }}
+                          >
+                            <Pause className="mr-2 h-4 w-4" />
+                            Pause
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setActiveRow(row);
+                              setShowDeleteModal(true);
+                            }}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Remove
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            {/* Pagination */}
+            <div className="flex items-center justify-between px-6 py-4 border-t">
+              <div className="text-sm text-muted-foreground">
+                Showing {data.length} of {totalCount} results
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (currentPage > 1) {
+                      setPaginateTo(currentPage - 1);
+                    }
+                  }}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (currentPage < totalPages) {
+                      setPaginateTo(currentPage + 1);
+                    }
+                  }}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Modals */}
+      {activeRow && (
+        <>
+          {showCreateModal && (
+            <CreateModal
+              row={activeRow}
+              setActiveRow={setActiveRow}
+              setShowCreateModal={setShowCreateModal}
+            />
+          )}
+          {showEditModal && (
+            <EditModal
+              row={activeRow}
+              setActiveRow={setActiveRow}
+              setShowEditModal={setShowEditModal}
+            />
+          )}
+          {showPauseModal && (
+            <PauseModal
+              row={activeRow}
+              setActiveRow={setActiveRow}
+              setShowPauseModal={setShowPauseModal}
+            />
+          )}
+          {showDeleteModal && (
+            <DeleteModal
+              row={activeRow}
+              setActiveRow={setActiveRow}
+              setShowDeleteModal={setShowDeleteModal}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+export default Listings;

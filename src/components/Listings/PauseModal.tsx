@@ -7,10 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IPauseModal } from "../types";
-import { putListing } from "../actions";
-import { setListings } from "../../../../redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { IPauseModal } from "@/types/listings";
+import { putListing } from "@/app/actions/listings";
+import { setListings } from "@/app/redux/listingsSlice";
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks"
 
 const PauseModal = ({
   row,

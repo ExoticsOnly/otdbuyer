@@ -8,12 +8,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatDate } from "../../../../utils";
-import { IListing } from "../types";
-import { isCompleteForm } from "../utils";
-import { postListing } from "../actions";
-import { setListings } from "../../../../redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { formatDate } from "@/utils/format";
+import { IListing } from "@/types/listings";
+import { isCompleteForm } from "@/utils/listings";
+import { postListing } from "@/app/actions/listings";
+import { setListings } from "@/app/redux/listingsSlice";
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks"
 import CarForm from "./CarForm";
 
 const CreateModal = ({

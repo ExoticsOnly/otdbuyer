@@ -1,4 +1,4 @@
-export interface IListing { 
+export interface IListing {
   dateAdded?: string;
   daysListed?: string;
   id?: number;

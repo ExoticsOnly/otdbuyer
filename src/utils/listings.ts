@@ -1,5 +1,5 @@
 // import { columnMap } from "./page";
-import { IListing } from "./types";
+import { IListing } from "@/types/listings";
 
 
 const columnMap = {

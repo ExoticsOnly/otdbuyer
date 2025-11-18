@@ -8,12 +8,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { dispatchNotification } from "../../../api";
-import { IListing } from "../types";
-import { manufacturerOptions } from "../utils";
-import { putListing } from "../actions";
-import { setListings } from "../../../../redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { dispatchNotification } from "@/app/(site)/api";
+import { IListing } from "@/types/listings";
+import { manufacturerOptions } from "@/utils/listings";
+import { putListing } from "@/app/actions/listings";
+import { setListings } from "@/app/redux/listingsSlice";
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks";
 import CarForm from "./CarForm";
 
 interface EditModalProps {

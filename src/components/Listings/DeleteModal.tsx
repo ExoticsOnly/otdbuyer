@@ -7,10 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { delListing } from "../actions";
-import { IDeleteModal } from "../types";
-import { setListings } from "../../../../redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { delListing } from "@/app/actions/listings";
+import { IDeleteModal } from "@/types/listings";
+import { setListings } from "@/app/redux/listingsSlice";
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks"
 
 const DeleteModal = ({
   row,

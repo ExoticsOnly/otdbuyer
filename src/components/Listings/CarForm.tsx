@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { manufacturerOptions, statusOptions } from "../utils";
+import { manufacturerOptions, statusOptions } from "@/utils/listings";
 
 const CarForm = ({ formData, setFormData }: any) => (
   <div className="space-y-4">
