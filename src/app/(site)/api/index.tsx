@@ -70,11 +70,11 @@ api.interceptors.response.use(
       });
 
       // Redirect to login after a short delay
-      setTimeout(() => {
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
-        }
-      }, 1500);
+      // setTimeout(() => {
+      //   if (typeof window !== 'undefined') {
+      //     window.location.href = '/login';
+      //   }
+      // }, 1500);
     }
 
     // Handle 403 errors (forbidden)

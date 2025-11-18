@@ -4,22 +4,86 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/libs/auth";
+
+
 export async function getListings({
   searchParams,
-  pageSize = 9,
+  pageSize = 30,
 }: {
   searchParams: Record<string, string>;
   pageSize?: number;
 }) {
   try {
+    // Get authenticated user session
+    const session = await getServerSession(authOptions);
+
+    if (!session || !session.user) {
+      return {
+        data: [],
+        totalCount: 0,
+        totalPages: 0,
+        currentPage: 1,
+        error: "Unauthorized",
+      };
+    }
+
     const page = searchParams?.page ? parseInt(searchParams.page) : 1;
-    const { searchKeys } = searchParams;
+    const { searchKeys, sortBy } = searchParams;
 
     let whereClause: any = {
       status: "published",
     };
 
+    // Filter by userId or companyId based on user role
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, role: true, companyId: true },
+    });
+
+    if (!user) {
+      return {
+        data: [],
+        totalCount: 0,
+        totalPages: 0,
+        currentPage: 1,
+        error: "User not found",
+      };
+    }
+
+    // Apply user/company filter based on role
+    if (user.role === "dealer" || user.role === "DEALER") {
+      // Dealer: filter by companyId
+      if (user.companyId) {
+        whereClause.companyId = user.companyId;
+      } else {
+        // Dealer without company shouldn't see any listings
+        return {
+          data: [],
+          totalCount: 0,
+          totalPages: 0,
+          currentPage: 1,
+        };
+      }
+    } else {
+      // Regular user: filter by userId
+      whereClause.userId = user.id;
+    }
+
+    // Parse sortBy if provided
+    let orderByClause: any = { dateAdded: "desc" };
+    if (sortBy) {
+      try {
+        const sortOptions = JSON.parse(decodeURIComponent(sortBy));
+        orderByClause = sortOptions;
+      } catch (err) {
+        console.error("Error parsing sortBy:", err);
+      }
+    }
+
     if (searchKeys) {
+      console.log("Search Keys found");
       try {
         const filters = JSON.parse(decodeURIComponent(searchKeys));
 
@@ -128,6 +192,12 @@ export async function getListings({
                 whereClause.otherFeatures = { hasSome: value };
               }
               break;
+            case "stock":
+              whereClause.stock = { equals: parseInt(value) };
+              break;
+            case "vin":
+              whereClause.vin = { contains: value, mode: "insensitive" };
+              break;
           }
         });
       } catch (err) {
@@ -141,30 +211,48 @@ export async function getListings({
       where: whereClause,
       skip: (page - 1) * pageSize,
       take: pageSize,
-      orderBy: { dateAdded: "desc" },
+      orderBy: orderByClause,
     });
 
     const transformedListings = listings.map((listing) => ({
       id: listing.id,
+
+      // Core pricing and mileage
       listingPrice: listing.listingPrice,
-      mileage: listing.mileage,
-      model: `${listing.year} ${listing.make} ${listing.model}`,
       otdPrice: listing.otdPrice,
-      images: listing.images,
-      year: listing.year,
+      mileage: listing.mileage,
+
+      // Vehicle identification
       make: listing.make,
+      model: `${listing.year} ${listing.make} ${listing.model}`,
+      year: listing.year,
       trim: listing.trim,
+      vin: listing.vin,
+      stock: listing.stock,
+      licensePlate: listing.licensePlate,
+
+      // Vehicle specifications
       bodyType: listing.bodyType,
       fuelType: listing.fuelType,
       transmission: listing.transmission,
       driveType: listing.driveType,
       cylinders: listing.cylinders,
       seats: listing.seats,
+      engine: listing.engine,
+      style: listing.style,
+
+      // Colors
       exteriorColor: listing.exteriorColor,
       interiorColor: listing.interiorColor,
+
+      // Location
       zipcode: listing.zipcode,
       distanceMeter: listing.distanceMeter,
+
+      // Seller info
       sellerType: listing.sellerType,
+
+      // Features arrays
       exteriorFeatures: listing.exteriorFeatures,
       interiorFeatures: listing.interiorFeatures,
       technologyFeatures: listing.technologyFeatures,
@@ -177,6 +265,42 @@ export async function getListings({
         ...listing.safetyFeatures,
         ...listing.otherFeatures,
       ],
+
+      // Media - Use database thumbnail field instead of computing from array
+      images: listing.images,
+      thumbnail: listing.thumbnail, // Direct from database
+
+      // Listing metadata
+      dateAdded: listing.dateAdded,
+      daysListed: listing.daysListed,
+      status: listing.status,
+      inquiries: listing.inquiries,
+
+      // Contact information
+      contactName: listing.contactName,
+      contactPhone: listing.contactPhone,
+      contactEmail: listing.contactEmail,
+
+      // Title and ownership
+      titleType: listing.titleType,
+      ownershipType: listing.ownershipType,
+      hasAccident: listing.hasAccident,
+
+      // Condition details
+      numberOfKeys: listing.numberOfKeys,
+      tiresCondition: listing.tiresCondition,
+
+      // Payment and subscription
+      stripeSessionId: listing.stripeSessionId,
+      stripePriceId: listing.stripePriceId,
+      paymentStatus: listing.paymentStatus,
+      subscriptionId: listing.subscriptionId,
+      subscriptionStatus: listing.subscriptionStatus,
+      subscriptionEndsAt: listing.subscriptionEndsAt,
+
+      // Relations
+      userId: listing.userId,
+      companyId: listing.companyId,
     }));
 
     return {
@@ -197,6 +321,10 @@ export async function getListings({
     await prisma.$disconnect();
   }
 }
+
+
+
+
 
 export async function getAllListings() {
   try {
@@ -246,7 +374,6 @@ export async function getAllListings() {
     await prisma.$disconnect();
   }
 }
-
 
 export async function getIndividualListing({ id }: { id: string }) {
   try {
@@ -364,4 +491,3 @@ export async function getIndividualListing({ id }: { id: string }) {
     await prisma.$disconnect();
   }
 }
-

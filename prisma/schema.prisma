@@ -143,6 +143,7 @@ model CarListing {
   status             String?  @default("published")
   stock              Int?
   images             String[] @default([])
+  thumbnail          String?  
   vin                String?
   year               Int?
   engine             String?
@@ -181,21 +182,19 @@ model CarListing {
   stripePriceId   String?
   paymentStatus   String? @default("pending")
 
-  // ✅ Subscription tracking fields
-  subscriptionId     String?   @unique // Stripe subscription ID
-  subscriptionStatus String? // active, canceled, past_due, trialing, incomplete, incomplete_expired, unpaid
-  subscriptionEndsAt DateTime? // When current subscription period ends
+  subscriptionId     String?   @unique 
+  subscriptionStatus String? 
+  subscriptionEndsAt DateTime? 
 
-  // Correct user relation
   user   User?   @relation(fields: [userId], references: [id])
   userId String?
 
-  // FIXED: Make company optional
-  companyId Int? // <--- MUST be nullable
+  companyId Int? 
   Company   Company? @relation(fields: [companyId], references: [id])
 
   carDetails CarDetails? @relation("CarListingToDetails")
 }
+
 
 
 model CarDetails {

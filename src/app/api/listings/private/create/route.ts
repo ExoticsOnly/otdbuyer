@@ -271,7 +271,7 @@ export async function POST(req: NextRequest) {
 
           await prisma.carListing.update({
             where: { id: listing.id },
-            data: { images: photoUrls },
+            data: { images: photoUrls, thumbnail: photoUrls[0] },
           });
           console.log("Listing updated with photo URLs");
         }

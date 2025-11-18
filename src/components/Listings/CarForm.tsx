@@ -1,3 +1,4 @@
+import { Dispatch, SetStateAction } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -9,36 +10,226 @@ import {
 } from "@/components/ui/select";
 import { manufacturerOptions, statusOptions } from "@/utils/listings";
 
-const CarForm = ({ formData, setFormData }: any) => (
-  <div className="space-y-4">
-    {/* Thumbnail */}
-    <div className="space-y-2">
-      <Label htmlFor="thumbnail">Thumbnail</Label>
-      <Input
-        id="thumbnail"
-        type="file"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) {
-            setFormData({ ...formData, thumbnail: file });
-          }
-        }}
-      />
-    </div>
+interface CarFormProps {
+  formData: any;
+  setFormData: Dispatch<SetStateAction<any>>;
+}
 
-    {/* Make and VIN */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label>Make</Label>
-        <Select
-          value={formData.make}
-          onValueChange={(value) => setFormData({ ...formData, make: value })}
+const CarForm = ({ formData, setFormData }: CarFormProps) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith("image/")) {
+        alert("Please select an image file");
+        return;
+      }
+
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert("File size must be less than 5MB");
+        return;
+      }
+
+      // Create preview URL
+      const previewUrl = URL.createObjectURL(file);
+      setFormData({
+        ...formData,
+        thumbnailFile: file,
+        thumbnail: previewUrl, // Use "thumbnail" for preview
+      });
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-start gap-4 w-full">
+      {/* Car Image Thumbnail */}
+      <div className="relative w-[130px] h-[130px]">
+        <img
+          src={formData.thumbnail || "/placeholder-car.jpg"}
+          alt="Car"
+          className="w-full h-full object-cover rounded"
+        />
+        <label
+          htmlFor="thumbnail-upload"
+          className="absolute bottom-[5px] right-[5px] w-6 h-6 bg-[#008CFF] rounded-lg flex items-center justify-center cursor-pointer hover:bg-[#0077E6] transition-colors"
         >
-          <SelectTrigger>
-            <SelectValue placeholder="Select make" />
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path
+              d="M11.334 2.00004C11.5091 1.82494 11.7169 1.68605 11.9457 1.59129C12.1745 1.49653 12.4197 1.44775 12.6673 1.44775C12.9149 1.44775 13.1601 1.49653 13.3889 1.59129C13.6177 1.68605 13.8256 1.82494 14.0007 2.00004C14.1758 2.17513 14.3147 2.383 14.4094 2.61178C14.5042 2.84055 14.553 3.08575 14.553 3.33337C14.553 3.58099 14.5042 3.82619 14.4094 4.05497C14.3147 4.28374 14.1758 4.49161 14.0007 4.66671L5.00065 13.6667L1.33398 14.6667L2.33398 11L11.334 2.00004Z"
+              stroke="white"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </label>
+        <input
+          id="thumbnail-upload"
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFileChange}
+        />
+      </div>
+
+      {/* Row 1: Make & VIN Number */}
+      <div className="flex flex-row items-start gap-4 w-full">
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Make
+          </Label>
+          <Select
+            value={formData.make}
+            onValueChange={(value) => setFormData({ ...formData, make: value })}
+          >
+            <SelectTrigger className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg">
+              <SelectValue placeholder="Select make" />
+            </SelectTrigger>
+            <SelectContent>
+              {manufacturerOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.text}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Vin Number
+          </Label>
+          <Input
+            value={formData.vin || ""}
+            onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg"
+            placeholder="1HGCM82633A123456"
+          />
+        </div>
+      </div>
+
+
+      {/* Row 2: Stock & Model */}
+      <div className="flex flex-row items-start gap-4 w-full">
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Stock
+          </Label>
+          <Input
+            type="number"
+            value={formData.stock || ""}
+            onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242]"
+            placeholder="12"
+          />
+        </div>
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Model
+          </Label>
+          <Input
+            value={formData.model || ""}
+            onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242]"
+            placeholder="Camry"
+          />
+        </div>
+      </div>
+
+      {/* Row 3: Year & Mileage */}
+      <div className="flex flex-row items-start gap-4 w-full">
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Year
+          </Label>
+          <Input
+            type="number"
+            value={formData.year || ""}
+            onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242]"
+            placeholder="2024"
+          />
+        </div>
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Mileage
+          </Label>
+          <Input
+            type="number"
+            value={formData.mileage || ""}
+            onChange={(e) => setFormData({ ...formData, mileage: e.target.value })}
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242]"
+            placeholder="10,000"
+          />
+        </div>
+      </div>
+
+      {/* Row 4: Listing Price & OTD Price */}
+      <div className="flex flex-row items-start gap-4 w-full">
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Listing Price
+          </Label>
+          <Input
+            type="number"
+            value={formData.listingPrice || ""}
+            onChange={(e) => setFormData({ ...formData, listingPrice: e.target.value })}
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242]"
+            placeholder="50000"
+          />
+        </div>
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            OTD Price
+          </Label>
+          <Input
+            type="number"
+            value={formData.otdPrice || ""}
+            onChange={(e) => setFormData({ ...formData, otdPrice: e.target.value })}
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242]"
+            placeholder="50000"
+          />
+        </div>
+      </div>
+
+      {/* Row 5: Data Added & Days Listed */}
+      <div className="flex flex-row items-start gap-4 w-full">
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Data Added
+          </Label>
+          <Input
+            value={formData.dateAdded || ""}
+            disabled
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242] opacity-60"
+          />
+        </div>
+        <div className="flex flex-col gap-2.5 flex-1">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+            Days Listed
+          </Label>
+          <Input
+            value={formData.daysListed || ""}
+            disabled
+            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242] opacity-60"
+          />
+        </div>
+      </div>
+
+      {/* Row 6: Status */}
+      <div className="flex flex-col gap-2.5 w-full">
+        <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          Status
+        </Label>
+        <Select
+          value={formData.status}
+          onValueChange={(value) => setFormData({ ...formData, status: value })}
+        >
+          <SelectTrigger className="h-[46px] px-5 py-3 bg-[#F9FAFB] border border-[#E8E8E8] rounded-md font-satoshi text-base leading-6 tracking-[-0.2px] text-[#737373]">
+            <SelectValue placeholder="SOLD" />
           </SelectTrigger>
           <SelectContent>
-            {manufacturerOptions.map((opt) => (
+            {statusOptions.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
                 {opt.text}
               </SelectItem>
@@ -46,119 +237,8 @@ const CarForm = ({ formData, setFormData }: any) => (
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="vin">VIN Number</Label>
-        <Input
-          id="vin"
-          value={formData.vin || ""}
-          onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
-        />
-      </div>
     </div>
-
-    {/* Stock and Model */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label htmlFor="stock">Stock Number</Label>
-        <Input
-          id="stock"
-          type="number"
-          value={formData.stock || ""}
-          onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="model">Model</Label>
-        <Input
-          id="model"
-          value={formData.model || ""}
-          onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-        />
-      </div>
-    </div>
-
-    {/* Year and Mileage */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label htmlFor="year">Year</Label>
-        <Input
-          id="year"
-          type="number"
-          value={formData.year || ""}
-          onChange={(e) => setFormData({ ...formData, year: e.target.value })}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="mileage">Mileage</Label>
-        <Input
-          id="mileage"
-          type="number"
-          value={formData.mileage || ""}
-          onChange={(e) =>
-            setFormData({ ...formData, mileage: e.target.value })
-          }
-        />
-      </div>
-    </div>
-
-    {/* Listing Price and OTD Price */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label htmlFor="listingPrice">Listing Price</Label>
-        <Input
-          id="listingPrice"
-          type="number"
-          value={formData.listingPrice || ""}
-          onChange={(e) =>
-            setFormData({ ...formData, listingPrice: e.target.value })
-          }
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="otdPrice">OTD Price</Label>
-        <Input
-          id="otdPrice"
-          type="number"
-          value={formData.otdPrice || ""}
-          onChange={(e) =>
-            setFormData({ ...formData, otdPrice: e.target.value })
-          }
-        />
-      </div>
-    </div>
-
-    {/* Date Added and Days Listed */}
-    <div className="grid grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label htmlFor="dateAdded">Date Added</Label>
-        <Input id="dateAdded" disabled value={formData.dateAdded || ""} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="daysListed">Days Listed</Label>
-        <Input id="daysListed" disabled value={formData.daysListed || ""} />
-      </div>
-    </div>
-
-    {/* Status */}
-    <div className="space-y-2">
-      <Label>Status</Label>
-      <Select
-        value={formData.status}
-        onValueChange={(value) => setFormData({ ...formData, status: value })}
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="Select status" />
-        </SelectTrigger>
-        <SelectContent>
-          {statusOptions.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.text}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  </div>
-);
+  );
+};
 
 export default CarForm;

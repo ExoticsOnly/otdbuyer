@@ -113,9 +113,14 @@ const Listings = () => {
       await getListings({ searchParams });
 
     data.forEach((row: any, idx: number) => {
-      row.make = manufacturerOptions.find((opt) => {
+      const matchedManufacturer = manufacturerOptions.find((opt) => {
         return opt.value === row.make;
-      })?.text;
+      });
+
+      if (matchedManufacturer) {
+        row.make = matchedManufacturer.text;
+      }
+
       row.dateAdded = row.dateAdded ? formatDate(row.dateAdded) : row.dateAdded;
       if (row.listingPrice !== undefined && row.listingPrice !== null) {
         const listingPriceNum =
@@ -300,8 +305,25 @@ const Listings = () => {
                 {data.map((row: any, index: number) => (
                   <TableRow key={row.id || index}>
                     {columnOrder.map((key: any) => (
-                      <TableCell key={key}>{row[key]}</TableCell>
+                      <TableCell key={key}>
+                        {key === "make" ? (
+                          <div className="flex items-center gap-3">
+                            {row.thumbnail && ( // Changed from thumbnailS3 to thumbnail
+                              <img
+                                src={row.thumbnail}
+                                alt={row.make || "Car"}
+                                className="h-20 w-20 rounded object-cover"
+                              />
+                            )}
+                            <span>{row[key] || "—"}</span>
+                          </div>
+                        ) : (
+                          row[key] ?? "—"
+                        )}
+                      </TableCell>
                     ))}
+
+
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -344,6 +366,7 @@ const Listings = () => {
                   </TableRow>
                 ))}
               </TableBody>
+
             </Table>
 
             {/* Pagination */}
@@ -384,6 +407,7 @@ const Listings = () => {
           </CardContent>
         </Card>
       )}
+
 
       {/* Modals */}
       {activeRow && (
