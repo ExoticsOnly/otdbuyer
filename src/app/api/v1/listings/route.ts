@@ -54,6 +54,7 @@ export async function GET(req: NextRequest) {
           stock: true,
           year: true,
           vin: true,
+          thumbnail: true
         },
         skip: (currentPage - 1) * size,
         take: size,

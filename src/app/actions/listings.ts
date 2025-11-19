@@ -7,7 +7,6 @@ import {
   putFormData,
 } from "@/app/(site)/api";
 import { formatApiTypes } from "@/utils/listings";
-import { formatCurrency, formatDate } from "@/utils/format";
 import { IGetLeads } from "@/types/leads";
 import { IListing } from "@/types/listings";
 
@@ -31,8 +30,18 @@ const getListings = async ({
       },
     });
 
+    // ✅ Debug: Log the response to see if thumbnail is coming from backend
+    console.log("API Response from getListings:", res.data);
+
+    if (res.data && res.data.data) {
+      console.log("First listing thumbnail:", res.data.data[0]?.thumbnail);
+      console.log("First listing thumbnailS3:", res.data.data[0]?.thumbnailS3);
+    }
+
+    // ✅ Return raw data without formatting - let the component handle display formatting
     return res.data;
   } catch (err) {
+    console.error("Error fetching listings:", err);
     //@ts-ignore
     dispatchNotification({ message: err?.message, type: "ERROR" });
   }
@@ -74,7 +83,9 @@ const postListing = async ({
     formData = formatApiTypes(formData);
 
     Object.entries(formData).forEach(([key, val]) => {
-      fileData.append(key, val);
+      if (val !== null && val !== undefined) {
+        fileData.append(key, val as any);
+      }
     });
 
     const response = await fetch(BASE_URL + "listing", {
@@ -83,10 +94,6 @@ const postListing = async ({
       method: "POST",
     });
     const res = await response.json();
-
-    res.data.dateAdded = formatDate(res.data.dateAdded);
-    res.data.listingPrice = formatCurrency(res.data.listingPrice);
-    res.data.otdPrice = formatCurrency(res.data.otdPrice);
 
     successCb(res.data);
     dispatchNotification({
@@ -104,45 +111,43 @@ const postListing = async ({
 
 const putListing = async ({ formData }: { formData: any }) => {
   try {
-    // Remove read-only fields
-    delete formData["dateAdded"];
-    delete formData["daysListed"];
+    // Remove read-only and client-only fields
+    const cleanedFormData = { ...formData };
+    delete cleanedFormData["dateAdded"];
+    delete cleanedFormData["daysListed"];
+    delete cleanedFormData["thumbnailFile"];
+    delete cleanedFormData["thumbnailS3"];
+    delete cleanedFormData["features"];
 
-    // Check if there's a new thumbnail file to upload
     const hasThumbnailFile = formData.thumbnailFile instanceof File;
 
     let res;
 
     if (hasThumbnailFile) {
-      // Use FormData for file upload
       const fileData = new FormData();
 
-      // Format the data properly
-      const formattedData = formatApiTypes({ ...formData });
+      const formattedData = formatApiTypes({ ...cleanedFormData });
 
-      // Append all form fields
       Object.entries(formattedData).forEach(([key, val]) => {
-        if (key === "thumbnailFile") {
-          // Append the file with the key "thumbnail"
-          fileData.append("thumbnail", formData.thumbnailFile);
-        } else if (key === "thumbnail") {
-          // Skip blob URLs for thumbnail field
-          if (typeof val === "string" && !val.startsWith("blob:")) {
-            fileData.append(key, val);
+        if (val !== null && val !== undefined && val !== "") {
+          // Handle arrays by stringifying them
+          if (Array.isArray(val)) {
+            fileData.append(key, JSON.stringify(val));
+          } else {
+            fileData.append(key, val as any);
           }
-        } else if (val !== null && val !== undefined) {
-          fileData.append(key, val as any);
         }
       });
 
-      // Use the putFormData helper
-      res = await putFormData("listing", fileData);
-    } else {
-      // No file upload, use regular PUT
-      const cleanedFormData = { ...formData };
-      delete cleanedFormData["thumbnailFile"];
+      fileData.append("thumbnail", formData.thumbnailFile);
 
-      // Remove blob URLs before sending
+      const response = await fetch(BASE_URL + "listing", {
+        body: fileData,
+        credentials: "include",
+        method: "PUT",
+      });
+      res = await response.json();
+    } else {
       if (
         cleanedFormData.thumbnail &&
         cleanedFormData.thumbnail.startsWith("blob:")
@@ -150,13 +155,11 @@ const putListing = async ({ formData }: { formData: any }) => {
         delete cleanedFormData["thumbnail"];
       }
 
-      res = await put("listing", cleanedFormData);
-    }
+      // Format API types
+      const formattedData = formatApiTypes(cleanedFormData);
 
-    // Format response data
-    res.data.dateAdded = formatDate(res.data.dateAdded);
-    res.data.listingPrice = formatCurrency(res.data.listingPrice);
-    res.data.otdPrice = formatCurrency(res.data.otdPrice);
+      res = await put("listing", formattedData);
+    }
 
     dispatchNotification({
       message: "Listing has been updated.",
@@ -171,6 +174,5 @@ const putListing = async ({ formData }: { formData: any }) => {
     throw err;
   }
 };
-
 
 export { delListing, getListings, postListing, putListing };

@@ -1,4 +1,3 @@
-"use client"
 import React from "react";
 import Breadcrumb from "@/components/Common/Dashboard/Breadcrumb";
 import AccountSettings from "@/components/User/AccountSettings";
@@ -17,9 +16,9 @@ const page = () => {
     return (
         <>
             {/* <Breadcrumb pageTitle='Account Settings' /> */}
-            <SessionProvider>
-                <Listings />
-            </SessionProvider>
+            {/* <SessionProvider> */}
+                {/* <Listings /> */}
+            {/* </SessionProvider> */}
         </>
     );
 };

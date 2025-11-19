@@ -120,6 +120,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(listing);
     }
 
+
     // Get all listings for the user's company
     const listings = await prisma.carListing.findMany({
       where: { companyId: context.companyId },

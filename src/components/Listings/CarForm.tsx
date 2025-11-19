@@ -86,7 +86,7 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
             <SelectTrigger className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg dark:text-white">
               <SelectValue placeholder="Select make" />
             </SelectTrigger>
-            <SelectContent className="dark:bg-[#282828] dark:border-[#424242]">
+            <SelectContent className="z-[99999] dark:bg-[#282828] dark:border-[#424242]">
               {manufacturerOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value} className="dark:text-white dark:hover:bg-[#424242]">
                   {opt.text}
