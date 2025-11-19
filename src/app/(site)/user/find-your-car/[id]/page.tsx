@@ -66,7 +66,7 @@ export default async function IndividualListing({ params }: { params: { id: stri
           {/* Main Image */}
           <div className="relative aspect-video overflow-hidden rounded-lg border bg-muted">
             <Image
-              src={data?.thumbnailS3 || "/placeholder.jpg"}
+              src={data?.thumbnail || "/placeholder.jpg"}
               alt={`${data?.year} ${data?.make} ${data?.model}`}
               fill
               className="object-cover"

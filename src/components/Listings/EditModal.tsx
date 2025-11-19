@@ -12,67 +12,71 @@ import { dispatchNotification } from "@/app/(site)/api";
 import { IListing } from "@/types/listings";
 import { manufacturerOptions } from "@/utils/listings";
 import { putListing } from "@/app/actions/listings";
-import { setListings } from "@/app/redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "@/app/redux/hooks";
 import CarForm from "./CarForm";
 
 interface EditModalProps {
   row: IListing;
   setActiveRow: React.Dispatch<SetStateAction<IListing | undefined>>;
   setShowEditModal: (value: boolean) => void;
+  getAndSetListings: (params: any) => Promise<void>;
+  currentPage: number;
+  search: string;
+  searchKeys: string[];
+  sortBy: Record<string, any>;
 }
 
-const EditModal = ({ row, setActiveRow, setShowEditModal }: EditModalProps) => {
-  const dispatch = useAppDispatch();
-  const listings = useAppSelector((state: any) => state.listings);
+const EditModal = ({
+  row,
+  setActiveRow,
+  setShowEditModal,
+  getAndSetListings,
+  currentPage,
+  search,
+  searchKeys,
+  sortBy
+}: EditModalProps) => {
   const [isUploading, setIsUploading] = useState(false);
 
-  // Initialize form data - use "thumbnail" not "thumbnailS3"
   const [formData, setFormData] = useState({
     ...row,
+    // Make sure make is the value, not the display text
     make: manufacturerOptions.find((opt: any) => opt.text === row.make)?.value || row.make,
-    listingPrice: row?.listingPrice && parseFloat(String(row.listingPrice)?.replace(/[$,]/g, "")),
-    otdPrice: row?.otdPrice && parseFloat(String(row.otdPrice)?.replace(/[$,]/g, "")),
-    thumbnail: row.thumbnail || "", // Use "thumbnail" field
-    thumbnailFile: null, // Track new file uploads
+    thumbnail: row.thumbnail || "",
+    thumbnailFile: null,
   });
 
   const onClick = async () => {
     setIsUploading(true);
 
     try {
-      const data = await putListing({ formData });
+      const cleanFormData = {
+        ...formData,
+        thumbnailFile: undefined, // Don't send this
+        dateAdded: undefined, // Don't send date fields
+      };
+
+      const data = await putListing({ formData: cleanFormData });
 
       if (data) {
-        const idx = listings.findIndex((l: any) => l.id === row.id);
-        let listingsCopy = JSON.parse(JSON.stringify(listings));
+        // ✅ Refetch all listings to get fresh data from server
+        await getAndSetListings({
+          page: currentPage,
+          search,
+          searchKeys,
+          sortBy,
+        });
 
-        if (idx !== -1) {
-          // Update the listing with the new data
-          listingsCopy[idx] = {
-            ...data,
-            // Keep the thumbnail from response
-            thumbnail: data.thumbnail || formData.thumbnail,
-          };
-          dispatch(setListings(listingsCopy));
-          setActiveRow(undefined);
-          setShowEditModal(false);
+        setActiveRow(undefined);
+        setShowEditModal(false);
 
-          dispatchNotification({
-            message: "Listing updated successfully!",
-            type: "SUCCESS",
-          });
-        } else {
-          dispatchNotification({
-            message: "Error updating clientside after serverside update. Refresh browser.",
-            type: "ERROR",
-          });
-        }
+        dispatchNotification({
+          message: "Listing updated successfully!",
+          type: "SUCCESS",
+        });
       }
     } catch (error: any) {
       console.error("Error in EditModal:", error);
 
-      // Only show error if it's not a 401 (auth handled by interceptor)
       if (error?.response?.status !== 401) {
         dispatchNotification({
           message: "Failed to update listing. Please try again.",

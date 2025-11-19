@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -7,45 +8,74 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IPauseModal } from "@/types/listings";
-import { putListing } from "@/app/actions/listings";
-import { setListings } from "@/app/redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "@/app/redux/hooks"
+import { IListing } from "@/types/listings";
+import { dispatchNotification } from "@/app/(site)/api";
+
+interface PauseModalProps {
+  row: IListing;
+  setActiveRow: (value: IListing | undefined) => void;
+  setShowPauseModal: (value: boolean) => void;
+  getAndSetListings: (params: any) => Promise<void>;
+  currentPage: number;
+  search: string;
+  searchKeys: string[];
+  sortBy: Record<string, any>;
+}
 
 const PauseModal = ({
   row,
   setActiveRow,
   setShowPauseModal,
-}: IPauseModal) => {
-  const dispatch = useAppDispatch();
-  const listings = useAppSelector((state: any) => state.listings);
+  getAndSetListings,
+  currentPage,
+  search,
+  searchKeys,
+  sortBy,
+}: PauseModalProps) => {
+  const [isPausing, setIsPausing] = useState(false);
 
   const onClick = async () => {
-    const successCb = () => {
-      const idx = listings.findIndex((l: any) => l.id === row.id);
+    setIsPausing(true);
 
-      if (idx !== -1) {
-        const listingsCopy = JSON.parse(JSON.stringify(listings));
-        listingsCopy[idx].status = "Paused";
-        dispatch(setListings(listingsCopy));
+    try {
+      const response = await fetch('/api/v1/listing', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: row.id,
+          status: "paused",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to pause listing');
       }
-    };
 
-    const updatedListing: any = {
-      formData: {
-        ...row,
-        dateAdded: new Date(String(row.dateAdded)),
-        listingPrice:
-          row?.listingPrice &&
-          parseFloat(String(row.listingPrice).replace(/[$,]/g, "")),
-        status: "Paused",
-      },
-      successCb,
-    };
+      await getAndSetListings({
+        page: currentPage,
+        search,
+        searchKeys,
+        sortBy,
+      });
 
-    await putListing(updatedListing);
-    setActiveRow(undefined);
-    setShowPauseModal(false);
+      setActiveRow(undefined);
+      setShowPauseModal(false);
+
+      dispatchNotification({
+        message: "Listing paused successfully!",
+        type: "SUCCESS",
+      });
+    } catch (error) {
+      console.error("Error pausing listing:", error);
+      dispatchNotification({
+        message: "Failed to pause listing",
+        type: "ERROR",
+      });
+    } finally {
+      setIsPausing(false);
+    }
   };
 
   return (
@@ -58,12 +88,13 @@ const PauseModal = ({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button onClick={onClick} className="w-full">
-            Pause
+          <Button onClick={onClick} disabled={isPausing} className="w-full">
+            {isPausing ? "Pausing..." : "Pause"}
           </Button>
           <Button
             variant="outline"
             onClick={() => setShowPauseModal(false)}
+            disabled={isPausing}
             className="w-full"
           >
             Cancel

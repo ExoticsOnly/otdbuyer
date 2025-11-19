@@ -1,7 +1,7 @@
 import { BASE_URL, del, dispatchNotification, get, put } from "../../api";
 
 import { formatApiTypes } from "@/utils/listings";
-import { formatCurrency, formatDate } from "../../../utils";
+import { formatCurrency, formatDate } from "@/utils/format";
 import { IGetLeads } from "../leads/types";
 import { IListing } from "@/types/listings";
 

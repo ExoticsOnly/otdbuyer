@@ -381,13 +381,19 @@ const Listings = () => {
               setShowCreateModal={setShowCreateModal}
             />
           )}
-          {showEditModal && (
+          {showEditModal && activeRow && (
             <EditModal
               row={activeRow}
               setActiveRow={setActiveRow}
               setShowEditModal={setShowEditModal}
+              getAndSetListings={getAndSetListings}
+              currentPage={currentPage}
+              search={search}
+              searchKeys={searchKeys}
+              sortBy={sortBy}
             />
           )}
+
           {showPauseModal && (
             <PauseModal
               row={activeRow}

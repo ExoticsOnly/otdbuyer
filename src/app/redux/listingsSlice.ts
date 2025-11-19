@@ -20,7 +20,7 @@ export interface Listing {
   inquiries: number;
 
   // Media
-  thumbnailS3: string;
+  thumbnail: string;
   images: string[];
 
   // Vehicle specs

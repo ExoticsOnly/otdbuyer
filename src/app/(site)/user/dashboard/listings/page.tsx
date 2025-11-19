@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { MoreHorizontal, Edit, Pause, Trash2, Search, SortAsc } from "lucide-react";
+import { MoreHorizontal, Edit, Pause, Play, Trash2, Search, SortAsc } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,11 +32,15 @@ import { manufacturerOptions, searchMap, sortByOptions } from "./utils";
 import { IGetAndSetLeads } from "@/types/leads";
 import { IListing } from "@/types/listings";
 import { setListings } from "../../../../redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "@/app/redux/hooks"
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks";
 import CreateModal from "@/components/Listings/CreateModal";
 import DeleteModal from "@/components/Listings/DeleteModal";
 import EditModal from "@/components/Listings/EditModal";
 import PauseModal from "@/components/Listings/PauseModal";
+
+import { useRouter } from 'next/navigation';
+import { dispatchNotification } from "@/app/(site)/api";
+import PublishModal from "@/components/Listings/PublishModal";
 
 const columnMap = {
   dateAdded: "Date Added",
@@ -71,6 +75,7 @@ const Listings = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPauseModal, setShowPauseModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showPublishModal, setShowPublishModal] = useState(false); // ✅ Add publish modal state
 
   // Table state
   const data = useAppSelector((state: any) => state.listings);
@@ -83,6 +88,8 @@ const Listings = () => {
   const [sortBy, setSortBy] = useState<Record<string, any>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+
+  const router = useRouter();
 
   useEffect(() => {
     (async () => {
@@ -102,7 +109,6 @@ const Listings = () => {
     searchKeys,
     sortBy,
   }: IGetAndSetLeads) => {
-    // build searchParams as strings to match getListings expected shape
     const searchParams: Record<string, string> = {};
     if (page !== undefined && page !== null) searchParams.page = String(page);
     if (search) searchParams.search = search;
@@ -112,45 +118,42 @@ const Listings = () => {
     const { currentPage, data, totalCount, totalPages } =
       await getListings({ searchParams });
 
-    data.forEach((row: any, idx: number) => {
-      const matchedManufacturer = manufacturerOptions.find((opt) => {
-        return opt.value === row.make;
-      });
-
-      if (matchedManufacturer) {
-        row.make = matchedManufacturer.text;
-      }
-
-      row.dateAdded = row.dateAdded ? formatDate(row.dateAdded) : row.dateAdded;
-      if (row.listingPrice !== undefined && row.listingPrice !== null) {
-        const listingPriceNum =
-          typeof row.listingPrice === "number"
-            ? row.listingPrice
-            : Number(row.listingPrice);
-        row.listingPrice = !isNaN(listingPriceNum)
-          ? formatCurrency(listingPriceNum)
-          : row.listingPrice;
-      }
-      if (row.otdPrice !== undefined && row.otdPrice !== null) {
-        const otdPriceNum =
-          typeof row.otdPrice === "number" ? row.otdPrice : Number(row.otdPrice);
-        row.otdPrice = !isNaN(otdPriceNum)
-          ? formatCurrency(otdPriceNum)
-          : row.otdPrice;
-      }
-    });
-
     currentPage && setCurrentPage(currentPage);
     if (data) {
-      // Ensure each listing has the required thumbnailS3 property expected by the Listing type
-      const normalized = data.map((row: any) => ({
+      const normalizedData = data.map((row: any) => ({
         ...row,
-        thumbnailS3: row.thumbnailS3 ?? "",
+        dateAdded: row.dateAdded instanceof Date
+          ? row.dateAdded.toISOString()
+          : row.dateAdded,
+        subscriptionEndsAt: row.subscriptionEndsAt instanceof Date
+          ? row.subscriptionEndsAt.toISOString()
+          : row.subscriptionEndsAt,
+        thumbnailS3: row.thumbnailS3 ?? row.thumbnail ?? "",
+        thumbnail: row.thumbnail ?? row.thumbnailS3 ?? "",
       }));
-      dispatch(setListings(normalized));
+
+      dispatch(setListings(normalizedData));
     }
     totalCount && setTotalCount(totalCount);
     totalPages && setTotalPages(totalPages);
+  };
+
+  const formatRowData = (row: any) => {
+    const matchedManufacturer = manufacturerOptions.find((opt) => {
+      return opt.value === row.make;
+    });
+
+    return {
+      ...row,
+      make: matchedManufacturer ? matchedManufacturer.text : row.make,
+      dateAdded: row.dateAdded ? formatDate(row.dateAdded) : row.dateAdded,
+      listingPrice: row.listingPrice !== undefined && row.listingPrice !== null
+        ? formatCurrency(typeof row.listingPrice === "number" ? row.listingPrice : Number(row.listingPrice))
+        : row.listingPrice,
+      otdPrice: row.otdPrice !== undefined && row.otdPrice !== null
+        ? formatCurrency(typeof row.otdPrice === "number" ? row.otdPrice : Number(row.otdPrice))
+        : row.otdPrice,
+    };
   };
 
   const updateSearchKeys = ({
@@ -278,8 +281,7 @@ const Listings = () => {
 
             <Button
               onClick={() => {
-                setActiveRow({} as IListing);
-                setShowCreateModal(true);
+                router.push('/sell-your-car');
               }}
             >
               Add New Car
@@ -302,71 +304,87 @@ const Listings = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.map((row: any, index: number) => (
-                  <TableRow key={row.id || index}>
-                    {columnOrder.map((key: any) => (
-                      <TableCell key={key}>
-                        {key === "make" ? (
-                          <div className="flex items-center gap-3">
-                            {row.thumbnail && ( // Changed from thumbnailS3 to thumbnail
-                              <img
-                                src={row.thumbnail}
-                                alt={row.make || "Car"}
-                                className="h-20 w-20 rounded object-cover"
-                              />
-                            )}
-                            <span>{row[key] || "—"}</span>
-                          </div>
-                        ) : (
-                          row[key] ?? "—"
-                        )}
+                {data.map((row: any, index: number) => {
+                  const formattedRow = formatRowData(row);
+
+                  return (
+                    <TableRow key={row.id || index}>
+                      {columnOrder.map((key: any) => (
+                        <TableCell key={key}>
+                          {key === "make" ? (
+                            <div className="flex items-center gap-3">
+                              {row.thumbnail && (
+                                <img
+                                  src={row.thumbnail}
+                                  alt={row.make || "Car"}
+                                  className="h-20 w-20 rounded object-cover"
+                                />
+                              )}
+                              <span>{formattedRow[key] || "—"}</span>
+                            </div>
+                          ) : (
+                            formattedRow[key] ?? "—"
+                          )}
+                        </TableCell>
+                      ))}
+
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setActiveRow(row);
+                                setShowEditModal(true);
+                              }}
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            {/* ✅ Open modal instead of direct action */}
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setActiveRow(row);
+                                if (row.status === "paused") {
+                                  setShowPublishModal(true);
+                                } else {
+                                  setShowPauseModal(true);
+                                }
+                              }}
+                            >
+                              {row.status === "paused" ? (
+                                <>
+                                  <Play className="mr-2 h-4 w-4" />
+                                  Publish
+                                </>
+                              ) : (
+                                <>
+                                  <Pause className="mr-2 h-4 w-4" />
+                                  Pause
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setActiveRow(row);
+                                setShowDeleteModal(true);
+                              }}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Remove
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
-                    ))}
-
-
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowEditModal(true);
-                            }}
-                          >
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowPauseModal(true);
-                            }}
-                          >
-                            <Pause className="mr-2 h-4 w-4" />
-                            Pause
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowDeleteModal(true);
-                            }}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Remove
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                    </TableRow>
+                  );
+                })}
               </TableBody>
-
             </Table>
 
             {/* Pagination */}
@@ -408,7 +426,6 @@ const Listings = () => {
         </Card>
       )}
 
-
       {/* Modals */}
       {activeRow && (
         <>
@@ -424,6 +441,11 @@ const Listings = () => {
               row={activeRow}
               setActiveRow={setActiveRow}
               setShowEditModal={setShowEditModal}
+              getAndSetListings={getAndSetListings}
+              currentPage={currentPage}
+              search={search}
+              searchKeys={searchKeys}
+              sortBy={sortBy}
             />
           )}
           {showPauseModal && (
@@ -431,6 +453,24 @@ const Listings = () => {
               row={activeRow}
               setActiveRow={setActiveRow}
               setShowPauseModal={setShowPauseModal}
+              getAndSetListings={getAndSetListings}
+              currentPage={currentPage}
+              search={search}
+              searchKeys={searchKeys}
+              sortBy={sortBy}
+            />
+          )}
+          {/* ✅ Add Publish Modal */}
+          {showPublishModal && (
+            <PublishModal
+              row={activeRow}
+              setActiveRow={setActiveRow}
+              setShowPublishModal={setShowPublishModal}
+              getAndSetListings={getAndSetListings}
+              currentPage={currentPage}
+              search={search}
+              searchKeys={searchKeys}
+              sortBy={sortBy}
             />
           )}
           {showDeleteModal && (
@@ -438,6 +478,11 @@ const Listings = () => {
               row={activeRow}
               setActiveRow={setActiveRow}
               setShowDeleteModal={setShowDeleteModal}
+              getAndSetListings={getAndSetListings}
+              currentPage={currentPage}
+              search={search}
+              searchKeys={searchKeys}
+              sortBy={sortBy}
             />
           )}
         </>

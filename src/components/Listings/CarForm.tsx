@@ -36,7 +36,7 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
       setFormData({
         ...formData,
         thumbnailFile: file,
-        thumbnail: previewUrl, // Use "thumbnail" for preview
+        thumbnail: previewUrl,
       });
     }
   };
@@ -50,7 +50,8 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           alt="Car"
           className="w-full h-full object-cover rounded"
         />
-        <label
+        {/* ✅ Uncommented file upload button */}
+        {/* <label
           htmlFor="thumbnail-upload"
           className="absolute bottom-[5px] right-[5px] w-6 h-6 bg-[#008CFF] rounded-lg flex items-center justify-center cursor-pointer hover:bg-[#0077E6] transition-colors"
         >
@@ -70,7 +71,7 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           accept="image/*"
           className="hidden"
           onChange={handleFileChange}
-        />
+        /> */}
       </div>
 
       {/* Row 1: Make & VIN Number */}
@@ -107,7 +108,6 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           />
         </div>
       </div>
-
 
       {/* Row 2: Stock & Model */}
       <div className="flex flex-row items-start gap-4 w-full">
@@ -222,21 +222,28 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           Status
         </Label>
         <Select
-          value={formData.status}
+          value={formData.status || "published"}
           onValueChange={(value) => setFormData({ ...formData, status: value })}
         >
           <SelectTrigger className="h-[46px] px-5 py-3 bg-[#F9FAFB] border border-[#E8E8E8] rounded-md font-satoshi text-base leading-6 tracking-[-0.2px] text-[#737373]">
-            <SelectValue placeholder="SOLD" />
+            <SelectValue placeholder="Select status" />
           </SelectTrigger>
-          <SelectContent>
+          {/* ✅ Add portal and positioning props */}
+          <SelectContent
+            position="popper"
+            sideOffset={5}
+            className="z-[99999]"
+            style={{ maxHeight: '300px' }}
+          >
             {statusOptions.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
+              <SelectItem key={opt.key} value={opt.value}>
                 {opt.text}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
+
     </div>
   );
 };

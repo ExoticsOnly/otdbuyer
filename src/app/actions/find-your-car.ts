@@ -33,7 +33,7 @@ export async function getListings({
     const { searchKeys, sortBy } = searchParams;
 
     let whereClause: any = {
-      status: "published",
+      // status: "published",
     };
 
     // Filter by userId or companyId based on user role
@@ -224,7 +224,7 @@ export async function getListings({
 
       // Vehicle identification
       make: listing.make,
-      model: `${listing.year} ${listing.make} ${listing.model}`,
+      model: listing.model,
       year: listing.year,
       trim: listing.trim,
       vin: listing.vin,
@@ -337,7 +337,7 @@ export async function getAllListings() {
       id: listing.id,
       listingPrice: listing.listingPrice,
       mileage: listing.mileage,
-      model: `${listing.year} ${listing.make} ${listing.model}`,
+      model: listing.model,
       otdPrice: listing.otdPrice,
       images: listing.images,
       year: listing.year,
@@ -398,12 +398,11 @@ export async function getIndividualListing({ id }: { id: string }) {
       listingPrice: listing.listingPrice,
       otdPrice: listing.otdPrice,
       mileage: listing.mileage,
-      model: `${listing.year} ${listing.make} ${listing.model}`,
+      model: listing.model,
       year: listing.year,
 
       // Vehicle details
       make: listing.make,
-      modelName: listing.model,
       trim: listing.trim,
       color: listing.exteriorColor,
       transmission: listing.transmission,
@@ -449,7 +448,7 @@ export async function getIndividualListing({ id }: { id: string }) {
 
       // Images
       images: listing.images,
-      thumbnailS3: listing.images[0] || "/placeholder.jpg",
+      thumbnail: listing.images[0] || "/placeholder.jpg",
 
       // Dealer information (add these to your schema if needed)
       dealerName: listing.dealerName || "Authorized Dealer",

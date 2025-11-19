@@ -67,7 +67,7 @@ function IndividualListing({ data }: { data: any }) {
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
     { label: "Make", value: data?.make || "N/A" },
-    { label: "Model", value: data?.modelName || "N/A" },
+    { label: "Model", value: data?.model || "N/A" },
     { label: "Trim", value: data?.trim || "N/A" },
     { label: "Body Style", value: data?.bodyType || "N/A" },
     { label: "Drive Type", value: data?.driveType || "N/A" },
@@ -98,7 +98,7 @@ function IndividualListing({ data }: { data: any }) {
               {data?.trim && (
                 <>
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-50">
-                {data?.year} {data?.make} {data?.modelName}
+                {data?.year} {data?.make} {data?.model}
               </h1>
                 {/* <p className="text-lg text-gray-600 dark:text-slate-400 mt-0">{data?.trim}</p> */}
               </>
@@ -129,7 +129,7 @@ function IndividualListing({ data }: { data: any }) {
               >
                 <Image
                   src={data?.images?.[currentImageIndex] || data?.thumbnailS3 || "/placeholder.jpg"}
-                  alt={`${data?.year} ${data?.make} ${data?.modelName}`}
+                  alt={`${data?.year} ${data?.make} ${data?.model}`}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-200"
                   priority
@@ -502,7 +502,7 @@ function IndividualListing({ data }: { data: any }) {
             <div className="relative w-full aspect-video bg-gray-100 dark:bg-slate-800 flex items-center justify-center">
               <Image
                 src={data?.images?.[currentImageIndex] || "/placeholder.jpg"}
-                alt={`${data?.year} ${data?.make} ${data?.modelName}`}
+                alt={`${data?.year} ${data?.make} ${data?.model}`}
                 fill
                 className="object-cover"
                 priority

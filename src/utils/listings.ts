@@ -101,7 +101,7 @@ const statusOptions = [
   {
     key: 0,
     text: "DRAFT",
-    value: "draft",
+    value: "draft", 
   },
   {
     key: 1,
@@ -119,6 +119,7 @@ const statusOptions = [
     value: "sold",
   },
 ];
+
 
 const searchMap = {
   make: "Make",
