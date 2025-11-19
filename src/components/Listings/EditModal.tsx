@@ -90,14 +90,14 @@ const EditModal = ({
 
   return (
     <Dialog open={true} onOpenChange={setShowEditModal}>
-      <DialogContent className="max-w-[670px] max-h-[90vh] overflow-y-auto p-0">
+      <DialogContent className="max-w-[670px] max-h-[90vh] overflow-y-auto p-0 dark:bg-[#282828] dark:border-[#424242]">
         <div className="flex flex-col items-start p-6 pb-8 gap-10">
           <DialogHeader className="flex flex-row justify-between items-start gap-10 w-full">
             <div className="flex flex-col gap-1">
-              <DialogTitle className="font-satoshi font-bold text-[28px] leading-10 tracking-[-0.5px] text-[#2E2E2E]">
+              <DialogTitle className="font-satoshi font-bold text-[28px] leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-white">
                 Edit Car Listing
               </DialogTitle>
-              <DialogDescription className="font-satoshi font-normal text-lg leading-7 tracking-[-0.2px] text-[#2E2E2E] opacity-80">
+              <DialogDescription className="font-satoshi font-normal text-lg leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-[#B1B1B1] opacity-80">
                 Update car details as needed.
               </DialogDescription>
             </div>
@@ -109,7 +109,7 @@ const EditModal = ({
             <Button
               onClick={onClick}
               disabled={isUploading}
-              className="w-full h-12 bg-[#008CFF] hover:bg-[#0077E6] rounded-[30px] font-satoshi font-medium text-base leading-6 tracking-[-0.2px] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-12 bg-[#008CFF] hover:bg-[#0077E6] rounded-[30px] font-satoshi font-medium text-base leading-6 tracking-[-0.2px] disabled:opacity-50 disabled:cursor-not-allowed text-white"
             >
               {isUploading ? "Updating..." : "Update"}
             </Button>

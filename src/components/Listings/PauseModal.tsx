@@ -80,26 +80,32 @@ const PauseModal = ({
 
   return (
     <Dialog open={true} onOpenChange={setShowPauseModal}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md dark:bg-[#191919] dark:border-[#424242]">
         <DialogHeader className="text-center">
-          <DialogTitle>Pause Car Listing</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="dark:text-white">Pause Car Listing</DialogTitle>
+          <DialogDescription className="dark:text-[#B1B1B1]">
             Temporarily pause this car listing.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button onClick={onClick} disabled={isPausing} className="w-full">
+        <div className="flex flex-col gap-3 w-full">
+          <Button
+            onClick={onClick}
+            disabled={isPausing}
+            className="w-full h-12 bg-[#008CFF] hover:bg-[#0077E6] text-white disabled:opacity-50 rounded-full"
+          >
             {isPausing ? "Pausing..." : "Pause"}
           </Button>
+
           <Button
             variant="outline"
             onClick={() => setShowPauseModal(false)}
             disabled={isPausing}
-            className="w-full"
+            className="w-full h-12 dark:bg-[#282828] dark:border-[#424242] dark:text-white dark:hover:bg-[#333333] rounded-full"
           >
             Cancel
           </Button>
-        </DialogFooter>
+        </div>
+
       </DialogContent>
     </Dialog>
   );

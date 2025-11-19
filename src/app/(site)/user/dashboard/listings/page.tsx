@@ -75,7 +75,7 @@ const Listings = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPauseModal, setShowPauseModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showPublishModal, setShowPublishModal] = useState(false); // ✅ Add publish modal state
+  const [showPublishModal, setShowPublishModal] = useState(false);
 
   // Table state
   const data = useAppSelector((state: any) => state.listings);
@@ -176,16 +176,16 @@ const Listings = () => {
   return (
     <div className="space-y-4">
       {/* Header with Search and Actions */}
-      <Card>
+      <Card className="dark:bg-[#282828] dark:border-[#424242]">
         <CardContent className="flex items-center justify-between gap-4 pt-6">
           {/* Search with filters */}
           <Popover>
             <PopoverTrigger asChild>
               <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-[#BBBEC9]" />
                 <Input
                   placeholder="Search listings..."
-                  className="pl-10"
+                  className="pl-10 dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
@@ -200,9 +200,9 @@ const Listings = () => {
                 />
               </div>
             </PopoverTrigger>
-            <PopoverContent className="w-64">
+            <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242]">
               <div className="space-y-4">
-                <h4 className="font-medium text-sm">Search in:</h4>
+                <h4 className="font-medium text-sm dark:text-white">Search in:</h4>
                 <div className="space-y-2">
                   {Object.entries(searchMap).map(([key, val]) => (
                     <div key={key} className="flex items-center space-x-2">
@@ -221,7 +221,7 @@ const Listings = () => {
                       />
                       <label
                         htmlFor={key}
-                        className="text-sm font-normal cursor-pointer"
+                        className="text-sm font-normal cursor-pointer dark:text-[#B1B1B1]"
                       >
                         {val}
                       </label>
@@ -236,14 +236,14 @@ const Listings = () => {
           <div className="flex items-center gap-2">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline">
+                <Button variant="outline" className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]">
                   <SortAsc className="mr-2 h-4 w-4" />
                   Sort By
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-64">
+              <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242]">
                 <div className="space-y-4">
-                  <h4 className="font-medium text-sm">Sort by:</h4>
+                  <h4 className="font-medium text-sm dark:text-white">Sort by:</h4>
                   <div className="space-y-2">
                     {sortByOptions.map(({ type, value }) => (
                       <div key={value} className="flex items-center space-x-2">
@@ -268,7 +268,7 @@ const Listings = () => {
                         />
                         <label
                           htmlFor={value}
-                          className="text-sm font-normal cursor-pointer"
+                          className="text-sm font-normal cursor-pointer dark:text-[#B1B1B1]"
                         >
                           {value}
                         </label>
@@ -292,15 +292,15 @@ const Listings = () => {
 
       {/* Table */}
       {data.length > 0 && (
-        <Card>
+        <Card className="dark:bg-[#282828] dark:border-[#424242]">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="dark:border-[#424242] dark:hover:bg-transparent">
                   {columnOrder.map((key) => (
-                    <TableHead key={key}>{columnMap[key]}</TableHead>
+                    <TableHead key={key} className="dark:text-[#737373]">{columnMap[key]}</TableHead>
                   ))}
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-right dark:text-[#737373]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -308,9 +308,9 @@ const Listings = () => {
                   const formattedRow = formatRowData(row);
 
                   return (
-                    <TableRow key={row.id || index}>
+                    <TableRow key={row.id || index} className="dark:border-[#424242] dark:hover:bg-[#2e2e2e]">
                       {columnOrder.map((key: any) => (
-                        <TableCell key={key}>
+                        <TableCell key={key} className="dark:text-white">
                           {key === "make" ? (
                             <div className="flex items-center gap-3">
                               {row.thumbnail && (
@@ -331,21 +331,21 @@ const Listings = () => {
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
+                            <Button variant="ghost" size="icon" className="dark:hover:bg-[#424242] dark:text-white">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" className="dark:bg-[#282828] dark:border-[#424242] dark:text-white">
                             <DropdownMenuItem
                               onClick={() => {
                                 setActiveRow(row);
                                 setShowEditModal(true);
                               }}
+                              className="dark:hover:bg-[#424242]"
                             >
                               <Edit className="mr-2 h-4 w-4" />
                               Edit
                             </DropdownMenuItem>
-                            {/* ✅ Open modal instead of direct action */}
                             <DropdownMenuItem
                               onClick={() => {
                                 setActiveRow(row);
@@ -355,6 +355,7 @@ const Listings = () => {
                                   setShowPauseModal(true);
                                 }
                               }}
+                              className="dark:hover:bg-[#424242]"
                             >
                               {row.status === "paused" ? (
                                 <>
@@ -373,7 +374,7 @@ const Listings = () => {
                                 setActiveRow(row);
                                 setShowDeleteModal(true);
                               }}
-                              className="text-destructive"
+                              className="text-destructive dark:hover:bg-[#424242]"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
                               Remove
@@ -388,8 +389,8 @@ const Listings = () => {
             </Table>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 border-t">
-              <div className="text-sm text-muted-foreground">
+            <div className="flex items-center justify-between px-6 py-4 border-t dark:border-[#424242]">
+              <div className="text-sm text-muted-foreground dark:text-[#B1B1B1]">
                 Showing {data.length} of {totalCount} results
               </div>
               <div className="flex items-center gap-2">
@@ -402,10 +403,11 @@ const Listings = () => {
                     }
                   }}
                   disabled={currentPage === 1}
+                  className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Previous
                 </Button>
-                <span className="text-sm">
+                <span className="text-sm dark:text-white">
                   Page {currentPage} of {totalPages}
                 </span>
                 <Button
@@ -417,6 +419,7 @@ const Listings = () => {
                     }
                   }}
                   disabled={currentPage === totalPages}
+                  className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Next
                 </Button>
@@ -460,7 +463,6 @@ const Listings = () => {
               sortBy={sortBy}
             />
           )}
-          {/* ✅ Add Publish Modal */}
           {showPublishModal && (
             <PublishModal
               row={activeRow}

@@ -399,6 +399,11 @@ const Listings = () => {
               row={activeRow}
               setActiveRow={setActiveRow}
               setShowPauseModal={setShowPauseModal}
+              getAndSetListings={getAndSetListings}
+              currentPage={currentPage}
+              search={search}
+              searchKeys={searchKeys}
+              sortBy={sortBy}
             />
           )}
           {showDeleteModal && (

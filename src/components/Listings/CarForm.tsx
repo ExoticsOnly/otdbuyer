@@ -50,8 +50,7 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           alt="Car"
           className="w-full h-full object-cover rounded"
         />
-        {/* ✅ Uncommented file upload button */}
-        {/* <label
+        <label
           htmlFor="thumbnail-upload"
           className="absolute bottom-[5px] right-[5px] w-6 h-6 bg-[#008CFF] rounded-lg flex items-center justify-center cursor-pointer hover:bg-[#0077E6] transition-colors"
         >
@@ -71,25 +70,25 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           accept="image/*"
           className="hidden"
           onChange={handleFileChange}
-        /> */}
+        />
       </div>
 
       {/* Row 1: Make & VIN Number */}
       <div className="flex flex-row items-start gap-4 w-full">
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Make
           </Label>
           <Select
             value={formData.make}
             onValueChange={(value) => setFormData({ ...formData, make: value })}
           >
-            <SelectTrigger className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg">
+            <SelectTrigger className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg dark:text-white">
               <SelectValue placeholder="Select make" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="dark:bg-[#282828] dark:border-[#424242]">
               {manufacturerOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
+                <SelectItem key={opt.value} value={opt.value} className="dark:text-white dark:hover:bg-[#424242]">
                   {opt.text}
                 </SelectItem>
               ))}
@@ -97,13 +96,13 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           </Select>
         </div>
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Vin Number
           </Label>
           <Input
             value={formData.vin || ""}
             onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg dark:text-white dark:placeholder:text-[#737373]"
             placeholder="1HGCM82633A123456"
           />
         </div>
@@ -112,25 +111,25 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
       {/* Row 2: Stock & Model */}
       <div className="flex flex-row items-start gap-4 w-full">
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Stock
           </Label>
           <Input
             type="number"
             value={formData.stock || ""}
             onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242]"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242] dark:text-white dark:placeholder:text-[#737373]"
             placeholder="12"
           />
         </div>
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Model
           </Label>
           <Input
             value={formData.model || ""}
             onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242]"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-white dark:placeholder:text-[#737373]"
             placeholder="Camry"
           />
         </div>
@@ -139,26 +138,26 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
       {/* Row 3: Year & Mileage */}
       <div className="flex flex-row items-start gap-4 w-full">
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Year
           </Label>
           <Input
             type="number"
             value={formData.year || ""}
             onChange={(e) => setFormData({ ...formData, year: e.target.value })}
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242]"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242] dark:text-white dark:placeholder:text-[#737373]"
             placeholder="2024"
           />
         </div>
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Mileage
           </Label>
           <Input
             type="number"
             value={formData.mileage || ""}
             onChange={(e) => setFormData({ ...formData, mileage: e.target.value })}
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242]"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-white dark:placeholder:text-[#737373]"
             placeholder="10,000"
           />
         </div>
@@ -167,26 +166,26 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
       {/* Row 4: Listing Price & OTD Price */}
       <div className="flex flex-row items-start gap-4 w-full">
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Listing Price
           </Label>
           <Input
             type="number"
             value={formData.listingPrice || ""}
             onChange={(e) => setFormData({ ...formData, listingPrice: e.target.value })}
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242]"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242] dark:text-white dark:placeholder:text-[#737373]"
             placeholder="50000"
           />
         </div>
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             OTD Price
           </Label>
           <Input
             type="number"
             value={formData.otdPrice || ""}
             onChange={(e) => setFormData({ ...formData, otdPrice: e.target.value })}
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242]"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-white dark:placeholder:text-[#737373]"
             placeholder="50000"
           />
         </div>
@@ -195,55 +194,53 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
       {/* Row 5: Data Added & Days Listed */}
       <div className="flex flex-row items-start gap-4 w-full">
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Data Added
           </Label>
           <Input
             value={formData.dateAdded || ""}
             disabled
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242] opacity-60"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.16px] text-[#424242] dark:text-[#737373] opacity-60"
           />
         </div>
         <div className="flex flex-col gap-2.5 flex-1">
-          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+          <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
             Days Listed
           </Label>
           <Input
             value={formData.daysListed || ""}
             disabled
-            className="h-[46px] px-[22px] py-3 bg-white border border-[#E8E8E8] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242] opacity-60"
+            className="h-[46px] px-[22px] py-3 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-lg font-satoshi text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#737373] opacity-60"
           />
         </div>
       </div>
 
       {/* Row 6: Status */}
       <div className="flex flex-col gap-2.5 w-full">
-        <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242]">
+        <Label className="font-satoshi font-medium text-base leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#B1B1B1]">
           Status
         </Label>
         <Select
           value={formData.status || "published"}
           onValueChange={(value) => setFormData({ ...formData, status: value })}
         >
-          <SelectTrigger className="h-[46px] px-5 py-3 bg-[#F9FAFB] border border-[#E8E8E8] rounded-md font-satoshi text-base leading-6 tracking-[-0.2px] text-[#737373]">
+          <SelectTrigger className="h-[46px] px-5 py-3 bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-md font-satoshi text-base leading-6 tracking-[-0.2px] text-[#737373] dark:text-white">
             <SelectValue placeholder="Select status" />
           </SelectTrigger>
-          {/* ✅ Add portal and positioning props */}
           <SelectContent
             position="popper"
             sideOffset={5}
-            className="z-[99999]"
+            className="z-[99999] dark:bg-[#282828] dark:border-[#424242]"
             style={{ maxHeight: '300px' }}
           >
             {statusOptions.map((opt) => (
-              <SelectItem key={opt.key} value={opt.value}>
+              <SelectItem key={opt.key} value={opt.value} className="dark:text-white dark:hover:bg-[#424242]">
                 {opt.text}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-
     </div>
   );
 };

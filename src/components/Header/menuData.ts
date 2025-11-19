@@ -13,21 +13,27 @@ export const menuData: Menu[] = [
     newTab: false,
     path: "/sell-your-car",
   },
-  {
+
+    {
     id: 2,
+    title: "Your Listings",
+    newTab: false,
+    path: "/user/dashboard/listings"
+  },
+  {
+    id: 3,
     title: "About",
     newTab: false,
     path: "/about",
   },
-
   {
-    id: 3,
+    id: 4,
     title: "Dealer Sign Up",
     newTab: true,
     path: "/auth/signup/dealer",
   },
   {
-    id: 4,
+    id: 5,
     title: "Research",
     newTab: false,
     submenu: [

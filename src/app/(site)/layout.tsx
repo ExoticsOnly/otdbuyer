@@ -6,8 +6,6 @@ import ToastContext from "../context/ToastContext";
 import NextTopLoader from "nextjs-toploader";
 import Loader from "@/components/Common/PreLoader";
 import FooterWrapper from "@/components/Footer/FooterWrapper";
-import { HeaderWrapper } from "@/components/Header/HeaderWrapper";
-
 export default function RootLayout({
 	children,
 }: {

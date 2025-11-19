@@ -1,6 +1,6 @@
 export interface IListing {
   // Core identification
-  id: number;
+  id?: number;
 
   // Pricing and mileage
   listingPrice?: number | string | null;
@@ -53,7 +53,7 @@ export interface IListing {
 
   // Listing metadata
   dateAdded?: string | null;
-  daysListed?: number | null;
+  daysListed?: number | string | null;
   status?: string | null;
   inquiries?: number | null;
 

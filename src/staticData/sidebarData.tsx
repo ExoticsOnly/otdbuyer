@@ -4,7 +4,7 @@ export const userSidebarData: Sidebar[] = [
 	{
 		id: 1,
 		title: "Find Your Car",
-		path: "/user/find-your-car?page=1",
+		path: "/find-your-car?page=1",
 		icon: (
 			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-folder-search-icon lucide-folder-search"><path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1" /><path d="m21 21-1.9-1.9" /><circle cx="17" cy="17" r="3" /></svg>
 		),
@@ -12,7 +12,7 @@ export const userSidebarData: Sidebar[] = [
 	{
 		id: 2,
 		title: "Sell Your Car",
-		path: "/user/sell-your-car",
+		path: "/sell-your-car",
 		icon: (
 			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-circle-dollar-sign-icon lucide-circle-dollar-sign"><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 18V6" /></svg>
 		),
@@ -142,7 +142,7 @@ export const userMenuData: Sidebar[] = [
 	{
 		id: 1,
 		title: "Find Your Car",
-		path: "/user/find-your-car?page=1",
+		path: "/find-your-car?page=1",
 		icon: (
 			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-folder-search-icon lucide-folder-search"><path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1" /><path d="m21 21-1.9-1.9" /><circle cx="17" cy="17" r="3" /></svg>
 		),
@@ -150,7 +150,7 @@ export const userMenuData: Sidebar[] = [
 	{
 		id: 2,
 		title: "Sell Your Car",
-		path: "/user/sell-your-car",
+		path: "/sell-your-car",
 		icon: (
 			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-circle-dollar-sign-icon lucide-circle-dollar-sign"><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 18V6" /></svg>
 		),

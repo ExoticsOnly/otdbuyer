@@ -4,7 +4,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -50,18 +49,14 @@ const DeleteModal = ({
     setIsDeleting(true);
 
     try {
-      // ✅ Call DELETE API with id as query parameter
       const response = await fetch(`/api/v1/listing?id=${row.id}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete listing');
+        throw new Error("Failed to delete listing");
       }
 
-      const data = await response.json();
-
-      // ✅ Option 1: Refetch all listings (recommended)
       if (getAndSetListings) {
         await getAndSetListings({
           page: currentPage,
@@ -70,8 +65,9 @@ const DeleteModal = ({
           sortBy,
         });
       } else {
-        // ✅ Option 2: Remove from local state
-        const updatedListings = listings.filter((listing: IListing) => listing.id !== row.id);
+        const updatedListings = listings.filter(
+          (listing: IListing) => listing.id !== row.id
+        );
         dispatch(setListings(updatedListings));
       }
 
@@ -96,7 +92,7 @@ const DeleteModal = ({
   return (
     <Dialog open={true} onOpenChange={setShowDeleteModal}>
       <DialogContent
-        className="sm:max-w-md"
+        className="sm:max-w-md dark:bg-[#191919] dark:border-[#424242]"
         style={{
           position: "fixed",
           left: "50%",
@@ -106,30 +102,32 @@ const DeleteModal = ({
         }}
       >
         <DialogHeader className="text-center">
-          <DialogTitle>Remove Listing</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="dark:text-white">Remove Listing</DialogTitle>
+          <DialogDescription className="dark:text-[#B1B1B1]">
             Are you sure you want to remove this listing? This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
+        {/* Replaced DialogFooter with custom vertical layout */}
+        <div className="flex flex-col gap-3 w-full mt-4">
           <Button
             variant="destructive"
             onClick={onClick}
             disabled={isDeleting}
-            className="w-full"
+            className="w-full h-12 rounded-full"
           >
             {isDeleting ? "Removing..." : "Yes, Remove"}
           </Button>
+
           <Button
             variant="outline"
             onClick={() => setShowDeleteModal(false)}
             disabled={isDeleting}
-            className="w-full"
+            className="w-full h-12 dark:bg-[#282828] dark:border-[#424242] dark:text-white dark:hover:bg-[#333333] rounded-full"
           >
             Cancel
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

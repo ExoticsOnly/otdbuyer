@@ -13,7 +13,7 @@ import { IListing } from "@/types/listings";
 import { isCompleteForm } from "@/utils/listings";
 import { postListing } from "@/app/actions/listings";
 import { setListings } from "@/app/redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "@/app/redux/hooks"
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks";
 import CarForm from "./CarForm";
 
 const CreateModal = ({
@@ -52,10 +52,10 @@ const CreateModal = ({
 
   return (
     <Dialog open={true} onOpenChange={setShowCreateModal} modal={true}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col dark:bg-[#282828] dark:border-[#424242]">
         <DialogHeader>
-          <DialogTitle>Create Car Listing</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="dark:text-white">Create Car Listing</DialogTitle>
+          <DialogDescription className="dark:text-[#B1B1B1]">
             Create car listing as needed.
           </DialogDescription>
         </DialogHeader>
@@ -69,14 +69,14 @@ const CreateModal = ({
           <Button
             disabled={!isCompleteForm(formData)}
             onClick={onClick}
-            className="w-full"
+            className="w-full bg-[#008CFF] hover:bg-[#0077E6] text-white disabled:opacity-50"
           >
             Create
           </Button>
           <Button
             variant="outline"
             onClick={() => setShowCreateModal(false)}
-            className="w-full"
+            className="w-full dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
           >
             Cancel
           </Button>

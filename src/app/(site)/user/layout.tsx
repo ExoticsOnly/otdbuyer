@@ -27,10 +27,10 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
 						openSidebar ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
 					}`}
 				></div>
-				<section className=''>
-					<Header openSidebar={openSidebar} setOpenSidebar={setOpenSidebar} />\
+					<section className='dark:bg-[#191919]'>
+					<Header openSidebar={openSidebar} setOpenSidebar={setOpenSidebar} />
 					{/* <Header /> */}
-					<div className='p-5 pt-6 md:p-10'>{children}</div>
+						<div className='p-5 pt-6 md:p-10'>{children}</div>
 				</section>
 			</main>
 
