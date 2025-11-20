@@ -1,4 +1,4 @@
-// app/(site)/dealer/add-listing/page.tsx
+// app/(site)/dealer/listings/add/page.tsx
 "use client";
 
 import VehicleEntry from "@/components/SellCar/VehicleEntry";
@@ -137,10 +137,9 @@ export default function DealerAddListingPage() {
         isFirstStep: currentStep === 1,
         isLastStep: currentStep === STEPS.length,
         isDealerFlow: true,
-        currentProgressStep, // Pass this to components that use ProgressSidebar
+        currentProgressStep,
     };
 
-    // Fix: Check for step 8 (upload-photos), not step 4
     if (currentStep === 8) {
         componentProps.photoFiles = fileStorageRef.current;
         componentProps.updateFiles = updateFiles;

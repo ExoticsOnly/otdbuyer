@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
 
-import { formatDate } from "../../../utils";
+import { formatDate } from "@/utils/format";
 import { getLeads, getUsers } from "./actions";
 import { IGetAndSetLeads } from "./types";
 import { ILead, setLeads } from "../../../redux/leadsSlice";

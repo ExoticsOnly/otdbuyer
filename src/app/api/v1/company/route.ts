@@ -42,8 +42,7 @@ export async function POST(req: NextRequest) {
         userId: context.id,
         companyId: context.companyId,
         vin,
-        zipCode,
-        year,
+        zipcode: String(zipCode),
         make,
         model,
         trim,
@@ -51,14 +50,11 @@ export async function POST(req: NextRequest) {
         engine,
         transmission,
         driveType,
-        doors,
-        mileage,
+        mileage : mileage ? Number(mileage) : null,
+        year: year ? Number(year) : null,
         exteriorColor,
         licensePlate,
-        plantCity,
-        plantCountry,
-        steering,
-        photos: [], // Will be updated after S3 upload
+        images: [],
       },
     });
 
@@ -213,14 +209,14 @@ export async function PUT(req: NextRequest) {
 
       // Get existing photos and append new ones
       const existingListing = await prisma.carListing.findUnique({
-        where: { id: listingId },
+        where: { id: Number(listingId) },
       });
 
-      updateData.photos = [...(existingListing?.photos || []), ...photoUrls];
+      updateData.photos = [...(existingListing?.images || []), ...photoUrls];
     }
 
     const listing = await prisma.carListing.update({
-      where: { id: listingId },
+      where: { id: Number(listingId) },
       data: updateData,
     });
 
@@ -252,7 +248,7 @@ export async function DELETE(req: NextRequest) {
 
     await prisma.carListing.delete({
       where: {
-        id: listingId,
+        id: Number(listingId),
         userId: context.id, // Ensure user owns the listing
       },
     });

@@ -20,7 +20,7 @@ import { putListing } from "../(site)/dealer/listings/actions";
 import { setLeads } from "../redux/leadsSlice";
 import { setListings } from "../redux/listingsSlice";
 import { statusOptions as leadStatusOptions } from "../(site)/dealer/leads/utils";
-import { statusOptions as listingStatusOptions } from "../(site)/dealer/listings/utils";
+import { statusOptions as listingStatusOptions } from "@/utils/listings";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 
 export interface ITable {
