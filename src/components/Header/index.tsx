@@ -93,7 +93,7 @@ const Header = (style: object) => {
           <NavigationMenu className="hidden xl:flex">
             <NavigationMenuList className="gap-1">
               {menuData?.map((item: MenuType, key) =>
-                !item?.path && item?.submenu ? (
+                (!item?.path && item?.submenu) || (item.path === "/user/dashboard/listings" && (!session?.user || (session?.user?.role !== "USER")) || (item.path === "/sell-your-car" && (!session?.user || (session?.user?.role !== "USER")))) ? (
                   <></>
                   // <Dropdown
                   //   key={key}

@@ -272,8 +272,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
         const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
         if (okMake) {
           // Extract just the model name from "YYYY Make Model"
-          const modelParts = item.model.split(' ');
-          const modelName = modelParts.slice(2).join(' '); // Skip year and make
+          const modelName = item.model // Skip year and make
           if (modelName) {
             modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
           }

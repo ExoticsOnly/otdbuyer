@@ -1,5 +1,5 @@
 // import { columnMap } from "./page";
-import { IListing } from "./types";
+import { IListing } from "@/types/listings";
 
 
 const columnMap = {
@@ -166,25 +166,25 @@ const sortByOptions = [
   },
   {
     type: {
-      updatedAt: "asc",
+      dateAdded: "desc",
     },
-    value: "Data Added (Newest First)",
+    value: "Date Added (Newest First)",
   },
   {
     type: {
-      updatedAt: "desc",
+      dateAdded: "asc",
     },
-    value: "Data Added (Oldest First)",
+    value: "Date Added (Oldest First)",
   },
   {
     type: {
-      inquires: "desc",
+      inquiries: "desc",
     },
     value: "Inquiries (Most to Least)",
   },
   {
     type: {
-      inquires: "asc",
+      inquiries: "asc",
     },
     value: "Inquiries (Least to Most)",
   },

@@ -33,12 +33,12 @@ export async function POST(req: NextRequest) {
   try {
     const context = getAuthContext(req);
 
-    if (!checkRole(context, [ROLES.ADMIN, ROLES.MANAGER])) {
-      return NextResponse.json(
-        { message: "Unauthorized - missing permissions" },
-        { status: 401 }
-      );
-    }
+    // if (!checkRole(context, [ROLES.ADMIN, ROLES.MANAGER])) {
+    //   return NextResponse.json(
+    //     { message: "Unauthorized - missing permissions" },
+    //     { status: 401 }
+    //   );
+    // }
 
     const formData = await req.formData();
     const file = formData.get("file") as File;
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       };
 
       const uploadResponse = await uploadToS3(uploadParams);
-      fields.thumbnailS3 = uploadResponse.Location;
+      fields.thumbnail = uploadResponse.Location;
     }
 
     const newCarListing = await prisma.carListing.create({
@@ -98,31 +98,157 @@ export async function POST(req: NextRequest) {
   }
 }
 
+
 export async function PUT(req: NextRequest) {
   try {
     const context = getAuthContext(req);
 
-    if (!checkRole(context, [ROLES.ADMIN, ROLES.MANAGER])) {
-      return NextResponse.json(
-        { message: "Unauthorized - missing permissions" },
-        { status: 401 }
-      );
+    const contentType = req.headers.get("content-type") || "";
+    let carListingData: any;
+    let uploadedFile: File | null = null;
+
+    // Handle FormData (with or without file)
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      uploadedFile = formData.get("thumbnail") as File | null;
+
+      // Parse all other fields
+      carListingData = {
+        id: formData.get("id")
+          ? parseInt(formData.get("id") as string)
+          : undefined,
+        listingPrice: formData.get("listingPrice")
+          ? parseInt(formData.get("listingPrice") as string)
+          : undefined,
+        mileage: formData.get("mileage")
+          ? parseInt(formData.get("mileage") as string)
+          : undefined,
+        otdPrice: formData.get("otdPrice")
+          ? parseInt(formData.get("otdPrice") as string)
+          : undefined,
+        stock: formData.get("stock")
+          ? parseInt(formData.get("stock") as string)
+          : undefined,
+        year: formData.get("year")
+          ? parseInt(formData.get("year") as string)
+          : undefined,
+        make: (formData.get("make") as string) || undefined,
+        model: (formData.get("model") as string) || undefined,
+        vin: (formData.get("vin") as string) || undefined,
+        status: (formData.get("status") as string) || undefined,
+      };
+
+      Object.keys(carListingData).forEach((key) => {
+        if (
+          carListingData[key] === undefined ||
+          carListingData[key] === null ||
+          carListingData[key] === "undefined"
+        ) {
+          delete carListingData[key];
+        }
+      });
+    } else {
+      // Handle regular JSON
+      const rawData = await req.json();
+
+      // Convert string numbers to actual numbers for JSON requests
+      carListingData = {
+        ...rawData,
+        id: rawData.id ? parseInt(rawData.id) : undefined,
+        listingPrice: rawData.listingPrice
+          ? parseFloat(rawData.listingPrice)
+          : undefined,
+        mileage: rawData.mileage ? parseInt(rawData.mileage) : undefined,
+        otdPrice: rawData.otdPrice ? parseFloat(rawData.otdPrice) : undefined,
+        stock: rawData.stock ? parseInt(rawData.stock) : undefined,
+        year: rawData.year ? parseInt(rawData.year) : undefined,
+        seats: rawData.seats ? parseInt(rawData.seats) : undefined,
+        numberOfKeys: rawData.numberOfKeys
+          ? parseInt(rawData.numberOfKeys)
+          : undefined,
+      };
     }
 
-    const carListingData = await req.json();
-
-    if (!carListingData) {
+    if (!carListingData || !carListingData.id) {
       return NextResponse.json(
-        { message: "Missing required data for CarListing" },
+        { message: "Missing required data for CarListing (id is required)" },
         { status: 400 }
       );
     }
 
-    const { id, ...updateData } = carListingData;
+    // Verify the listing exists
+    const existingListing = await prisma.carListing.findUnique({
+      where: { id: parseInt(carListingData.id) },
+      select: { companyId: true },
+    });
 
+    if (!existingListing) {
+      return NextResponse.json(
+        { message: "Listing not found" },
+        { status: 404 }
+      );
+    }
+
+    // ✅ Remove fields that shouldn't be updated directly
+    const {
+      id,
+      features,
+      userId,
+      thumbnailS3,
+      thumbnailFile,
+      dateAdded,
+      ...updateData
+    } = carListingData;
+
+    // Remove undefined/null values properly
+    const cleanedData = Object.fromEntries(
+      Object.entries(updateData).filter(
+        ([_, value]) =>
+          value !== undefined &&
+          value !== null &&
+          value !== "undefined" &&
+          value !== ""
+      )
+    );
+
+    if (Object.keys(cleanedData).length === 0) {
+      return NextResponse.json(
+        { message: "No valid fields to update" },
+        { status: 400 }
+      );
+    }
+
+    console.log("Data to update:", cleanedData);
+    console.log("ID:", parseInt(id));
+
+    // Handle file upload if present
+    if (thumbnailFile && thumbnailFile.size > 0) {
+      try {
+        const buffer = Buffer.from(await thumbnailFile.arrayBuffer());
+        const fileExtension = thumbnailFile.name.split(".").pop();
+
+        const uploadParams = {
+          Body: buffer,
+          Bucket: "uploads-otd",
+          ContentType: thumbnailFile.type,
+          Key: `${context.companyId}/${uuid4()}.${fileExtension}`,
+        };
+
+        const uploadResponse = await uploadToS3(uploadParams);
+        cleanedData.thumbnail = uploadResponse.Location;
+      } catch (uploadError) {
+        console.error("Error uploading file to S3:", uploadError);
+        return NextResponse.json(
+          { message: "Failed to upload thumbnail" },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Update the listing
     const updatedCarListing = await prisma.carListing.update({
       where: { id: parseInt(id) },
-      data: updateData,
+      data: cleanedData,
       select: {
         id: true,
         dateAdded: true,
@@ -134,28 +260,90 @@ export async function PUT(req: NextRequest) {
         otdPrice: true,
         status: true,
         stock: true,
-        year: true,
+        thumbnail: true,
         vin: true,
+        year: true,
+        bodyType: true,
+        fuelType: true,
+        transmission: true,
+        driveType: true,
+        cylinders: true,
+        seats: true,
+        engine: true,
+        style: true,
+        exteriorColor: true,
+        interiorColor: true,
+        zipcode: true,
+        distanceMeter: true,
+        sellerType: true,
+        exteriorFeatures: true,
+        interiorFeatures: true,
+        technologyFeatures: true,
+        safetyFeatures: true,
+        otherFeatures: true,
+        images: true,
+        contactName: true,
+        contactPhone: true,
+        contactEmail: true,
+        titleType: true,
+        ownershipType: true,
+        hasAccident: true,
+        numberOfKeys: true,
+        tiresCondition: true,
+        stripeSessionId: true,
+        stripePriceId: true,
+        paymentStatus: true,
+        subscriptionId: true,
+        subscriptionStatus: true,
+        subscriptionEndsAt: true,
+        userId: true,
+        companyId: true,
+        daysListed: true,
+        trim: true,
+        licensePlate: true,
       },
     });
 
-    return NextResponse.json(updatedCarListing);
+    const transformedListing = {
+      ...updatedCarListing,
+      features: [
+        ...updatedCarListing.exteriorFeatures,
+        ...updatedCarListing.interiorFeatures,
+        ...updatedCarListing.technologyFeatures,
+        ...updatedCarListing.safetyFeatures,
+        ...updatedCarListing.otherFeatures,
+      ],
+    };
+
+    return NextResponse.json({ data: transformedListing }, { status: 200 });
   } catch (err) {
-    console.error(err);
-    return NextResponse.json({ message: err }, { status: 500 });
+    console.error("Error updating listing:", err);
+
+    if (process.env.NODE_ENV === "development") {
+      return NextResponse.json(
+        {
+          message: err instanceof Error ? err.message : "Internal server error",
+          error: err,
+          stack: err instanceof Error ? err.stack : undefined,
+        },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json(
+      { message: "Internal server error" },
+      { status: 500 }
+    );
   }
 }
+
+
+
 
 export async function DELETE(req: NextRequest) {
   try {
     const context = getAuthContext(req);
 
-    if (!checkRole(context, [ROLES.ADMIN, ROLES.MANAGER])) {
-      return NextResponse.json(
-        { message: "Unauthorized - missing permissions" },
-        { status: 401 }
-      );
-    }
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");

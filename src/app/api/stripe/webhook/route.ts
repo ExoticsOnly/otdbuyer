@@ -72,9 +72,9 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return;
   }
 
-  const subscription = await stripe.subscriptions.retrieve(
+  const subscription = (await stripe.subscriptions.retrieve(
     session.subscription as string
-  );
+  )) as Stripe.Subscription;
 
   const subscriptionItem = subscription.items.data[0];
   const customerId =
@@ -90,7 +90,22 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return;
   }
 
-  // Find user by email (not customer ID initially, since they might not have it yet)
+  // ✅ Check if this is a car listing subscription (has listingVin metadata)
+  const listingVin = session.metadata?.listingVin;
+
+  if (listingVin) {
+    // Handle car listing subscription
+    await handleListingSubscription(
+      listingVin,
+      subscription.id,
+      subscription.status,
+      subscriptionItem.current_period_end
+    );
+    console.log(`Car listing subscription activated for VIN: ${listingVin}`);
+    return;
+  }
+
+  // ✅ Otherwise, handle dealer subscription (existing logic)
   let user = await prisma.user.findUnique({
     where: { email: email.toLowerCase() },
   });
@@ -142,14 +157,27 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
       : inv.subscription.id;
 
   const customerId =
-    typeof inv.customer === "string"
-      ? inv.customer
-      : inv.customer.id;
+    typeof inv.customer === "string" ? inv.customer : inv.customer.id;
 
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  const subscription = (await stripe.subscriptions.retrieve(subscriptionId)) as Stripe.Subscription;
   const subscriptionItem = subscription.items.data[0];
 
-  // Find user by customer ID
+  // ✅ Check if this is a car listing subscription
+  const listingVin = subscription.metadata?.listingVin;
+
+  if (listingVin) {
+    // Handle car listing subscription payment
+    await handleListingSubscription(
+      listingVin,
+      subscription.id,
+      subscription.status,
+      subscriptionItem.current_period_end
+    );
+    console.log(`Payment succeeded for car listing VIN: ${listingVin}`);
+    return;
+  }
+
+  // ✅ Otherwise, handle dealer subscription (existing logic)
   const user = await prisma.user.findUnique({
     where: { customerId: customerId },
   });
@@ -176,6 +204,22 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
       ? subscription.customer
       : subscription.customer.id;
 
+  // ✅ Check if this is a car listing subscription
+  const listingVin = subscription.metadata?.listingVin;
+
+  if (listingVin) {
+    // Handle car listing subscription update
+    await handleListingSubscription(
+      listingVin,
+      subscription.id,
+      subscription.status,
+      subscriptionItem.current_period_end
+    );
+    console.log(`Subscription updated for car listing VIN: ${listingVin}`);
+    return;
+  }
+
+  // ✅ Otherwise, handle dealer subscription (existing logic)
   await prisma.user.update({
     where: { customerId: customerId },
     data: {
@@ -192,6 +236,32 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
       ? subscription.customer
       : subscription.customer.id;
 
+  // ✅ Check if this is a car listing subscription
+  const listingVin = subscription.metadata?.listingVin;
+
+  if (listingVin) {
+    // ✅ Fixed: Find listing by VIN first, then update by ID
+    const listing = await prisma.carListing.findFirst({
+      where: {
+        vin: listingVin,
+        subscriptionId: subscription.id,
+      },
+    });
+
+    if (listing) {
+      await prisma.carListing.update({
+        where: { id: listing.id },
+        data: {
+          subscriptionStatus: "canceled",
+          status: "inactive",
+        },
+      });
+      console.log(`Subscription canceled for car listing VIN: ${listingVin}`);
+    }
+    return;
+  }
+
+  // ✅ Otherwise, handle dealer subscription (existing logic)
   await prisma.user.update({
     where: { customerId: customerId },
     data: {
@@ -201,4 +271,35 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
       status: "inactive",
     },
   });
+}
+
+// ✅ NEW: Helper function to handle car listing subscriptions
+async function handleListingSubscription(
+  listingVin: string,
+  subscriptionId: string,
+  status: string,
+  currentPeriodEnd: number
+) {
+  // Determine if listing should be visible
+  const isActive = status === "active" || status === "trialing";
+  const listingStatus = isActive ? "published" : "inactive";
+
+  // ✅ Fixed: Find listing first, then update by ID
+  const listing = await prisma.carListing.findFirst({
+    where: { vin: listingVin },
+  });
+
+  if (listing) {
+    await prisma.carListing.update({
+      where: { id: listing.id },
+      data: {
+        subscriptionId: subscriptionId,
+        subscriptionStatus: status,
+        subscriptionEndsAt: new Date(currentPeriodEnd * 1000),
+        status: listingStatus,
+      },
+    });
+  } else {
+    console.error(`No listing found with VIN: ${listingVin}`);
+  }
 }

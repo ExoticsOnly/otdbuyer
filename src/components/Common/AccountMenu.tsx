@@ -8,17 +8,15 @@ const AccountMenu = ({ user }: any) => {
 	const pathname = usePathname();
 	const sidebarData = user?.role === "DEALER" ? dealerMenuData : userMenuData;
 
-	//test
 	const profilePic = user?.image
 		? user.image.includes("http")
 			? user.image
 			: `${process.env.NEXT_PUBLIC_IMAGE_URL}/${user.image}`
 		: "/images/dashboard/profile-avatar.png";
 
-
 	return (
 		<>
-			<div className='mb-2 flex items-center justify-center border-b border-stroke px-3 pb-2 dark:border-stroke-dark'>
+			<div className='mb-2 flex items-center justify-center border-b border-stroke dark:border-[#424242] px-3 pb-2'>
 				<div className='mr-3'>
 					{profilePic && profilePic.includes("http") ? (
 						<img
@@ -28,46 +26,45 @@ const AccountMenu = ({ user }: any) => {
 						/>
 					) : (
 						<img
-							src="/images/dashboard/profile-avatar"
+							src="/images/dashboard/profile-avatar.png"
 							alt={user?.name || "profile"}
 							className='h-[48px] w-[48px] overflow-hidden rounded-full'
 						/>
-					)
-					}
+					)}
 				</div>
 				<div className="flex flex-col justify-center gap-0">
 					<p className='font-satoshi text-base font-medium text-dark dark:text-white leading-none mb-1'>
 						{user?.name}
 					</p>
-					<p className='text-sm text-body dark:text-gray-5 leading-none'>{user?.email}</p>
+					<p className='text-sm text-body dark:text-[#B1B1B1] leading-none'>{user?.email}</p>
 				</div>
 			</div>
 
-
-			{/* px-2.5 */}
 			<div>
 				<ul className=''>
 					{sidebarData?.map((item: any) => (
 						<li key={item?.id} className='mx-2.5 mb-1'>
 							<Link
 								href={`${item?.path}`}
-								className={`flex w-full items-center gap-2 rounded-lg px-3.5 py-2.5 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-dark dark:hover:text-white ${pathname === item?.path
-									? "bg-gray-2 text-dark dark:bg-primary dark:text-white"
-									: ""
+								className={`flex w-full items-center gap-2 rounded-lg px-3.5 py-2.5 font-satoshi font-medium text-body dark:text-[#B1B1B1] hover:bg-gray-2 hover:text-dark dark:hover:bg-[#333333] dark:hover:text-white transition-colors ${pathname === item?.path
+										? "bg-gray-2 text-dark dark:bg-[#008CFF] dark:text-white"
+										: ""
 									}`}
 							>
-								<span>{item?.icon}</span>
+								<span className="dark:text-white">{item?.icon}</span>
 								{item?.title}
 							</Link>
 						</li>
 					))}
-					<li className='mt-2.5 border-t px-1 border-stroke rounded-sm dark:border-stroke-dark w-full'>
-						<button className='mt-2 w-full flex items-center gap-2 py-3 px-1 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-dark dark:hover:text-white' onClick={() => signOut({
-							callbackUrl: process.env.SITE_URL || '/',
-							redirect: true
-						})}>
-							{/* <span className='flex w-full items-center gap-2 rounded-lg py-3 px-1 font-satoshi font-medium text-body hover:bg-gray-2 hover:text-dark dark:hover:bg-dark dark:hover:text-white'> */}
-							<span>
+					<li className='mt-2.5 border-t border-stroke dark:border-[#424242] rounded-sm w-full'>
+						<button
+							className='mt-2 w-full flex items-center gap-2 py-3 px-3.5 font-satoshi font-medium text-body dark:text-[#B1B1B1] hover:bg-gray-2 hover:text-dark dark:hover:bg-[#333333] dark:hover:text-white transition-colors rounded-lg'
+							onClick={() => signOut({
+								callbackUrl: process.env.SITE_URL || '/',
+								redirect: true
+							})}
+						>
+							<span className="dark:text-white">
 								<svg
 									width='18'
 									height='18'
@@ -93,7 +90,6 @@ const AccountMenu = ({ user }: any) => {
 								</svg>
 							</span>
 							Logout
-							{/* </span> */}
 						</button>
 					</li>
 				</ul>

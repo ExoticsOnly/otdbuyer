@@ -4,6 +4,7 @@ import SingleFeature from "./FeatureItem";
 import SectionHeader from "@/components/Common/SectionHeader";
 import Image from "next/image";
 import { FeatureItem } from "@/types/featureItem";
+
 const Features = () => {
 	return (
 		<section

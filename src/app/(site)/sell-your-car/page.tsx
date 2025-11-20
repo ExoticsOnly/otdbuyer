@@ -2,6 +2,9 @@
 
 import AdditionalInformation from "@/components/SellCar/AdditionalInformation";
 import ChooseListingType from "@/components/SellCar/ChooseListingType";
+import PaymentSuccess from "@/components/SellCar/PaymentSuccess";
+import PricingPayment from "@/components/SellCar/PricingPayment";
+import SellerInformation from "@/components/SellCar/SellerInformation";
 import UploadPhoto from "@/components/SellCar/UploadPhoto";
 import VehicleColorOptions from "@/components/SellCar/VehicleColorOptions";
 import VehicleCondition from "@/components/SellCar/VehicleCondition";
@@ -10,7 +13,7 @@ import VehicleEntry from "@/components/SellCar/VehicleEntry";
 import VehicleHistory from "@/components/SellCar/VehicleHistory";
 import VinDecodedPreview from "@/components/SellCar/VinDecodedPreview";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 // Define the form data type
 export type VehicleFormData = {
@@ -43,6 +46,10 @@ export type VehicleFormData = {
     hasAccident?: boolean;
     isStolen?: boolean;
 
+    contactName?: string;
+    contactPhone?: string;
+    vehicleLocation?: string; // ZIP code
+
     // Step 6: Vehicle Condition
     exteriorCondition?: {
         hasBeenRepainted?: boolean;
@@ -74,26 +81,43 @@ export type VehicleFormData = {
     hasTireIssues?: boolean;
     hasWheelIssues?: boolean;
 
-    // Step 8: Photos
+    // Step 8: Photos - Note: File objects are NOT stored here
+    // They are stored separately in fileStorageRef
     photos?: string[];
+
+    selectedPriceId?: string;
+    contactEmail?: string;
+
+    // Step 3/4 core
+    make?: string;
+    model?: string;
+    year?: string;
+    transmission?: string;
+    driveType?: string;
+    doors?: string;
+    plantCity?: string;
+    plantCountry?: string;
+    steering?: string;
+
+    // raw NHTSA rows for debugging/preview
+    vinDecodedRaw?: any[];
 };
 
 const STORAGE_KEY = "vehicle_form_data";
 
-// Define steps configuration
 const STEPS = [
     { id: 1, name: "listing-type", component: ChooseListingType },
     { id: 2, name: "vehicle-entry", component: VehicleEntry },
-
-    // NEW: VIN preview after entry
     { id: 3, name: "vin-preview", component: VinDecodedPreview },
-
     { id: 4, name: "vehicle-details", component: VehicleDetails },
     { id: 5, name: "color-options", component: VehicleColorOptions },
     { id: 6, name: "vehicle-history", component: VehicleHistory },
     { id: 7, name: "vehicle-condition", component: VehicleCondition },
     { id: 8, name: "additional-info", component: AdditionalInformation },
     { id: 9, name: "upload-photos", component: UploadPhoto },
+    { id: 10, name: "seller-information", component: SellerInformation },
+    { id: 11, name: "pricing-payment", component: PricingPayment },
+    { id: 12, name: "payment-success", component: PaymentSuccess },
 ];
 
 export default function SellYouCarClient() {
@@ -103,6 +127,9 @@ export default function SellYouCarClient() {
 
     const [formData, setFormData] = useState<VehicleFormData>({});
     const [isLoading, setIsLoading] = useState(true);
+
+    // Store File objects separately in a ref (not serializable to JSON)
+    const fileStorageRef = useRef<File[]>([]);
 
     // Get current step from URL, default to 1
     const currentStepParam = searchParams.get("step");
@@ -122,6 +149,7 @@ export default function SellYouCarClient() {
     }, []);
 
     // Save form data to sessionStorage whenever it changes
+    // Note: File objects are stored separately in fileStorageRef
     useEffect(() => {
         if (!isLoading) {
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
@@ -131,6 +159,11 @@ export default function SellYouCarClient() {
     // Update form data
     const updateFormData = (data: Partial<VehicleFormData>) => {
         setFormData((prev) => ({ ...prev, ...data }));
+    };
+
+    // Update file storage
+    const updateFiles = (files: File[]) => {
+        fileStorageRef.current = files;
     };
 
     // Navigate to a specific step
@@ -157,6 +190,7 @@ export default function SellYouCarClient() {
     const clearFormData = () => {
         sessionStorage.removeItem(STORAGE_KEY);
         setFormData({});
+        fileStorageRef.current = [];
         goToStep(1);
     };
 
@@ -179,17 +213,26 @@ export default function SellYouCarClient() {
         );
     }
 
+    // For UploadPhoto component, pass additional props
+    const componentProps: any = {
+        formData,
+        updateFormData,
+        onNext: handleNext,
+        onBack: handleBack,
+        isFirstStep: currentStep === 1,
+        isLastStep: currentStep === STEPS.length,
+    };
+
+    // Add file-specific props for UploadPhoto
+    if (currentStep === 9) {
+        componentProps.photoFiles = fileStorageRef.current;
+        componentProps.updateFiles = updateFiles;
+    }
+
     return (
-        <div className="max-w-5xl mx-auto px-4 py-8 my-40 ">
+        <div className="max-w-5xl mx-auto px-4 py-8 my-20 ">
             {/* Current step component */}
-            <CurrentStepComponent
-                formData={formData}
-                updateFormData={updateFormData}
-                onNext={handleNext}
-                onBack={handleBack}
-                isFirstStep={currentStep === 1}
-                isLastStep={currentStep === STEPS.length}
-            />
+            <CurrentStepComponent {...componentProps} />
         </div>
     );
 }

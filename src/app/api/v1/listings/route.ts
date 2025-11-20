@@ -30,17 +30,73 @@ export async function GET(req: NextRequest) {
       ? { companyId: context.companyId }
       : {};
 
+    const searchKeys = searchParams.get("searchKeys");
+
     if (search) {
-      queryFilters[searchType] = [
-        { make: { contains: search, mode: "insensitive" } },
-        { model: { contains: search, mode: "insensitive" } },
-        { vin: { contains: search, mode: "insensitive" } },
-      ];
+      let keysToSearch = ["make", "model", "vin"]; // Default keys
+
+      if (searchKeys) {
+        try {
+          const parsedKeys = JSON.parse(searchKeys);
+          if (Array.isArray(parsedKeys) && parsedKeys.length > 0) {
+            // Filter out any non-string keys to handle legacy/stale state
+            keysToSearch = parsedKeys.filter(k => typeof k === 'string');
+            
+            // If filtering resulted in empty array, revert to default
+            if (keysToSearch.length === 0) {
+               keysToSearch = ["make", "model", "vin"];
+            }
+          }
+        } catch (e) {
+          console.error("Error parsing searchKeys", e);
+        }
+      }
+
+      queryFilters[searchType] = keysToSearch.map((key) => {
+        // Handle numeric fields if necessary, but for now assuming string search
+        // If key is 'year' or 'stock', we might need special handling if they are Int in DB
+        // But 'contains' only works on strings. For Ints, we'd need 'equals' with parsed int.
+        if (key === 'year' || key === 'stock') {
+           const numVal = parseInt(search);
+           if (!isNaN(numVal)) {
+             return { [key]: { equals: numVal } };
+           }
+           return {}; // Invalid number for numeric field, ignore
+        }
+        return { [key]: { contains: search, mode: "insensitive" } };
+      });
+      
+      // Filter out empty objects from numeric parsing failures
+      queryFilters[searchType] = queryFilters[searchType].filter((obj: any) => Object.keys(obj).length > 0);
+      
+      if (queryFilters[searchType].length === 0) {
+          delete queryFilters[searchType]; // No valid filters
+      }
+    }
+
+    const sortBy = searchParams.get("sortBy");
+
+    let orderBy: any = { dateAdded: "desc" };
+
+    if (sortBy) {
+      try {
+        const parsedSort = JSON.parse(sortBy);
+        // Convert object { key1: val1, key2: val2 } to array [{ key1: val1 }, { key2: val2 }]
+        // This ensures Prisma handles multiple sort criteria correctly
+        if (Object.keys(parsedSort).length > 0) {
+          orderBy = Object.entries(parsedSort).map(([key, value]) => ({
+            [key]: value,
+          }));
+        }
+      } catch (e) {
+        console.error("Error parsing sortBy", e);
+      }
     }
 
     const [carListings, totalCount] = await prisma.$transaction([
       prisma.carListing.findMany({
         where: queryFilters,
+        orderBy,
         select: {
           id: true,
           dateAdded: true,
@@ -54,6 +110,7 @@ export async function GET(req: NextRequest) {
           stock: true,
           year: true,
           vin: true,
+          thumbnail: true
         },
         skip: (currentPage - 1) * size,
         take: size,

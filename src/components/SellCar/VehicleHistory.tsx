@@ -1,7 +1,7 @@
 // components/VehicleHistory.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTheme } from "next-themes";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
@@ -23,6 +23,7 @@ export default function VehicleHistory({
 }: Props) {
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
+
     const [titleType, setTitleType] = useState(formData.titleType || "Clean");
     const [isOwnedOutright, setIsOwnedOutright] = useState(
         formData.isOwnedOutright ?? false
@@ -43,11 +44,15 @@ export default function VehicleHistory({
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
 
-    const vehicleInfo = {
-        year: "2018",
-        make: "Hyundai",
-        model: "Elantra",
-    };
+    // Use decoded year/make/model from formData for the sidebar
+    const vehicleInfo = useMemo(
+        () => ({
+            year: formData.year || "—",
+            make: formData.make || "—",
+            model: formData.model || "—",
+        }),
+        [formData.year, formData.make, formData.model]
+    );
 
     const handleNext = () => {
         updateFormData({
@@ -67,13 +72,13 @@ export default function VehicleHistory({
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1071px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
-                {/* Progress Sidebar */}
-                <ProgressSidebar currentStep={5} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-min mx-auto bg-white dark:bg-[#070708] rounded-xl">
+                {/* Progress Sidebar (step 6 in your flow) */}
+                <ProgressSidebar currentStep={3} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
 
                 {/* Main Form */}
                 <div
-                    className={`flex flex-col items-start p-8 gap-10 flex-1 max-w-[880px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-8 gap-10 flex-1 min-w-[400px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
                     <div className="flex flex-col items-start gap-4 w-full">
@@ -154,7 +159,7 @@ export default function VehicleHistory({
                                                 className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
                                                     }`}
                                             >
-                                                What best describes the vehicle's ownership?
+                                                What best describes the vehicle&apos;s ownership?
                                             </label>
                                             <select
                                                 value={ownershipType}
@@ -264,9 +269,7 @@ export default function VehicleHistory({
                         </button>
                         <button
                             onClick={handleNext}
-                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark
-                                    ? "bg-[#0A84FF] hover:bg-[#0077DD]"
-                                    : "bg-[#008CFF] hover:bg-[#0077DD]"
+                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
                                 }`}
                         >
                             Next

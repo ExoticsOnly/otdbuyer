@@ -1,17 +1,37 @@
 // components/SellCar/VinDecodedPreview.tsx
-'use client';
+"use client";
 
-import React from 'react';
+import React, { useMemo } from "react";
+import { useTheme } from "next-themes";
 
+// Align with the extended VehicleFormData used in the flow
 type VehicleFormData = {
+    // Core decoded fields
     vin?: string;
+    zipCode?: string;
+
+    year?: string;
+    make?: string;
+    model?: string;
     trim?: string;
-    style?: string;
-    engine?: string;
+    style?: string;          // Body Class
+    engine?: string;         // Composed string (e.g., "1.3L, 4-Cylinder, Gasoline, Turbo, 177 hp")
+    transmission?: string;   // e.g., "9-Speed Automatic"
+    driveType?: string;      // e.g., "AWD/All-Wheel Drive"
+    doors?: string;          // "4"
+    plantCity?: string;
+    plantCountry?: string;
+    steering?: string;       // "Left-Hand Drive (LHD)"
+
     mileage?: string;
-    exteriorColor?: string; // may be name or hex
+
+    // UI fields
+    exteriorColor?: string;  // may be name or hex
     licensePlate?: string;
     photos?: string[];
+
+    // Raw NHTSA rows for audit/preview
+    vinDecodedRaw?: { Variable: string; Value: string | null }[];
 };
 
 type Props = {
@@ -23,20 +43,18 @@ type Props = {
     isLastStep?: boolean;
 };
 
-const PRIMARY = '#008CFF';
-
 const colorHex = (nameOrHex?: string) => {
-    if (!nameOrHex) return '#2A2C2E';
-    if (nameOrHex.startsWith('#')) return nameOrHex;
+    if (!nameOrHex) return "#2A2C2E";
+    if (nameOrHex.startsWith("#")) return nameOrHex;
     const map: Record<string, string> = {
-        Black: '#000000',
-        White: '#FFFFFF',
-        Silver: '#C0C0C0',
-        Gray: '#808080',
-        Blue: '#1E90FF',
-        'Phantom Black': '#2A2C2E',
+        Black: "#000000",
+        White: "#FFFFFF",
+        Silver: "#C0C0C0",
+        Gray: "#808080",
+        Blue: "#1E90FF",
+        "Phantom Black": "#2A2C2E",
     };
-    return map[nameOrHex] ?? '#2A2C2E';
+    return map[nameOrHex] ?? "#2A2C2E";
 };
 
 export default function VinDecodedPreview({
@@ -44,149 +62,249 @@ export default function VinDecodedPreview({
     onNext,
     onBack,
 }: Props) {
+    const { theme, resolvedTheme } = useTheme();
+    const [mounted, setMounted] = React.useState(false);
+
+    React.useEffect(() => setMounted(true), []);
+
     const {
         vin,
+        year,
+        make,
+        model,
         trim,
         style,
         engine,
+        transmission,
+        driveType,
+        doors,
+        plantCity,
+        plantCountry,
+        steering,
         mileage,
         exteriorColor,
         licensePlate,
         photos,
+        vinDecodedRaw,
     } = formData;
 
-    const yearMakeModel = '2018 Hyundai Elantra';
-    const subline1 = trim ?? 'Limited 2.0L Sedan';
-    const subline2 = engine ?? '2.0L I4';
+    const currentTheme = mounted ? (resolvedTheme || theme) : "light";
+    const isDark = currentTheme === "dark";
+
+    // Helpers to read raw NHTSA variables if present
+    const getVar = (key: string) =>
+        vinDecodedRaw?.find((r) => r.Variable === key)?.Value ?? null;
+
+    const fuelType = getVar("Fuel Type - Primary") ?? undefined;
+
+    // Safety features: include only when "Standard" or "Optional"
+    const safetyChips = useMemo(() => {
+        const isOn = (key: string) => {
+            const v = getVar(key);
+            return v === "Standard" || v === "Optional";
+        };
+        const chips: string[] = [];
+        if (isOn("Anti-lock Braking System (ABS)")) chips.push("ABS");
+        if (isOn("Electronic Stability Control (ESC)")) chips.push("ESC");
+        if (isOn("Traction Control")) chips.push("Traction Control");
+        if (isOn("Forward Collision Warning (FCW)")) chips.push("FCW");
+        if (isOn("Crash Imminent Braking (CIB)")) chips.push("CIB");
+        if (isOn("Dynamic Brake Support (DBS)")) chips.push("DBS");
+        if (isOn("Pedestrian Automatic Emergency Braking (PAEB)")) chips.push("PAEB");
+        if (isOn("Blind Spot Warning (BSW)")) chips.push("Blind Spot");
+        if (isOn("Lane Departure Warning (LDW)")) chips.push("LDW");
+        if (isOn("Lane Keeping Assistance (LKA)")) chips.push("LKA");
+        if (isOn("Backup Camera")) chips.push("Backup Camera");
+        if (isOn("Daytime Running Light (DRL)")) chips.push("DRL");
+        if (isOn("Adaptive Driving Beam (ADB)")) chips.push("ADB");
+        if (isOn("Semiautomatic Headlamp Beam Switching")) chips.push("Auto High-Beam");
+        return chips;
+    }, [vinDecodedRaw]);
+
+    const title = [year, make, model].filter(Boolean).join(" ") || "Vehicle";
+    const subline1 = trim || "—";
+    const subline2 = engine || "—";
+    const plant = [plantCity, plantCountry].filter(Boolean).join(", ") || "—";
 
     return (
-        <div className="mx-auto w-full max-w-[829px] flex flex-col gap-8">
-            {/* Top vehicle card */}
-            <div className="flex justify-center items-start p-8 gap-10 bg-white dark:bg-[#070708] border border-neutral-200 dark:border-[#424242] rounded-xl">
-                <div className="relative w-[366px] h-[130px] bg-white rounded-lg overflow-hidden">
-                    {/* {photos?.[0] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
+        <div className="min-h-screen flex items-center justify-center p-4">
+            <div className="flex flex-row justify-center items-start p-8 gap-10 bg-white min-w-min dark:bg-[#070708] rounded-xl">
+                {/* Left side: Vehicle Card */}
+                <div className="flex flex-col items-start gap-6 min-w-min shrink-0">
+                    <div className="relative w-full h-[200px] bg-[#F9FAFB] dark:bg-[#1C1C1E] rounded-lg overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                            src={photos[0]}
+                            src={photos?.[0] || "/assets/car-placeholder.png"}
                             alt="Vehicle"
-                            className="absolute inset-0 m-auto max-w-[293px] max-h-[159px] object-contain"
+                            className="absolute inset-0 m-auto max-w-full max-h-full object-contain"
                         />
-                    ) : ( */}
-                        <img
-                            src="/assets/car-placeholder.png"
-                            alt="Vehicle placeholder"
-                            className="absolute inset-0 m-auto max-w-[293px] max-h-[409px] object-contain"
-                        />
-                    {/* )} */}
+                    </div>
+
+                    <div className="flex flex-col gap-2 w-full">
+                        <h5
+                            className={`font-bold text-[28px] leading-10 tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            {title}
+                        </h5>
+                        <p
+                            className={`text-[20px] leading-7 tracking-[-0.3px] ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            {subline1}
+                        </p>
+                        <p
+                            className={`text-[15px] leading-7 tracking-[-0.3px] ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                }`}
+                        >
+                            {subline2}
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex flex-col gap-2 w-[366px]">
-                    <h5 className="font-bold text-[28px] leading-10 tracking-[-0.5px] text-neutral-900 dark:text-white">
-                        {yearMakeModel}
-                    </h5>
-                    <p className="text-[20px] leading-7 tracking-[-0.3px] text-neutral-900 dark:text-white">
-                        {subline1}
-                    </p>
-                    <p className="text-[15px] leading-7 tracking-[-0.3px] text-neutral-900 dark:text-white">
-                        {subline2}
-                    </p>
-                </div>
-            </div>
+                {/* Right side: Details */}
+                <div
+                    className={`flex flex-col items-start p-8 gap-8 w-auto border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                        }`}
+                >
+                    {/* Header */}
+                    <div className="flex flex-col gap-1">
+                        <span
+                            className={`font-bold text-base ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            VIN: {vin ?? "—"}
+                        </span>
+                        <p
+                            className={`text-[18px] leading-7 font-medium tracking-[-0.3px] ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            Automatically populated vehicle details decoded from your VIN:
+                        </p>
+                    </div>
 
-            {/* Details card */}
-            <div className="flex flex-col p-8 gap-10 bg-white dark:bg-[#070708] border border-neutral-200 dark:border-[#424242] rounded-xl">
-                <div className="flex flex-col gap-1 max-w-[512px]">
-                    <span className="font-bold">VIN: {vin ?? '—'}</span>
-                    <p className="text-[20px] leading-7 font-medium tracking-[-0.3px] text-neutral-900 dark:text-white whitespace-nowrap">
-                        Automatically populated vehicle details based on your VIN:&nbsp;
-                      
-                    </p>
-                </div>
+                    {/* Key specs */}
+                    <div className="grid grid-cols-[auto_auto] gap-y-3 gap-x-8">
+                        {[
+                            ["Make:", make || "—"],
+                            ["Model:", model || "—"],
+                            ["Year:", year || "—"],
+                            ["Trim:", trim || "—"],
+                            ["Engine:", engine || "—"],
+                            ["Transmission:", transmission || "—"],
+                            ["Fuel Type:", fuelType || "—"],
+                            ["Drive Type:", driveType || "—"],
+                            ["Body Class:", style || "—"],
+                            ["Doors:", doors || "—"],
+                            ["Steering:", steering || "—"],
+                            ["Plant:", plant],
+                            ["Mileage:", mileage || "—"],
+                        ].map(([label, value]) => (
+                            <React.Fragment key={label}>
+                                <span
+                                    className={`text-[16px] leading-6 font-medium whitespace-nowrap ${isDark ? "text-white" : "text-[#424242]"
+                                        }`}
+                                >
+                                    {label}
+                                </span>
+                                <span
+                                    className={`text-[16px] leading-6 ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                        }`}
+                                >
+                                    {value as string}
+                                </span>
+                            </React.Fragment>
+                        ))}
 
-                {/* Aligned rows: label | value | optional swatch */}
-                <div className="grid grid-cols-[206px_minmax(0,1fr)_auto] gap-y-2">
-                    {[
-                        ['Make:', 'Excellent (4.8/5)'],
-                        ['Model:', '25,000 miles'],
-                        ['Year:', '2018'],
-                        ['Trim:', trim || 'Limited'],
-                        ['Engine Type:', engine || '2.0L I4'],
-                        ['Transmission:', 'Automatic'],
-                        ['Fuel Type:', 'Gasoline'],
-                        ['Mileage:', mileage || '30,000 miles'],
-                    ].map(([label, value]) => (
-                        <div key={label} className="contents">
-                            <span className="text-[18px] leading-7 font-medium text-neutral-900 dark:text-white whitespace-nowrap">
-                                {label}
-                            </span>
-                            <span className="min-w-0 text-[18px] leading-7 text-neutral-900 dark:text-white whitespace-nowrap truncate">
-                                {value}
-                            </span>
-                            <span />
-                        </div>
-                    ))}
-
-                    {/* Color with swatch */}
-                    <div className="contents">
-                        {/* 1st column: label */}
-                        <span className="text-[18px] leading-7 font-medium text-neutral-900 dark:text-white whitespace-nowrap">
+                        {/* Color with swatch */}
+                        <span
+                            className={`text-[16px] leading-6 font-medium whitespace-nowrap ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
                             Color:
                         </span>
-
-                        {/* 2nd column: value + swatch together */}
-                        <div className="min-w-0 flex items-center gap-2">
-                            <span className="min-w-0 text-[18px] leading-7 text-neutral-900 dark:text-white whitespace-nowrap truncate">
-                                {exteriorColor || 'Phantom Black'}
+                        <div className="flex items-center gap-2">
+                            <span
+                                className={`text-[16px] leading-6 ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                    }`}
+                            >
+                                {exteriorColor || "Phantom Black"}
                             </span>
                             <span
                                 aria-hidden
-                                className="shrink-0 w-7 h-7 rounded-full border border-neutral-300 dark:border-[#424242]"
-                                style={{ background: colorHex(exteriorColor ?? 'Phantom Black') }}
+                                className={`shrink-0 w-6 h-6 rounded-full border ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                                    }`}
+                                style={{
+                                    background: colorHex(exteriorColor ?? "Phantom Black"),
+                                }}
                             />
                         </div>
 
-                        {/* 3rd column: empty to keep the grid structure consistent */}
-                        <span />
+                        {/* License Plate */}
+                        <span
+                            className={`text-[16px] leading-6 font-medium whitespace-nowrap ${isDark ? "text-white" : "text-[#424242]"
+                                }`}
+                        >
+                            License Plate:
+                        </span>
+                        <span
+                            className={`text-[16px] leading-6 ${isDark ? "text-[#A1A1AA]" : "text-[#737373]"
+                                }`}
+                        >
+                            {licensePlate || "—"}
+                        </span>
                     </div>
 
-
-                    {[
-                        ['Body Style:', 'Sedan'],
-                        ['Drive Type:', 'Front-Wheel Drive'],
-                        ['VIN:', vin || '5NPD84LF1JH382237'],
-                        ['License Plate Number:', licensePlate || 'XYZ9876'],
-                    ].map(([label, value]) => (
-                        <div key={label} className="contents">
-                            <span className="text-[18px] leading-7 font-medium text-neutral-900 dark:text-white whitespace-nowrap">
-                                {label}
-                            </span>
-                            <span className="min-w-0 text-[18px] leading-7 text-neutral-900 dark:text-white whitespace-nowrap truncate">
-                                {value}
-                            </span>
-                            <span />
+                    {/* Safety / ADAS chips */}
+                    {safetyChips.length > 0 && (
+                        <div className="flex flex-col gap-3">
+                            <div
+                                className={`text-[16px] leading-6 font-medium ${isDark ? "text-white" : "text-[#424242]"
+                                    }`}
+                            >
+                                Safety & ADAS:
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {safetyChips.map((chip) => (
+                                    <span
+                                        key={chip}
+                                        className={`px-3 py-1.5 rounded-full text-sm border ${isDark
+                                                ? "border-[#38383A] text-[#A1A1AA]"
+                                                : "border-[#E2E2E2] text-[#737373]"
+                                            }`}
+                                    >
+                                        {chip}
+                                    </span>
+                                ))}
+                            </div>
                         </div>
-                    ))}
+                    )}
+
+                    {/* Actions */}
+                    <div className="flex flex-row justify-center items-start gap-6 w-full">
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
+                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                }`}
+                        >
+                            Back
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onNext}
+                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark
+                                    ? "bg-[#0A84FF] hover:bg-[#0077DD]"
+                                    : "bg-[#008CFF] hover:bg-[#0077DD]"
+                                }`}
+                        >
+                            Looks good
+                        </button>
+                    </div>
                 </div>
-
-                {/* Actions */}
-                <div className="grid grid-cols-2 gap-6 w-full">
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="h-12 rounded-[30px] border text-[16px] font-medium text-[#008CFF] border-[#008CFF] bg-white dark:bg-[rgba(40,40,40,0.35)]"
-                    >
-                        Back
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={onNext}
-                        className="h-12 rounded-[30px] bg-[#008CFF] text-white"
-                    >
-                        Next
-                    </button>
-                </div>
-
             </div>
         </div>
     );

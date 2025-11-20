@@ -17,19 +17,34 @@ type Props = {
         model: string;
     };
     onEdit?: () => void;
+    isDealerFlow?: boolean; // Add this prop
 };
 
-const STEPS: Step[] = [
-    { label: "Vehicle Details", stepNumber: 3 },
-    { label: "Vehicle Color & Options", stepNumber: 4 },
-    { label: "Vehicle History", stepNumber: 5 },
-    { label: "Vehicle Condition", stepNumber: 6 },
-    { label: "Additional Information", stepNumber: 7 },
-    { label: "Upload Pictures", stepNumber: 8 },
-    // { label: "Get an Offer", stepNumber: 9 },
+const DEALER_STEPS: Step[] = [
+    { label: "Vehicle Details", stepNumber: 1 },
+    { label: "Vehicle Color & Options", stepNumber: 2 },
+    { label: "Vehicle History", stepNumber: 3 },
+    { label: "Vehicle Condition", stepNumber: 4 },
+    { label: "Additional Information", stepNumber: 5 },
+    { label: "Upload Pictures", stepNumber: 6 },
 ];
 
-export default function ProgressSidebar({ currentStep, vehicleInfo, onEdit }: Props) {
+const PRIVATE_STEPS: Step[] = [
+    { label: "Vehicle Details", stepNumber: 1 },
+    { label: "Vehicle Color & Options", stepNumber: 2 },
+    { label: "Vehicle History", stepNumber: 3 },
+    { label: "Vehicle Condition", stepNumber: 4 },
+    { label: "Additional Information", stepNumber: 5 },
+    { label: "Upload Pictures", stepNumber: 6 },
+    { label: "Seller Information", stepNumber: 7 },
+];
+
+export default function ProgressSidebar({
+    currentStep,
+    vehicleInfo,
+    onEdit,
+    isDealerFlow = false
+}: Props) {
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -40,16 +55,18 @@ export default function ProgressSidebar({ currentStep, vehicleInfo, onEdit }: Pr
     const currentTheme = mounted ? (resolvedTheme || theme) : "light";
     const isDark = currentTheme === "dark";
 
+    // Use appropriate steps based on flow type
+    const STEPS = isDealerFlow ? DEALER_STEPS : PRIVATE_STEPS;
+
     return (
         <div
-            className={`flex flex-col items-start p-6 sm:p-8 gap-8 w-full max-w-[387px] border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+            className={`flex flex-col items-start p-6 sm:p-8 gap-8 w-full min-w-max border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
                 }`}
         >
-
             {/* Vehicle Image */}
             <div className="w-full h-[130px] bg-white rounded-lg overflow-hidden flex items-center justify-center">
                 <img
-                    src="assets/car-placeholder.png"
+                    src="/assets/car-placeholder.png"
                     alt="Vehicle"
                     className="w-full h-full object-contain"
                 />

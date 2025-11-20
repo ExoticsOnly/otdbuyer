@@ -21,7 +21,7 @@ export default function AccountButton({ user, company }: any) {
 				</p>
 
 				<svg
-					className='group-hover:rotate-180'
+					className='group-hover:rotate-180 transition-transform duration-300 text-dark dark:text-white'
 					width='19'
 					height='18'
 					viewBox='0 0 19 18'
@@ -37,7 +37,7 @@ export default function AccountButton({ user, company }: any) {
 				</svg>
 			</div>
 
-			<div className='shadow-3 border-[.5px]border-stroke invisible absolute right-0 top-15 z-999 w-[280px] rounded-lg bg-white pb-2.5 pt-3.5 opacity-0 shadow-md duration-500 group-hover:visible group-hover:translate-y-2 group-hover:opacity-100 dark:bg-gray-dark'>
+			<div className='shadow-3 border border-stroke invisible absolute right-0 top-15 z-999 w-[280px] rounded-lg bg-white dark:bg-[#282828] dark:border-[#424242] pb-2.5 pt-3.5 opacity-0 shadow-md duration-500 group-hover:visible group-hover:translate-y-2 group-hover:opacity-100'>
 				<AccountMenu user={user} />
 			</div>
 		</div>
