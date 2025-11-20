@@ -82,7 +82,6 @@ const Listings = () => {
   const dispatch = useAppDispatch();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [paginateTo, setPaginateTo] = useState<number>(1);
   const [search, setSearch] = useState("");
   const [searchKeys, setSearchKeys] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<Record<string, any>>({});
@@ -92,16 +91,8 @@ const Listings = () => {
   const router = useRouter();
 
   useEffect(() => {
-    (async () => {
-      getAndSetListings({ page: currentPage, sortBy });
-    })();
-  }, []);
-
-  useEffect(() => {
-    if (paginateTo || Object.keys(sortBy).length > 0) {
-      getAndSetListings({ page: paginateTo, search, searchKeys, sortBy });
-    }
-  }, [paginateTo, sortBy]);
+    getAndSetListings({ page: currentPage, search, searchKeys, sortBy });
+  }, [currentPage, sortBy]);
 
   const getAndSetListings = async ({
     page,
@@ -159,17 +150,15 @@ const Listings = () => {
   const updateSearchKeys = ({
     data,
     key,
-    search,
   }: {
     data: boolean;
     key: string;
-    search: string;
   }) => {
-    setSearchKeys((prev: any[]) => {
+    setSearchKeys((prev: string[]) => {
       if (data) {
-        return [...prev, { [key]: search }];
+        return [key];
       }
-      return prev.filter((obj: any) => !obj.hasOwnProperty(key));
+      return [];
     });
   };
 
@@ -190,8 +179,9 @@ const Listings = () => {
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
+                      setCurrentPage(1);
                       getAndSetListings({
-                        page: currentPage,
+                        page: 1,
                         search,
                         searchKeys,
                       });
@@ -208,14 +198,11 @@ const Listings = () => {
                     <div key={key} className="flex items-center space-x-2">
                       <Checkbox
                         id={key}
-                        checked={searchKeys.some((obj: any) =>
-                          obj.hasOwnProperty(key)
-                        )}
+                        checked={searchKeys.includes(key)}
                         onCheckedChange={(checked: any) => {
                           updateSearchKeys({
                             data: checked as boolean,
                             key,
-                            search,
                           });
                         }}
                       />
@@ -399,7 +386,7 @@ const Listings = () => {
                   size="sm"
                   onClick={() => {
                     if (currentPage > 1) {
-                      setPaginateTo(currentPage - 1);
+                      setCurrentPage(currentPage - 1);
                     }
                   }}
                   disabled={currentPage === 1}
@@ -415,7 +402,7 @@ const Listings = () => {
                   size="sm"
                   onClick={() => {
                     if (currentPage < totalPages) {
-                      setPaginateTo(currentPage + 1);
+                      setCurrentPage(currentPage + 1);
                     }
                   }}
                   disabled={currentPage === totalPages}

@@ -240,7 +240,7 @@ export default function PaymentSuccess({ formData }: Props) {
 
                 <div className="flex flex-col sm:flex-row gap-4">
                     <button
-                        onClick={() => router.push("/dashboard")}
+                        onClick={() => router.push("/user/dashboard/listings")}
                         className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-medium transition-all"
                     >
                         Go to Dashboard

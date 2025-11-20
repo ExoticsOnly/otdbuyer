@@ -10,11 +10,17 @@ import { authOptions } from "@/libs/auth";
 
 export async function getListings({
   searchParams,
-  pageSize = 30,
+  pageSize = 10,
 }: {
   searchParams: Record<string, string>;
   pageSize?: number;
-}) {
+}): Promise<{
+  data: any[];
+  totalCount: number;
+  totalPages: number;
+  currentPage: number;
+  error?: string;
+}> {
   try {
     // Get authenticated user session
     const session = await getServerSession(authOptions);
@@ -30,7 +36,7 @@ export async function getListings({
     }
 
     const page = searchParams?.page ? parseInt(searchParams.page) : 1;
-    const { searchKeys, sortBy } = searchParams;
+    const { searchKeys, sortBy, search } = searchParams;
 
     let whereClause: any = {
       // status: "published",
@@ -76,132 +82,153 @@ export async function getListings({
     if (sortBy) {
       try {
         const sortOptions = JSON.parse(decodeURIComponent(sortBy));
-        orderByClause = sortOptions;
+        if (!Array.isArray(sortOptions) && typeof sortOptions === 'object') {
+             orderByClause = Object.entries(sortOptions).map(([key, value]) => ({ [key]: value }));
+        } else {
+             orderByClause = sortOptions;
+        }
       } catch (err) {
         console.error("Error parsing sortBy:", err);
       }
     }
+    if (search) {
+      let keysToSearch = ["make", "model", "vin"]; // Default keys
 
-    if (searchKeys) {
-      console.log("Search Keys found");
+      if (searchKeys) {
+        try {
+          const parsedKeys = JSON.parse(decodeURIComponent(searchKeys));
+          if (Array.isArray(parsedKeys) && parsedKeys.length > 0) {
+             // Filter out non-string keys
+             const validKeys = parsedKeys.filter(k => typeof k === 'string');
+             if (validKeys.length > 0) {
+               keysToSearch = validKeys;
+             }
+          }
+        } catch (e) {
+          console.error("Error parsing searchKeys for search:", e);
+        }
+      }
+
+      whereClause.OR = keysToSearch.map((key) => {
+        if (key === 'year' || key === 'stock') {
+           const numVal = parseInt(search);
+           if (!isNaN(numVal)) {
+             return { [key]: { equals: numVal } };
+           }
+           return {}; 
+        }
+        return { [key]: { contains: search, mode: "insensitive" } };
+      });
+      
+      // Clean up empty objects
+      whereClause.OR = whereClause.OR.filter((obj: any) => Object.keys(obj).length > 0);
+      if (whereClause.OR.length === 0) {
+          delete whereClause.OR;
+      }
+    } else if (searchKeys) {
+      // Legacy filter support (only if no global search)
       try {
         const filters = JSON.parse(decodeURIComponent(searchKeys));
+        if (Array.isArray(filters)) {
+             filters.forEach((filter: Record<string, any>) => {
+               if (typeof filter !== 'object') return;
+               const [key, value] = Object.entries(filter)[0] ?? [];
+               if (!key) return;
 
-        filters.forEach((filter: Record<string, any>) => {
-          const [key, value] = Object.entries(filter)[0];
-
-          switch (key) {
-            case "make":
-              whereClause.make = { equals: value, mode: "insensitive" };
-              break;
-            case "model":
-              whereClause.model = { contains: value, mode: "insensitive" };
-              break;
-            case "trim":
-              whereClause.trim = { equals: value, mode: "insensitive" };
-              break;
-            case "price":
-              whereClause.otdPrice = {
-                gte: value.min,
-                ...(value.max < 200000 && { lte: value.max }),
-              };
-              break;
-            case "mileage":
-              whereClause.mileage = { gte: value.min, lte: value.max };
-              break;
-            case "year":
-              const currentYear = new Date().getFullYear();
-              whereClause.year = {
-                gte: value.min,
-                ...(value.max < currentYear && { lte: value.max }),
-              };
-              break;
-            case "seats":
-              whereClause.seats = { gte: value.min, lte: value.max };
-              break;
-            case "zipcode":
-              whereClause.zipcode = { startsWith: value };
-              break;
-            case "distanceMeter":
-              if (value.max < 500) {
-                whereClause.distanceMeter = { gte: value.min, lte: value.max };
-              } else {
-                whereClause.distanceMeter = { gte: value.min };
-              }
-              break;
-            case "fuelType":
-              whereClause.fuelType = Array.isArray(value)
-                ? { in: value }
-                : value;
-              break;
-            case "driveType":
-              whereClause.driveType = Array.isArray(value)
-                ? { in: value }
-                : value;
-              break;
-            case "transmission":
-              whereClause.transmission = Array.isArray(value)
-                ? { in: value }
-                : value;
-              break;
-            case "bodyType":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.bodyType = { in: value };
-              }
-              break;
-            case "cylinders":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.cylinders = { in: value };
-              }
-              break;
-            case "sellerType":
-              whereClause.sellerType = value;
-              break;
-            case "exteriorColor":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.exteriorColor = { in: value };
-              }
-              break;
-            case "interiorColor":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.interiorColor = { in: value };
-              }
-              break;
-            case "exteriorFeatures":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.exteriorFeatures = { hasSome: value };
-              }
-              break;
-            case "interiorFeatures":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.interiorFeatures = { hasSome: value };
-              }
-              break;
-            case "technologyFeatures":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.technologyFeatures = { hasSome: value };
-              }
-              break;
-            case "safetyFeatures":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.safetyFeatures = { hasSome: value };
-              }
-              break;
-            case "otherFeatures":
-              if (Array.isArray(value) && value.length > 0) {
-                whereClause.otherFeatures = { hasSome: value };
-              }
-              break;
-            case "stock":
-              whereClause.stock = { equals: parseInt(value) };
-              break;
-            case "vin":
-              whereClause.vin = { contains: value, mode: "insensitive" };
-              break;
-          }
-        });
+               switch (key) {
+                 case "make":
+                   whereClause.make = { equals: value, mode: "insensitive" };
+                   break;
+                 case "model":
+                   whereClause.model = { contains: value, mode: "insensitive" };
+                   break;
+                 case "trim":
+                   whereClause.trim = { equals: value, mode: "insensitive" };
+                   break;
+                 case "price":
+                   whereClause.otdPrice = {
+                     gte: value.min,
+                     ...(value.max < 200000 && { lte: value.max }),
+                   };
+                   break;
+                 case "mileage":
+                   whereClause.mileage = { gte: value.min, lte: value.max };
+                   break;
+                 case "year":
+                   const currentYear = new Date().getFullYear();
+                   whereClause.year = {
+                     gte: value.min,
+                     ...(value.max < currentYear && { lte: value.max }),
+                   };
+                   break;
+                 case "seats":
+                   whereClause.seats = { gte: value.min, lte: value.max };
+                   break;
+                 case "zipcode":
+                   whereClause.zipcode = { startsWith: value };
+                   break;
+                 case "distanceMeter":
+                   if (value.max < 500) {
+                     whereClause.distanceMeter = { gte: value.min, lte: value.max };
+                   } else {
+                     whereClause.distanceMeter = { gte: value.min };
+                   }
+                   break;
+                 case "fuelType":
+                   whereClause.fuelType = Array.isArray(value)
+                     ? { in: value }
+                     : value;
+                   break;
+                 case "driveType":
+                   whereClause.driveType = Array.isArray(value)
+                     ? { in: value }
+                     : value;
+                   break;
+                 case "transmission":
+                   whereClause.transmission = Array.isArray(value)
+                     ? { in: value }
+                     : value;
+                   break;
+                 case "bodyType":
+                   if (Array.isArray(value) && value.length > 0) {
+                     whereClause.bodyType = { in: value };
+                   }
+                   break;
+                 case "cylinders":
+                   if (Array.isArray(value) && value.length > 0) {
+                     whereClause.cylinders = { in: value };
+                   }
+                   break;
+                 case "exteriorColor":
+                   if (Array.isArray(value) && value.length > 0) {
+                     whereClause.exteriorColor = { in: value };
+                   }
+                   break;
+                 case "interiorColor":
+                   if (Array.isArray(value) && value.length > 0) {
+                     whereClause.interiorColor = { in: value };
+                   }
+                   break;
+                 case "exteriorFeatures":
+                 case "interiorFeatures":
+                 case "technologyFeatures":
+                 case "safetyFeatures":
+                 case "otherFeatures":
+                   if (Array.isArray(value) && value.length > 0) {
+                     whereClause[key] = { hasSome: value };
+                   }
+                   break;
+                 case "stock":
+                    whereClause.stock = { equals: parseInt(value) };
+                    break;
+                 case "vin":
+                    whereClause.vin = { contains: value, mode: "insensitive" };
+                    break;
+               }
+             });
+        }
       } catch (err) {
-        console.error("Error parsing search keys:", err);
+        console.error("Error parsing searchKeys filters:", err);
       }
     }
 
