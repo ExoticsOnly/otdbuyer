@@ -25,18 +25,14 @@ const getListings = async ({
       pageSize,
       search,
       searchKeys: JSON.stringify(searchKeys),
-      sortBy,
+      sortBy: JSON.stringify(sortBy),
     });
-
-    // ✅ Debug: Log the response to see if thumbnail is coming from backend
-    console.log("API Response from getListings:", res.data);
 
     if (res.data && res.data.data) {
       console.log("First listing thumbnail:", res.data.data[0]?.thumbnail);
       console.log("First listing thumbnailS3:", res.data.data[0]?.thumbnailS3);
     }
 
-    // ✅ Return raw data without formatting - let the component handle display formatting
     return res.data;
   } catch (err) {
     console.error("Error fetching listings:", err);

@@ -38,9 +38,22 @@ export async function GET(req: NextRequest) {
       ];
     }
 
+    const sortBy = searchParams.get("sortBy");
+
+    let orderBy: any = { dateAdded: "desc" };
+
+    if (sortBy) {
+      try {
+        orderBy = JSON.parse(sortBy);
+      } catch (e) {
+        console.error("Error parsing sortBy", e);
+      }
+    }
+
     const [carListings, totalCount] = await prisma.$transaction([
       prisma.carListing.findMany({
         where: queryFilters,
+        orderBy,
         select: {
           id: true,
           dateAdded: true,
