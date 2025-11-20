@@ -44,7 +44,14 @@ export async function GET(req: NextRequest) {
 
     if (sortBy) {
       try {
-        orderBy = JSON.parse(sortBy);
+        const parsedSort = JSON.parse(sortBy);
+        // Convert object { key1: val1, key2: val2 } to array [{ key1: val1 }, { key2: val2 }]
+        // This ensures Prisma handles multiple sort criteria correctly
+        if (Object.keys(parsedSort).length > 0) {
+          orderBy = Object.entries(parsedSort).map(([key, value]) => ({
+            [key]: value,
+          }));
+        }
       } catch (e) {
         console.error("Error parsing sortBy", e);
       }

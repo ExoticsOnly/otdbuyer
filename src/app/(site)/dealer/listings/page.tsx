@@ -241,12 +241,14 @@ const Listings = () => {
                           }
                           onCheckedChange={(checked: any) => {
                             if (checked) {
-                              // ✅ Only allow one sort option at a time
                               setSortBy({
+                                ...sortBy,
                                 ...type,
                               });
                             } else {
-                              setSortBy({});
+                              const sortByCopy = { ...sortBy };
+                              delete sortByCopy[Object.keys(type)[0]];
+                              setSortBy(sortByCopy);
                             }
                           }}
                         />
