@@ -128,9 +128,9 @@ export default function VinDecodedPreview({
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="flex flex-row justify-center items-start p-8 gap-10 bg-white dark:bg-[#070708] rounded-xl">
+            <div className="flex flex-row justify-center items-start p-8 gap-10 bg-white min-w-min dark:bg-[#070708] rounded-xl">
                 {/* Left side: Vehicle Card */}
-                <div className="flex flex-col items-start gap-6 w-[366px] shrink-0">
+                <div className="flex flex-col items-start gap-6 min-w-min shrink-0">
                     <div className="relative w-full h-[200px] bg-[#F9FAFB] dark:bg-[#1C1C1E] rounded-lg overflow-hidden">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img

@@ -38,7 +38,7 @@ import DeleteModal from "@/components/Listings/DeleteModal";
 import EditModal from "@/components/Listings/EditModal";
 import PauseModal from "@/components/Listings/PauseModal";
 import PublishModal from "@/components/Listings/PublishModal";
-import { dispatchNotification } from "@/app/(site)/api";
+import { useRouter } from 'next/navigation';
 
 const columnMap = {
   dateAdded: "Date Added",
@@ -87,6 +87,8 @@ const Listings = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
+
+  const router = useRouter();
   useEffect(() => {
     getAndSetListings({ page: currentPage, search, searchKeys, sortBy });
   }, [currentPage, sortBy]); // Removed paginateTo dependency, added search/searchKeys if needed but usually search is manual trigger
@@ -262,8 +264,7 @@ const Listings = () => {
 
             <Button
               onClick={() => {
-                setActiveRow({} as IListing);
-                setShowCreateModal(true);
+                router.push('/dealer/listings/add');
               }}
             >
               Add New Car

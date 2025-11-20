@@ -90,14 +90,14 @@ export default function VehicleColorOptions({
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1400px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
+            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-min mx-auto bg-white dark:bg-[#070708] rounded-xl">
                 {/* Progress Sidebar */}
                 {/* This step is 5 in your flow (after vin-preview and vehicle-details) */}
                 <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
 
                 {/* Main Form */}
                 <div
-                    className={`flex flex-col items-start p-8 gap-10 flex-1 max-w-[900px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-8 gap-10 flex-1 max-w-[500px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
                     <div className="flex flex-col items-start gap-4 w-full">

@@ -72,13 +72,13 @@ export default function VehicleHistory({
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-[1071px] mx-auto bg-white dark:bg-[#070708] rounded-xl">
+            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-min mx-auto bg-white dark:bg-[#070708] rounded-xl">
                 {/* Progress Sidebar (step 6 in your flow) */}
                 <ProgressSidebar currentStep={3} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
 
                 {/* Main Form */}
                 <div
-                    className={`flex flex-col items-start p-8 gap-10 flex-1 max-w-[880px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-8 gap-10 flex-1 min-w-[400px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
                     <div className="flex flex-col items-start gap-4 w-full">
