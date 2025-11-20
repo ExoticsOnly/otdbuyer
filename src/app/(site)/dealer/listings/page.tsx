@@ -144,17 +144,15 @@ const Listings = () => {
   const updateSearchKeys = ({
     data,
     key,
-    search,
   }: {
     data: boolean;
     key: string;
-    search: string;
   }) => {
-    setSearchKeys((prev: any[]) => {
+    setSearchKeys((prev: string[]) => {
       if (data) {
-        return [...prev, { [key]: search }];
+        return [key];
       }
-      return prev.filter((obj: any) => !obj.hasOwnProperty(key));
+      return [];
     });
   };
 
@@ -194,14 +192,11 @@ const Listings = () => {
                     <div key={key} className="flex items-center space-x-2">
                       <Checkbox
                         id={key}
-                        checked={searchKeys.some((obj: any) =>
-                          obj.hasOwnProperty(key)
-                        )}
+                        checked={searchKeys.includes(key)}
                         onCheckedChange={(checked: any) => {
                           updateSearchKeys({
                             data: checked as boolean,
                             key,
-                            search,
                           });
                         }}
                       />
