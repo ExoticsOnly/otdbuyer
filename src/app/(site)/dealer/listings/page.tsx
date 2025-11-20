@@ -80,7 +80,7 @@ const Listings = () => {
   const dispatch = useAppDispatch();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [paginateTo, setPaginateTo] = useState<number>(1);
+  // const [paginateTo, setPaginateTo] = useState<number>(1); // Removed redundant state
   const [search, setSearch] = useState("");
   const [searchKeys, setSearchKeys] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<Record<string, any>>({});
@@ -88,16 +88,9 @@ const Listings = () => {
   const [totalPages, setTotalPages] = useState(0);
 
   useEffect(() => {
-    (async () => {
-      getAndSetListings({ page: currentPage, sortBy });
-    })();
-  }, []);
+    getAndSetListings({ page: currentPage, search, searchKeys, sortBy });
+  }, [currentPage, sortBy]); // Removed paginateTo dependency, added search/searchKeys if needed but usually search is manual trigger
 
-  useEffect(() => {
-    if (paginateTo || Object.keys(sortBy).length > 0) {
-      getAndSetListings({ page: paginateTo, search, searchKeys, sortBy });
-    }
-  }, [paginateTo, sortBy]);
 
   const getAndSetListings = async ({
     page,
@@ -182,8 +175,9 @@ const Listings = () => {
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
+                      setCurrentPage(1); // Reset to page 1 on search
                       getAndSetListings({
-                        page: currentPage,
+                        page: 1,
                         search,
                         searchKeys,
                       });
@@ -393,7 +387,7 @@ const Listings = () => {
                   size="sm"
                   onClick={() => {
                     if (currentPage > 1) {
-                      setPaginateTo(currentPage - 1);
+                      setCurrentPage(currentPage - 1);
                     }
                   }}
                   disabled={currentPage === 1}
@@ -409,7 +403,7 @@ const Listings = () => {
                   size="sm"
                   onClick={() => {
                     if (currentPage < totalPages) {
-                      setPaginateTo(currentPage + 1);
+                      setCurrentPage(currentPage + 1);
                     }
                   }}
                   disabled={currentPage === totalPages}

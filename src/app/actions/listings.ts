@@ -21,13 +21,11 @@ const getListings = async ({
     let res;
 
     res = await get("listings", {
-      params: {
-        page,
-        pageSize,
-        search,
-        searchKeys: JSON.stringify(searchKeys),
-        sortBy,
-      },
+      page,
+      pageSize,
+      search,
+      searchKeys: JSON.stringify(searchKeys),
+      sortBy,
     });
 
     // ✅ Debug: Log the response to see if thumbnail is coming from backend
