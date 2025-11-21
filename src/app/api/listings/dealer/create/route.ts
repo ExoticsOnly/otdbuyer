@@ -81,7 +81,25 @@ export async function POST(req: NextRequest) {
 
         licensePlate: vehicleData.licensePlate,
 
+        // ✅ Add exterior and interior colors
+        exteriorColor: vehicleData.exteriorColor,
+        interiorColor: vehicleData.interiorColor,
+
+        // ✅ Add package options as exterior features
+        exteriorFeatures: vehicleData.packageOptions || [],
+
         safetyFeatures: safetyFeatures,
+
+        // ✅ Add title and ownership information
+        titleType: vehicleData.titleType,
+        ownershipType: vehicleData.ownershipType,
+        hasAccident: vehicleData.hasAccident || false,
+
+        // ✅ Add additional information
+        numberOfKeys: vehicleData.numberOfKeys
+          ? parseInt(vehicleData.numberOfKeys)
+          : null,
+        tiresCondition: vehicleData.tiresLastReplaced,
 
         sellerType: "dealer",
 
@@ -96,6 +114,14 @@ export async function POST(req: NextRequest) {
 
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
 
+        // ✅ Add listing price and OTD price
+        listingPrice: vehicleData.listingPrice
+          ? parseFloat(vehicleData.listingPrice)
+          : null,
+        otdPrice: vehicleData.otdPrice
+          ? parseFloat(vehicleData.otdPrice)
+          : null,
+
         daysListed: 0,
         inquiries: 0,
         images: [],
@@ -106,6 +132,8 @@ export async function POST(req: NextRequest) {
       listingId: listing.id,
       companyId: listing.companyId,
       status: listing.status,
+      listingPrice: listing.listingPrice,
+      otdPrice: listing.otdPrice,
     });
 
     // Upload photos to S3
@@ -155,6 +183,8 @@ export async function POST(req: NextRequest) {
       success: true,
       listingId: listing.id,
       photoUrls: photoUrls,
+      listingPrice: listing.listingPrice,
+      otdPrice: listing.otdPrice,
       message: "Dealer listing created successfully",
     });
   } catch (err) {

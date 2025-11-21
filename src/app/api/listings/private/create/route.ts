@@ -120,8 +120,10 @@ export async function POST(req: NextRequest) {
       try {
         console.log("Predicting OTD price using AI...");
 
+        const { origin } = new URL(req.url); 
+
         const priceResponse = await fetch(
-          `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/listings/predict-price`,
+          `${origin}/api/listings/private/predict-price`,
           {
             method: "POST",
             headers: {

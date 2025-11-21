@@ -11,7 +11,9 @@ import VehicleColorOptions from "@/components/SellCar/VehicleColorOptions";
 import VehicleHistory from "@/components/SellCar/VehicleHistory";
 import VehicleCondition from "@/components/SellCar/VehicleCondition";
 import AdditionalInformation from "@/components/SellCar/AdditionalInformation";
+import OutTheDoorPrice from "@/components/SellCar/OutTheDoorPrice";
 
+// app/(site)/dealer/listings/add/page.tsx
 export type VehicleFormData = {
     vin?: string;
     trim?: string;
@@ -38,7 +40,10 @@ export type VehicleFormData = {
     hasAccident?: boolean;
     numberOfKeys?: string;
     tiresLastReplaced?: string;
+    listingPrice?: number; 
+    otdPrice?: number; 
 };
+
 
 const STORAGE_KEY = "dealer_vehicle_form_data";
 
@@ -51,6 +56,7 @@ const STEPS = [
     { id: 6, name: "vehicle-condition", component: VehicleCondition, progressStep: 4 },
     { id: 7, name: "additional-info", component: AdditionalInformation, progressStep: 5 },
     { id: 8, name: "upload-photos", component: UploadPhoto, progressStep: 6 },
+    { id: 9, name: "out-the-door-price", component: OutTheDoorPrice, progressStep: 7 }, 
 ];
 
 export default function DealerAddListingPage() {

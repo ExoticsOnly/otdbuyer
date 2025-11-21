@@ -20,6 +20,7 @@ type Props = {
     isDealerFlow?: boolean; // Add this prop
 };
 
+// components/SellCar/ProgressSidebar.tsx
 const DEALER_STEPS: Step[] = [
     { label: "Vehicle Details", stepNumber: 1 },
     { label: "Vehicle Color & Options", stepNumber: 2 },
@@ -27,7 +28,9 @@ const DEALER_STEPS: Step[] = [
     { label: "Vehicle Condition", stepNumber: 4 },
     { label: "Additional Information", stepNumber: 5 },
     { label: "Upload Pictures", stepNumber: 6 },
+    { label: "OutTheDoor Price", stepNumber: 7 }, 
 ];
+
 
 const PRIVATE_STEPS: Step[] = [
     { label: "Vehicle Details", stepNumber: 1 },
