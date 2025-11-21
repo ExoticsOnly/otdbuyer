@@ -80,19 +80,36 @@ const Listings = () => {
   const dispatch = useAppDispatch();
 
   const [currentPage, setCurrentPage] = useState(1);
-  // const [paginateTo, setPaginateTo] = useState<number>(1); // Removed redundant state
   const [search, setSearch] = useState("");
-  const [searchKeys, setSearchKeys] = useState<string[]>([]);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchKeys, setSearchKeys] = useState<string[]>(
+    Object.keys(searchMap)
+  ); // Search across all fields
   const [sortBy, setSortBy] = useState<Record<string, any>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
-
   const router = useRouter();
-  useEffect(() => {
-    getAndSetListings({ page: currentPage, search, searchKeys, sortBy });
-  }, [currentPage, sortBy]); // Removed paginateTo dependency, added search/searchKeys if needed but usually search is manual trigger
 
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Trigger API call when debounced search, page, or sort changes
+  useEffect(() => {
+    getAndSetListings({
+      page: currentPage,
+      search: debouncedSearch,
+      searchKeys,
+      sortBy
+    });
+  }, [currentPage, debouncedSearch, sortBy]);
 
   const getAndSetListings = async ({
     page,
@@ -105,7 +122,6 @@ const Listings = () => {
 
     currentPage && setCurrentPage(currentPage);
     if (data) {
-      // ✅ Normalize data: convert Date objects to ISO strings
       const normalizedData = data.map((row: any) => ({
         ...row,
         dateAdded: row.dateAdded instanceof Date
@@ -124,7 +140,6 @@ const Listings = () => {
     totalPages && setTotalPages(totalPages);
   };
 
-  // ✅ Format data ONLY when rendering
   const formatRowData = (row: any) => {
     const matchedManufacturer = manufacturerOptions.find((opt) => {
       return opt.value === row.make;
@@ -143,77 +158,21 @@ const Listings = () => {
     };
   };
 
-  const updateSearchKeys = ({
-    data,
-    key,
-  }: {
-    data: boolean;
-    key: string;
-  }) => {
-    setSearchKeys((prev: string[]) => {
-      if (data) {
-        return [key];
-      }
-      return [];
-    });
-  };
-
   return (
     <div className="space-y-4">
       {/* Header with Search and Actions */}
       <Card className="dark:bg-[#282828] dark:border-[#424242]">
         <CardContent className="flex items-center justify-between gap-4 pt-6">
-          {/* Search with filters */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-[#BBBEC9]" />
-                <Input
-                  placeholder="Search listings..."
-                  className="pl-10 dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      setCurrentPage(1); // Reset to page 1 on search
-                      getAndSetListings({
-                        page: 1,
-                        search,
-                        searchKeys,
-                      });
-                    }
-                  }}
-                />
-              </div>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242]">
-              <div className="space-y-4">
-                <h4 className="font-medium text-sm dark:text-white">Search in:</h4>
-                <div className="space-y-2">
-                  {Object.entries(searchMap).map(([key, val]) => (
-                    <div key={key} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={key}
-                        checked={searchKeys.includes(key)}
-                        onCheckedChange={(checked: any) => {
-                          updateSearchKeys({
-                            data: checked as boolean,
-                            key,
-                          });
-                        }}
-                      />
-                      <label
-                        htmlFor={key}
-                        className="text-sm font-normal cursor-pointer dark:text-[#B1B1B1]"
-                      >
-                        {val}
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+          {/* Search input without popover */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-[#BBBEC9]" />
+            <Input
+              placeholder="Search listings..."
+              className="pl-10 dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
 
           {/* Sort and Add buttons */}
           <div className="flex items-center gap-2">
@@ -294,7 +253,6 @@ const Listings = () => {
                     <TableRow key={row.id || index} className="dark:border-[#424242] dark:hover:bg-[#2e2e2e]">
                       {columnOrder.map((key: any) => (
                         <TableCell key={key} className="dark:text-white">
-                          {/* ✅ Display thumbnail beside make */}
                           {key === "make" ? (
                             <div className="flex items-center gap-3">
                               {row.thumbnail && (
@@ -430,7 +388,7 @@ const Listings = () => {
               setShowEditModal={setShowEditModal}
               getAndSetListings={getAndSetListings}
               currentPage={currentPage}
-              search={search}
+              search={debouncedSearch}
               searchKeys={searchKeys}
               sortBy={sortBy}
             />
@@ -442,7 +400,7 @@ const Listings = () => {
               setShowPauseModal={setShowPauseModal}
               getAndSetListings={getAndSetListings}
               currentPage={currentPage}
-              search={search}
+              search={debouncedSearch}
               searchKeys={searchKeys}
               sortBy={sortBy}
             />
@@ -454,7 +412,7 @@ const Listings = () => {
               setShowPublishModal={setShowPublishModal}
               getAndSetListings={getAndSetListings}
               currentPage={currentPage}
-              search={search}
+              search={debouncedSearch}
               searchKeys={searchKeys}
               sortBy={sortBy}
             />
@@ -466,7 +424,7 @@ const Listings = () => {
               setShowDeleteModal={setShowDeleteModal}
               getAndSetListings={getAndSetListings}
               currentPage={currentPage}
-              search={search}
+              search={debouncedSearch}
               searchKeys={searchKeys}
               sortBy={sortBy}
             />
