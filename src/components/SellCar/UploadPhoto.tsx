@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
-import { useRouter } from "next/navigation";
 import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
 
@@ -15,7 +14,7 @@ type Props = {
     isFirstStep: boolean;
     isLastStep: boolean;
     isDealerFlow?: boolean;
-    currentProgressStep?: number; // Add this prop
+    currentProgressStep?: number;
 };
 
 export default function UploadPhoto({
@@ -25,13 +24,11 @@ export default function UploadPhoto({
     isLastStep,
     onNext,
     isDealerFlow = false,
-    currentProgressStep = 6, // Default to 6
+    currentProgressStep = 6,
 }: Props) {
     const { theme, resolvedTheme } = useTheme();
-    const router = useRouter();
     const [mounted, setMounted] = useState(false);
     const [agreedToTerms, setAgreedToTerms] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Get photos from formData (base64 strings)
     const photos = formData.photos || [];
@@ -88,44 +85,11 @@ export default function UploadPhoto({
         updateFormData({ photos: updatedPhotos });
     };
 
-    const handleSubmit = async () => {
-        if (isDealerFlow) {
-            // Dealer flow - submit directly to create listing
-            try {
-                setIsSubmitting(true);
-
-                const response = await fetch("/api/listings/dealer/create", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        formData: formData,
-                    }),
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    // Clear session storage
-                    sessionStorage.removeItem("dealer_vehicle_form_data");
-
-                    // Redirect to dealer dashboard or listing details
-                    router.push(`/dealer/listings`);
-                } else {
-                    console.error("Error creating listing:", data.error);
-                    alert(`Failed to create listing: ${data.error}`);
-                }
-            } catch (error) {
-                console.error("Error submitting listing:", error);
-                alert("An error occurred while creating the listing. Please try again.");
-            } finally {
-                setIsSubmitting(false);
-            }
-        } else {
-            // Private seller flow - continue to next step
-            onNext();
-        }
+    const handleSubmit = () => {
+        // Both dealer and private seller flow just go to next step
+        // For dealers: goes to OutTheDoorPrice component
+        // For private sellers: goes to seller information
+        onNext();
     };
 
     const handleBack = () => {
@@ -140,7 +104,7 @@ export default function UploadPhoto({
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-min mx-auto bg-white dark:bg-[#070708] rounded-xl">
                 <ProgressSidebar
-                    currentStep={currentProgressStep} 
+                    currentStep={currentProgressStep}
                     vehicleInfo={vehicleInfo}
                     onEdit={handleEdit}
                     isDealerFlow={isDealerFlow}
@@ -289,18 +253,17 @@ export default function UploadPhoto({
                     <div className="flex flex-row justify-center items-start gap-6 w-full">
                         <button
                             onClick={handleBack}
-                            disabled={isSubmitting}
                             className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
-                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10 disabled:opacity-50"
-                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5 disabled:opacity-50"
-                                } disabled:cursor-not-allowed`}
+                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                }`}
                         >
                             Back
                         </button>
                         <button
                             onClick={handleSubmit}
-                            disabled={!agreedToTerms || isSubmitting}
-                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${agreedToTerms && !isSubmitting
+                            disabled={!agreedToTerms}
+                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${agreedToTerms
                                     ? isDark
                                         ? "bg-[#0A84FF] hover:bg-[#0077DD]"
                                         : "bg-[#008CFF] hover:bg-[#0077DD]"
@@ -309,13 +272,7 @@ export default function UploadPhoto({
                                         : "bg-[#B1B1B1] cursor-not-allowed"
                                 }`}
                         >
-                            {isSubmitting
-                                ? "Submitting..."
-                                : isDealerFlow
-                                    ? "Submit Listing"
-                                    : isLastStep
-                                        ? "Submit"
-                                        : "Next"}
+                            {isDealerFlow ? "Next" : isLastStep ? "Submit" : "Next"}
                         </button>
                     </div>
                 </div>
