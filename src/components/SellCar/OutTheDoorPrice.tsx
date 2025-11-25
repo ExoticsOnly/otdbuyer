@@ -24,7 +24,7 @@ export default function OutTheDoorPrice({
     isDealerFlow = false,
     currentProgressStep = 7,
 }: Props) {
-    const { theme, resolvedTheme } = useTheme();
+    const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoadingPricing, setIsLoadingPricing] = useState(true);
@@ -70,13 +70,11 @@ export default function OutTheDoorPrice({
                     setSalesTaxRate(data.pricing.salesTaxRate);
                     setRegistrationFee(data.pricing.registrationFee);
 
-                    // Pre-fill with recommended mid-range price if not already set
                     if (!listingPrice) {
                         const midPrice = Math.round((data.pricing.listingPriceMin + data.pricing.listingPriceMax) / 2);
                         setListingPrice(midPrice.toString());
                     }
 
-                    // Pre-fill OTD price if not already set
                     if (!otdPrice) {
                         setOtdPrice(data.pricing.otdPrice.toString());
                     }
@@ -85,13 +83,11 @@ export default function OutTheDoorPrice({
                     console.log("Justification:", data.pricing.justification);
                 } else {
                     console.error("Error fetching pricing:", data.error);
-                    // Set default values if API fails
                     setRecommendedMin(basePrice * 0.9);
                     setRecommendedMax(basePrice * 1.1);
                 }
             } catch (error) {
                 console.error("Error fetching pricing:", error);
-                // Set default values if API fails
                 setRecommendedMin(basePrice * 0.9);
                 setRecommendedMax(basePrice * 1.1);
             } finally {
@@ -113,8 +109,7 @@ export default function OutTheDoorPrice({
         setMounted(true);
     }, []);
 
-    const currentTheme = mounted ? (resolvedTheme || theme) : "light";
-    const isDark = currentTheme === "dark";
+    const isDark = mounted && resolvedTheme === "dark";
 
     const vehicleInfo = {
         year: formData.year || "2018",
@@ -122,16 +117,7 @@ export default function OutTheDoorPrice({
         model: formData.model || "Elantra",
     };
 
-    const handleEdit = () => {
-        onBack();
-    };
-
-    const handleBack = () => {
-        onBack();
-    };
-
     const handleSubmit = async () => {
-        // Update form data with prices
         updateFormData({
             listingPrice: listingPrice ? parseFloat(listingPrice) : undefined,
             otdPrice: otdPrice ? parseFloat(otdPrice) : undefined,
@@ -157,10 +143,7 @@ export default function OutTheDoorPrice({
             const data = await response.json();
 
             if (data.success) {
-                // Clear session storage
                 sessionStorage.removeItem("dealer_vehicle_form_data");
-
-                // Redirect to dealer dashboard or listing details
                 window.location.href = `/dealer/listings`;
             } else {
                 console.error("Error creating listing:", data.error);
@@ -176,35 +159,54 @@ export default function OutTheDoorPrice({
 
     const isValid = listingPrice && otdPrice;
 
-    return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="flex flex-row justify-start items-start p-8 gap-6 w-full min-w-min mx-auto bg-transparent">
-                <ProgressSidebar
-                    currentStep={currentProgressStep}
-                    vehicleInfo={vehicleInfo}
-                    onEdit={handleEdit}
-                    isDealerFlow={isDealerFlow}
-                />
+    const inputClass = `w-full px-4 py-2 rounded-md transition-all ${isDark
+            ? "bg-[#1C1C1E] border border-[#38383A] focus-within:border-[#0A84FF]"
+            : "bg-[#F9FAFB] border border-[#E2E2E2] focus-within:border-[#008CFF]"
+        }`;
 
+    const inputFieldClass = `w-full font-normal text-sm leading-5 tracking-tight bg-transparent border-none outline-none disabled:opacity-50 ${isDark
+            ? "text-white placeholder:text-[#636366]"
+            : "text-[#424242] placeholder:text-[#B1B1B1]"
+        }`;
+
+    const labelClass = `font-medium text-sm leading-5 tracking-tight ${isDark ? "text-white" : "text-[#B1B1B1]"
+        }`;
+
+    const baseBtn = "flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
+
+    return (
+        <div className="min-h-screen flex items-start justify-center p-4">
+            <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-transparent max-w-[1400px]">
+                {/* Progress Sidebar */}
+                <div className="w-[280px] flex-shrink-0">
+                    <ProgressSidebar
+                        currentStep={currentProgressStep}
+                        vehicleInfo={vehicleInfo}
+                        onEdit={onBack}
+                        isDealerFlow={isDealerFlow}
+                    />
+                </div>
+
+                {/* Main Form */}
                 <div
-                    className={`flex flex-col justify-center items-start p-6 gap-6 flex-1 min-w-[700px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E8E8E8] bg-white"
+                    className={`flex flex-col justify-center items-start p-6 gap-5 flex-1 min-w-0 border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E8E8E8] bg-white"
                         }`}
                 >
                     {/* Title */}
                     <h3
-                        className={`font-bold text-xs leading-[18px] ${isDark ? "text-white" : "text-[#060213]"
+                        className={`font-bold text-xl leading-7 tracking-tight ${isDark ? "text-white" : "text-[#060213]"
                             }`}
                     >
                         Set Price
                     </h3>
 
                     {/* Recommended Price Label */}
-                    <div className="w-full -mt-3">
+                    <div className="w-full">
                         {isLoadingPricing ? (
                             <div className="flex items-center gap-2">
                                 <div className="w-4 h-4 border-2 border-t-transparent border-blue-500 rounded-full animate-spin"></div>
                                 <p
-                                    className={`font-medium text-sm leading-5 tracking-[-0.2px] ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
+                                    className={`font-medium text-xs leading-4 tracking-tight ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
                                         }`}
                                 >
                                     Calculating recommended pricing...
@@ -212,7 +214,7 @@ export default function OutTheDoorPrice({
                             </div>
                         ) : (
                             <p
-                                className={`font-medium text-sm leading-5 tracking-[-0.2px] ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
+                                className={`font-medium text-xs leading-4 tracking-tight ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
                                     }`}
                             >
                                 Recommended Listing Price: ${Math.round(recommendedMin).toLocaleString()} - $
@@ -222,67 +224,41 @@ export default function OutTheDoorPrice({
                     </div>
 
                     {/* Listing Price Input */}
-                    <div className="flex flex-col items-start gap-2.5 w-full">
-                        <label
-                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#B1B1B1]"
-                                }`}
-                        >
-                            Listing Price
-                        </label>
-                        <div
-                            className={`w-full px-[22px] py-3 rounded-lg transition-all ${isDark
-                                    ? "bg-[#1C1C1E] border border-[#38383A] focus-within:border-[#0A84FF]"
-                                    : "bg-[#F9FAFB] border border-[#E2E2E2] focus-within:border-[#008CFF]"
-                                }`}
-                        >
+                    <div className="flex flex-col items-start gap-2 w-full">
+                        <label className={labelClass}>Listing Price</label>
+                        <div className={inputClass}>
                             <input
                                 type="number"
                                 value={listingPrice}
                                 onChange={(e) => setListingPrice(e.target.value)}
                                 placeholder="$3000"
                                 disabled={isLoadingPricing}
-                                className={`w-full font-normal text-base leading-6 tracking-[-0.16px] bg-transparent border-none outline-none disabled:opacity-50 ${isDark
-                                        ? "text-white placeholder:text-[#636366]"
-                                        : "text-[#424242] placeholder:text-[#B1B1B1]"
-                                    }`}
+                                className={inputFieldClass}
                             />
                         </div>
                     </div>
 
                     {/* Out the Door Price Input */}
-                    <div className="flex flex-col items-start gap-2.5 w-full">
-                        <label
-                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#B1B1B1]"
-                                }`}
-                        >
-                            Out the door price
-                        </label>
-                        <div
-                            className={`w-full px-[22px] py-3 rounded-lg transition-all ${isDark
-                                    ? "bg-[#1C1C1E] border border-[#38383A] focus-within:border-[#0A84FF]"
-                                    : "bg-[#F9FAFB] border border-[#E2E2E2] focus-within:border-[#008CFF]"
-                                }`}
-                        >
+                    <div className="flex flex-col items-start gap-2 w-full">
+                        <label className={labelClass}>Out the door price</label>
+                        <div className={inputClass}>
                             <input
                                 type="number"
                                 value={otdPrice}
                                 onChange={(e) => setOtdPrice(e.target.value)}
                                 placeholder="$30,640"
                                 disabled={isLoadingPricing}
-                                className={`w-full font-normal text-base leading-6 tracking-[-0.16px] bg-transparent border-none outline-none disabled:opacity-50 ${isDark
-                                        ? "text-white placeholder:text-[#636366]"
-                                        : "text-[#424242] placeholder:text-[#B1B1B1]"
-                                    }`}
+                                className={inputFieldClass}
                             />
                         </div>
                         <p
-                            className={`font-normal text-xs leading-4 tracking-[-0.1px] -mt-1 ${isDark ? "text-[#636366]" : "text-[#737373]"
+                            className={`font-normal text-xs leading-4 tracking-tight ${isDark ? "text-[#636366]" : "text-[#737373]"
                                 }`}
                         >
                             We estimate the OutTheDoor price based on local taxes and registration costs
                         </p>
 
-                        {/* Tax and Fee Breakdown - Only show if listing price is entered and not loading */}
+                        {/* Tax and Fee Breakdown */}
                         {listingPrice && !isLoadingPricing && (
                             <div className="w-full mt-2 space-y-2">
                                 {/* Sales Tax */}
@@ -291,13 +267,13 @@ export default function OutTheDoorPrice({
                                         }`}
                                 >
                                     <span
-                                        className={`font-normal text-sm leading-5 tracking-[-0.1px] ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
+                                        className={`font-normal text-xs leading-4 tracking-tight ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
                                             }`}
                                     >
                                         Sales Tax ({(salesTaxRate * 100).toFixed(2)}%)
                                     </span>
                                     <span
-                                        className={`font-medium text-sm leading-5 tracking-[-0.1px] ${isDark ? "text-white" : "text-[#424242]"
+                                        className={`font-medium text-xs leading-4 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                             }`}
                                     >
                                         ${salesTax.toLocaleString()}
@@ -310,13 +286,13 @@ export default function OutTheDoorPrice({
                                         }`}
                                 >
                                     <span
-                                        className={`font-normal text-sm leading-5 tracking-[-0.1px] ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
+                                        className={`font-normal text-xs leading-4 tracking-tight ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
                                             }`}
                                     >
                                         Registration Fee
                                     </span>
                                     <span
-                                        className={`font-medium text-sm leading-5 tracking-[-0.1px] ${isDark ? "text-white" : "text-[#424242]"
+                                        className={`font-medium text-xs leading-4 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                             }`}
                                     >
                                         ${registrationFee.toLocaleString()}
@@ -327,11 +303,11 @@ export default function OutTheDoorPrice({
                     </div>
 
                     {/* Buttons */}
-                    <div className="flex flex-row justify-center items-start gap-6 w-full">
+                    <div className="flex flex-row justify-center items-start gap-4 w-full">
                         <button
-                            onClick={handleBack}
+                            onClick={onBack}
                             disabled={isSubmitting}
-                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
+                            className={`${baseBtn} ${isDark
                                     ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10 disabled:opacity-50"
                                     : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5 disabled:opacity-50"
                                 } disabled:cursor-not-allowed`}
@@ -341,7 +317,7 @@ export default function OutTheDoorPrice({
                         <button
                             onClick={handleSubmit}
                             disabled={!isValid || isSubmitting || isLoadingPricing}
-                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isValid && !isSubmitting && !isLoadingPricing
+                            className={`${baseBtn} text-white ${isValid && !isSubmitting && !isLoadingPricing
                                     ? isDark
                                         ? "bg-[#0A84FF] hover:bg-[#0077DD]"
                                         : "bg-[#008CFF] hover:bg-[#0077DD]"

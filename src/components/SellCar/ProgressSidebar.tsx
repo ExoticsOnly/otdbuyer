@@ -17,10 +17,9 @@ type Props = {
         model: string;
     };
     onEdit?: () => void;
-    isDealerFlow?: boolean; // Add this prop
+    isDealerFlow?: boolean;
 };
 
-// components/SellCar/ProgressSidebar.tsx
 const DEALER_STEPS: Step[] = [
     { label: "Vehicle Details", stepNumber: 1 },
     { label: "Vehicle Color & Options", stepNumber: 2 },
@@ -28,9 +27,8 @@ const DEALER_STEPS: Step[] = [
     { label: "Vehicle Condition", stepNumber: 4 },
     { label: "Additional Information", stepNumber: 5 },
     { label: "Upload Pictures", stepNumber: 6 },
-    { label: "OutTheDoor Price", stepNumber: 7 }, 
+    { label: "OutTheDoor Price", stepNumber: 7 },
 ];
-
 
 const PRIVATE_STEPS: Step[] = [
     { label: "Vehicle Details", stepNumber: 1 },
@@ -48,26 +46,23 @@ export default function ProgressSidebar({
     onEdit,
     isDealerFlow = false
 }: Props) {
-    const { theme, resolvedTheme } = useTheme();
+    const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         setMounted(true);
     }, []);
 
-    const currentTheme = mounted ? (resolvedTheme || theme) : "light";
-    const isDark = currentTheme === "dark";
-
-    // Use appropriate steps based on flow type
+    const isDark = mounted && resolvedTheme === "dark";
     const STEPS = isDealerFlow ? DEALER_STEPS : PRIVATE_STEPS;
 
     return (
         <div
-            className={`flex flex-col items-start p-6 sm:p-8 gap-8 w-full min-w-max border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+            className={`flex flex-col items-start p-4 gap-4 w-full border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
                 }`}
         >
             {/* Vehicle Image */}
-            <div className="w-full h-[130px] bg-white rounded-lg overflow-hidden flex items-center justify-center">
+            <div className="w-full h-20 bg-white rounded-lg overflow-hidden flex items-center justify-center">
                 <img
                     src="/assets/car-placeholder.png"
                     alt="Vehicle"
@@ -77,7 +72,7 @@ export default function ProgressSidebar({
 
             {/* Vehicle Title */}
             <h2
-                className={`font-bold text-[28px] leading-[40px] tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
+                className={`font-bold text-base leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                     }`}
             >
                 {vehicleInfo.year} {vehicleInfo.make} {vehicleInfo.model}
@@ -92,10 +87,10 @@ export default function ProgressSidebar({
                     return (
                         <div key={step.label} className="w-full">
                             {/* Step Item */}
-                            <div className="flex flex-row items-center gap-3 h-7">
+                            <div className="flex flex-row items-center gap-2 h-5">
                                 {/* Circle Indicator */}
                                 <div
-                                    className={`w-6 h-6 rounded-full flex items-center justify-center ${isActive || isCompleted
+                                    className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 ${isActive || isCompleted
                                             ? isDark
                                                 ? "bg-[#0A84FF]"
                                                 : "bg-[#008CFF]"
@@ -106,8 +101,8 @@ export default function ProgressSidebar({
                                 >
                                     {isCompleted && (
                                         <svg
-                                            width="12"
-                                            height="12"
+                                            width="8"
+                                            height="8"
                                             viewBox="0 0 12 12"
                                             fill="none"
                                             xmlns="http://www.w3.org/2000/svg"
@@ -124,7 +119,7 @@ export default function ProgressSidebar({
                                 </div>
                                 {/* Label */}
                                 <span
-                                    className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isActive || isCompleted
+                                    className={`font-medium text-xs leading-4 tracking-tight ${isActive || isCompleted
                                             ? isDark
                                                 ? "text-[#0A84FF]"
                                                 : "text-[#008CFF]"
@@ -138,7 +133,7 @@ export default function ProgressSidebar({
                             </div>
                             {/* Dashed Line */}
                             {index < STEPS.length - 1 && (
-                                <div className="flex justify-end w-3 h-[24.6px]">
+                                <div className="flex justify-start w-2 h-4 ml-2 my-1">
                                     <div
                                         className={`w-0 h-full border-l-2 border-dashed ${isDark ? "border-[#636366]" : "border-[#B1B1B1]"
                                             }`}
