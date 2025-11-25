@@ -21,7 +21,7 @@ export default function AdditionalInformation({
   onNext,
   onBack,
 }: Props) {
-  const { theme, resolvedTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   const [numberOfKeys, setNumberOfKeys] = useState(formData.numberOfKeys || "1");
@@ -40,10 +40,8 @@ export default function AdditionalInformation({
 
   useEffect(() => setMounted(true), []);
 
-  const currentTheme = mounted ? (resolvedTheme || theme) : "light";
-  const isDark = currentTheme === "dark";
+  const isDark = mounted && resolvedTheme === "dark";
 
-  // Use VIN-decoded year/make/model for the sidebar
   const vehicleInfo = useMemo(
     () => ({
       year: formData.year || "—",
@@ -64,50 +62,59 @@ export default function AdditionalInformation({
     onNext();
   };
 
-  const handleEdit = () => onBack();
+  const selectClass = `w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight appearance-none ${isDark
+      ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+      : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+    }`;
+
+  const selectStyle = {
+    backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
+    backgroundRepeat: "no-repeat",
+    backgroundPosition: "right 16px center",
+  };
+
+  const labelClass = `font-medium text-sm leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+    }`;
+
+  const helperClass = `text-xs leading-4 tracking-tight ${isDark ? "text-[#8E8E93]" : "text-[#B1B1B1]"
+    }`;
+
+  const baseBtn = "flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-min mx-auto bg-white dark:bg-[#070708] rounded-xl">
-        {/* Progress Sidebar (step 8 in your flow: after Vehicle Condition) */}
-        <ProgressSidebar currentStep={5} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+    <div className="min-h-screen flex items-start justify-center">
+      <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1500px]">
+        {/* Progress Sidebar */}
+        <div className="w-[280px] flex-shrink-0">
+          <ProgressSidebar currentStep={5} vehicleInfo={vehicleInfo} onEdit={onBack} />
+        </div>
 
         {/* Main Form */}
         <div
-          className={`flex flex-col items-start p-8 gap-10 flex-1 min-w-[500px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+          className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-[500px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
             }`}
         >
-          <div className="flex flex-col items-start gap-4 w-full">
+          <div className="flex flex-col items-start gap-5 w-full">
             {/* Heading */}
             <h2
-              className={`font-bold text-[28px] leading-[40px] tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
+              className={`font-bold text-xl leading-7 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                 }`}
             >
               Additional information
             </h2>
 
             {/* Form Content */}
-            <div className="flex flex-col items-start gap-6 w-full">
+            <div className="flex flex-col items-start gap-5 w-full">
               {/* Number of Keys */}
-              <div className="flex flex-col items-start gap-2.5 w-full">
-                <label
-                  className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
-                >
+              <div className="flex flex-col items-start gap-2 w-full">
+                <label className={labelClass}>
                   How many keys do you have?
                 </label>
                 <select
                   value={numberOfKeys}
                   onChange={(e) => setNumberOfKeys(e.target.value)}
-                  className={`w-full px-4 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                      ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                      : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                    }`}
-                  style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "right 20px center",
-                  }}
+                  className={selectClass}
+                  style={selectStyle}
                 >
                   <option value="0">0</option>
                   <option value="1">1</option>
@@ -116,11 +123,8 @@ export default function AdditionalInformation({
               </div>
 
               {/* Has Open Recall */}
-              <div className="flex flex-col items-start gap-2.5 w-full">
-                <label
-                  className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
-                >
+              <div className="flex flex-col items-start gap-2 w-full">
+                <label className={labelClass}>
                   Is there an open recall for the vehicle?
                 </label>
                 <select
@@ -131,15 +135,8 @@ export default function AdditionalInformation({
                     const val = e.target.value;
                     setHasOpenRecall(val === "I don't know" ? null : val === "Yes");
                   }}
-                  className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                      ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                      : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                    }`}
-                  style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "right 20px center",
-                  }}
+                  className={selectClass}
+                  style={selectStyle}
                 >
                   <option value="I don't know">I don't know</option>
                   <option value="Yes">Yes</option>
@@ -148,94 +145,58 @@ export default function AdditionalInformation({
               </div>
 
               {/* Tires Last Replaced */}
-              <div className="flex flex-col items-start gap-3 w-full">
-                <div className="flex flex-col items-start gap-2.5 w-full">
-                  <label
-                    className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                      }`}
-                  >
+              <div className="flex flex-col items-start gap-2.5 w-full">
+                <div className="flex flex-col items-start gap-2 w-full">
+                  <label className={labelClass}>
                     Approximately when were all the tires last replaced?
                   </label>
                   <select
                     value={tiresLastReplaced}
                     onChange={(e) => setTiresLastReplaced(e.target.value)}
-                    className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                        ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                        : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                      }`}
-                    style={{
-                      backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                      backgroundRepeat: "no-repeat",
-                      backgroundPosition: "right 20px center",
-                    }}
+                    className={selectClass}
+                    style={selectStyle}
                   >
                     <option value="Less than 12k miles ago">Less than 12k miles ago</option>
                     <option value="12k-24k miles ago">12k-24k miles ago</option>
                     <option value="More than 24k miles ago">More than 24k miles ago</option>
                   </select>
                 </div>
-                <p
-                  className={`text-base leading-6 tracking-[-0.2px] ${isDark ? "text-[#8E8E93]" : "text-[#B1B1B1]"
-                    }`}
-                >
+                <p className={helperClass}>
                   The average person drives between 12k - 15k miles per year.
                 </p>
               </div>
 
               {/* Has Tire Issues */}
-              <div className="flex flex-col items-start gap-3 w-full">
-                <div className="flex flex-col items-start gap-2.5 w-full">
-                  <label
-                    className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                      }`}
-                  >
+              <div className="flex flex-col items-start gap-2.5 w-full">
+                <div className="flex flex-col items-start gap-2 w-full">
+                  <label className={labelClass}>
                     Are there any issues with the tires?
                   </label>
                   <select
                     value={hasTireIssues ? "Yes" : "No"}
                     onChange={(e) => setHasTireIssues(e.target.value === "Yes")}
-                    className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                        ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                        : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                      }`}
-                    style={{
-                      backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                      backgroundRepeat: "no-repeat",
-                      backgroundPosition: "right 20px center",
-                    }}
+                    className={selectClass}
+                    style={selectStyle}
                   >
-                    <option value="Yes">Yes</option>
                     <option value="No">No</option>
+                    <option value="Yes">Yes</option>
                   </select>
                 </div>
-                <p
-                  className={`text-base leading-6 tracking-[-0.2px] ${isDark ? "text-[#8E8E93]" : "text-[#B1B1B1]"
-                    }`}
-                >
+                <p className={helperClass}>
                   Example: Mismatched, flat, worn
                 </p>
               </div>
 
               {/* Has Wheel Issues */}
-              <div className="flex flex-col items-start gap-2.5 w-full">
-                <label
-                  className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
-                >
+              <div className="flex flex-col items-start gap-2 w-full">
+                <label className={labelClass}>
                   Are there any issues with the wheels?
                 </label>
                 <select
                   value={hasWheelIssues ? "Yes" : "No"}
                   onChange={(e) => setHasWheelIssues(e.target.value === "Yes")}
-                  className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                      ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                      : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                    }`}
-                  style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "right 20px center",
-                  }}
+                  className={selectClass}
+                  style={selectStyle}
                 >
                   <option value="No">No</option>
                   <option value="Yes">Yes</option>
@@ -245,10 +206,10 @@ export default function AdditionalInformation({
           </div>
 
           {/* Buttons */}
-          <div className="flex flex-row justify-center items-start gap-6 w-full">
+          <div className="flex flex-row justify-center items-start gap-4 w-full">
             <button
               onClick={onBack}
-              className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
+              className={`${baseBtn} ${isDark
                   ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
                   : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
                 }`}
@@ -257,7 +218,7 @@ export default function AdditionalInformation({
             </button>
             <button
               onClick={handleNext}
-              className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
+              className={`${baseBtn} text-white ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
                 }`}
             >
               Next

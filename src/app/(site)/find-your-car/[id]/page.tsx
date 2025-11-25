@@ -16,6 +16,8 @@ import {
 import { Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 import ChatbotWidget from "@/components/ChatbotWidget/widget";
 
+import ContactSellerModal from "@/components/FindCar/ContactSellerModal";
+
 export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -63,6 +65,7 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
 function IndividualListing({ data }: { data: any }) {
   const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
@@ -305,7 +308,7 @@ function IndividualListing({ data }: { data: any }) {
               </Card>
               {/* Dealer Contact */}
               <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
-                <CardContent className="p-6 md:p-8 flex flex-row justify-between items-center gap-3">
+                <CardContent className="flex flex-row justify-between items-center p-6 gap-2.5">
                   {/* Left Section - Dealer Info */}
                   <div className="flex flex-col items-start gap-2">
                     <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50 leading-[30px] tracking-[-0.5px]">
@@ -316,54 +319,78 @@ function IndividualListing({ data }: { data: any }) {
                     </p>
                   </div>
 
-                  {/* Right Section - Contact Icons */}
-                  <div className="flex flex-row items-start gap-3">
-                    {/* SMS/Messages Button */}
-                    <a
-                      href={`sms:${data?.dealerPhone}`}
-                      className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
-                    >
-                     <Image
-                        src="/images/individual_listings/message.svg"
-                        alt="SMS Icon"
-                        width={28}
-                        height={28}
-                        className="w-9 h-9"
-                      />
-                    </a>
+                  {/* Right Section - Contact Options */}
+                  <div className="flex flex-col items-start gap-3">
+                    {/* Icon Row */}
+                    <div className="flex flex-row items-start gap-3">
+                      {/* Email Button */}
+                      <a
+                        href={`mailto:${data?.dealerEmail || ''}`}
+                        className="w-10 h-10 flex items-center justify-center hover:opacity-80 transition-opacity"
+                      >
+                        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M34.375 11.6875H9.625C9.07799 11.6875 8.55339 11.9048 8.16659 12.2916C7.7798 12.6784 7.5625 13.203 7.5625 13.75V30.25C7.5625 30.797 7.7798 31.3216 8.16659 31.7084C8.55339 32.0952 9.07799 32.3125 9.625 32.3125H34.375C34.922 32.3125 35.4466 32.0952 35.8334 31.7084C36.2202 31.3216 36.4375 30.797 36.4375 30.25V13.75C36.4375 13.203 36.2202 12.6784 35.8334 12.2916C35.4466 11.9048 34.922 11.6875 34.375 11.6875ZM34.375 17.875L22 24.0625L9.625 17.875V13.75L22 19.9375L34.375 13.75V17.875Z" fill="#42A5F5" />
+                        </svg>
 
-                    {/* Phone Button */}
-                    <a
-                      href={`tel:${data?.dealerPhone}`}
-                      className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
-                    >
-                      <Image
-                        src="/images/individual_listings/phone.svg"
-                        alt="Phone Icon"
-                        width={28}
-                        height={28}
-                        className="w-9 h-9"
-                      />
-                    </a>
+                      </a>
 
-                    {/* Messenger Button */}
-                    <a
-                      href={`https://m.me/${data?.dealerMessengerId || ''}`}
-                      className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                      {/* SMS/Messages Button */}
+                      <a
+                        href={`sms:${data?.dealerPhone || ''}`}
+                        className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                      >
+                        <Image
+                          src="/images/individual_listings/message.svg"
+                          alt="SMS Icon"
+                          width={38}
+                          height={38}
+                          className="w-[33px] h-[33px]"
+                        />
+                      </a>
+
+                      {/* Phone Button */}
+                      <a
+                        href={`tel:${data?.dealerPhone || ''}`}
+                        className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                      >
+                        <Image
+                          src="/images/individual_listings/phone.svg"
+                          alt="Phone Icon"
+                          width={33}
+                          height={33}
+                          className="w-[33px] h-[33px]"
+                        />
+                      </a>
+
+                      {/* Messenger Button */}
+                      <a
+                        href={`https://m.me/${data?.dealerMessengerId || ''}`}
+                        className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                      >
+                        <Image
+                          src="/images/individual_listings/messenger.svg"
+                          alt="Messenger Icon"
+                          width={33}
+                          height={33}
+                          className="w-[33px] h-[33px]"
+                        />
+                      </a>
+                    </div>
+
+                    {/* Connect Button */}
+                    <button
+                      onClick={() => setIsContactModalOpen(true)}
+                      className="w-full h-12 px-6 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] flex items-center justify-center transition-colors"
                     >
-                      <Image
-                        src="/images/individual_listings/messenger.svg"
-                        alt="Messenger Icon"
-                        width={26}
-                        height={26}
-                        className="w-8 h-8"
-                      />
-                    </a>
+                      <span className="text-base font-medium leading-6 tracking-[-0.2px]">
+                        Connect
+                      </span>
+                    </button>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Fast Pass CTA */}
+
               {/* Fast Pass CTA - Updated to match Figma */}
               <Card className="border-none bg-white dark:bg-slate-900 rounded-xl">
                 <CardContent className="p-6 lg:p-8 flex flex-col gap-2">
@@ -555,6 +582,13 @@ function IndividualListing({ data }: { data: any }) {
       )}
 
       <ChatbotWidget />
+
+      <ContactSellerModal
+        isOpen={isContactModalOpen}
+        onClose={() => setIsContactModalOpen(false)}
+        dealerName={data?.dealerName}
+        listingId={data?.id}
+      />
     </>
   );
 }

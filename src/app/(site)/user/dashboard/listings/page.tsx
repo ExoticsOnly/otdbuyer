@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { MoreHorizontal, Edit, Pause, Play, Trash2, Search, SortAsc } from "lucide-react";
+import { MoreHorizontal, Edit, Pause, Play, Trash2, Search, SortAsc, Eye } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -285,6 +285,15 @@ const Listings = () => {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="dark:bg-[#282828] dark:border-[#424242] dark:text-white">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                router.push(`/find-your-car/${row.id}`);
+                              }}
+                              className="dark:hover:bg-[#424242]"
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => {
                                 setActiveRow(row);
