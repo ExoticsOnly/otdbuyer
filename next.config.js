@@ -12,6 +12,9 @@ global.fetch = async (url, options = {}) => {
 }
 
 const nextConfig = {
+	env: {
+		NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
+	},
 	router: {
 		scrollBehavior(to, from, savedPosition) {
 			// If a savedPosition exists (e.g., from browser back/forward buttons), use it
