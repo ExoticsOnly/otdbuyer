@@ -38,7 +38,25 @@ const PauseModal = ({
     setIsPausing(true);
 
     try {
-      const response = await fetch('/api/v1/listing', {
+      // Step 1: Pause the Stripe subscription
+      const subscriptionResponse = await fetch('/api/stripe/subscription/pause', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          listingId: row.id,
+          action: "pause",
+        }),
+      });
+
+      if (!subscriptionResponse.ok) {
+        const errorData = await subscriptionResponse.json();
+        throw new Error(errorData.error || 'Failed to pause subscription');
+      }
+
+      // Step 2: Update the listing status
+      const listingResponse = await fetch('/api/v1/listing', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -49,10 +67,11 @@ const PauseModal = ({
         }),
       });
 
-      if (!response.ok) {
+      if (!listingResponse.ok) {
         throw new Error('Failed to pause listing');
       }
 
+      // Refresh listings
       await getAndSetListings({
         page: currentPage,
         search,
@@ -64,13 +83,13 @@ const PauseModal = ({
       setShowPauseModal(false);
 
       dispatchNotification({
-        message: "Listing paused successfully!",
+        message: "Listing and subscription paused successfully!",
         type: "SUCCESS",
       });
     } catch (error) {
       console.error("Error pausing listing:", error);
       dispatchNotification({
-        message: "Failed to pause listing",
+        message: error instanceof Error ? error.message : "Failed to pause listing",
         type: "ERROR",
       });
     } finally {
@@ -84,16 +103,33 @@ const PauseModal = ({
         <DialogHeader className="text-center">
           <DialogTitle className="dark:text-white">Pause Car Listing</DialogTitle>
           <DialogDescription className="dark:text-[#B1B1B1]">
-            Temporarily pause this car listing.
+            This will pause the listing and stop billing for the subscription.
           </DialogDescription>
         </DialogHeader>
+
+        <div className="py-2">
+          <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-lg">
+            <p className="text-sm font-medium dark:text-slate-200">
+              {row.year} {row.make} {row.model}
+            </p>
+            {row.vin && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                VIN: {row.vin}
+              </p>
+            )}
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
+            Note: Your subscription will be paused and you won't be charged until you resume the listing.
+          </p>
+        </div>
+
         <div className="flex flex-col gap-3 w-full">
           <Button
             onClick={onClick}
             disabled={isPausing}
             className="w-full h-12 bg-[#008CFF] hover:bg-[#0077E6] text-white disabled:opacity-50 rounded-full"
           >
-            {isPausing ? "Pausing..." : "Pause"}
+            {isPausing ? "Pausing..." : "Pause Listing"}
           </Button>
 
           <Button
@@ -105,7 +141,6 @@ const PauseModal = ({
             Cancel
           </Button>
         </div>
-
       </DialogContent>
     </Dialog>
   );

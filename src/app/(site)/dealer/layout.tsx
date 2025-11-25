@@ -31,7 +31,7 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
                     ></div>
                     <section className='lg:ml-[290px] dark:bg-[#191919] min-h-screen'>
                         <Header openSidebar={openSidebar} setOpenSidebar={setOpenSidebar} />
-                        <div className='p-5 pt-12 md:p-10 dark:bg-[#191919]'>{children}</div>
+                        <div className='px-5 md:px-10 dark:bg-[#191919]'>{children}</div>
                     </section>
                 </main>
             </Provider>

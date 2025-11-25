@@ -154,19 +154,18 @@ export default async function IndividualListing({ params }: { params: { id: stri
 
               <Separator />
 
-              <div className="flex justify-between text-xl">
+              {/* <div className="flex justify-between text-xl">
                 <span className="font-bold">Out-The-Door Price</span>
                 <span className="font-bold text-primary">
                   ${data?.otdPrice?.toLocaleString()}
                 </span>
-              </div>
+              </div> */}
             </CardContent>
           </Card>
 
-          <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
+          {/* <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
             <CardContent className="p-0">
               <div className="p-6 md:p-8 flex flex-row justify-between items-center gap-3">
-                {/* Left Section - Dealer Info */}
                 <div className="flex flex-col items-start gap-2">
                   <h3 className="text-2xl font-medium text-[#292929] dark:text-slate-50 leading-[30px] tracking-[-0.5px]">
                     {data?.dealerName || "Authorized Dealer"}
@@ -177,13 +176,12 @@ export default async function IndividualListing({ params }: { params: { id: stri
                   </p>
                 </div>
 
-                {/* Right Section - Contact Icons */}
                 <div className="flex flex-row items-start gap-3 flex-shrink-0">
                   <DealerContact />
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </Card> */}
 
 
           {/* Fast Pass CTA */}

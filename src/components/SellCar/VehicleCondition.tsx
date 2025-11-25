@@ -23,7 +23,7 @@ export default function VehicleCondition({
     onNext,
     onBack,
 }: Props) {
-    const { theme, resolvedTheme } = useTheme();
+    const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
     const [activeTab, setActiveTab] = useState<ConditionTab>("exterior");
 
@@ -85,10 +85,8 @@ export default function VehicleCondition({
         setMounted(true);
     }, []);
 
-    const currentTheme = mounted ? (resolvedTheme || theme) : "light";
-    const isDark = currentTheme === "dark";
+    const isDark = mounted && resolvedTheme === "dark";
 
-    // Sidebar vehicle header from decoded values
     const vehicleInfo = useMemo(
         () => ({
             year: formData.year || "—",
@@ -99,7 +97,6 @@ export default function VehicleCondition({
     );
 
     const handleNext = () => {
-        // Persist all fields from all tabs
         updateFormData({
             exteriorCondition: {
                 hasBeenRepainted,
@@ -125,7 +122,6 @@ export default function VehicleCondition({
             },
         });
 
-        // Enforce linear tab flow: exterior -> mechanical -> interior -> next step
         if (activeTab === "exterior") {
             setActiveTab("mechanical");
         } else if (activeTab === "mechanical") {
@@ -136,7 +132,6 @@ export default function VehicleCondition({
     };
 
     const handleBack = () => {
-        // Reverse linear flow: interior -> mechanical -> exterior -> previous step
         if (activeTab === "interior") {
             setActiveTab("mechanical");
         } else if (activeTab === "mechanical") {
@@ -145,8 +140,6 @@ export default function VehicleCondition({
             onBack();
         }
     };
-
-    const handleEdit = () => onBack();
 
     const toggleArrayValue = (arr: string[], value: string, setter: (v: string[]) => void) => {
         setter(arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value]);
@@ -185,28 +178,46 @@ export default function VehicleCondition({
         "None of the above",
     ];
 
+    const selectClass = `w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight appearance-none ${isDark
+            ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
+            : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
+        }`;
+
+    const selectStyle = {
+        backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "right 16px center",
+    };
+
+    const labelClass = `font-medium text-sm leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+        }`;
+
+    const baseBtn = "flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
+
     return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-min mx-auto bg-white dark:bg-[#070708] rounded-xl">
-                {/* Progress Sidebar (step 7 in your flow) */}
-                <ProgressSidebar currentStep={4} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+        <div className="min-h-screen flex items-start justify-center">
+            <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1400px]">
+                {/* Progress Sidebar */}
+                <div className="w-[280px] flex-shrink-0">
+                    <ProgressSidebar currentStep={4} vehicleInfo={vehicleInfo} onEdit={onBack} />
+                </div>
 
                 {/* Main Form */}
                 <div
-                    className={`flex flex-col items-start p-8 gap-10 flex-1 min-w-[500px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-0 border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
-                    <div className="flex flex-col items-start gap-4 w-full">
+                    <div className="flex flex-col items-start gap-5 w-full">
                         {/* Heading with Tab */}
                         <div className="flex flex-row items-center justify-between w-full">
                             <h2
-                                className={`font-bold text-[28px] leading-[40px] tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
+                                className={`font-bold text-xl leading-7 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                     }`}
                             >
                                 Vehicle Condition
                             </h2>
                             <span
-                                className={`text-base font-medium px-3 py-1 rounded ${isDark ? "text-[#0A84FF]" : "text-[#008CFF]"
+                                className={`text-sm font-medium px-2.5 py-1 rounded ${isDark ? "text-[#0A84FF]" : "text-[#008CFF]"
                                     }`}
                             >
                                 {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
@@ -214,30 +225,20 @@ export default function VehicleCondition({
                         </div>
 
                         {/* Form Content */}
-                        <div className="flex flex-col items-start gap-6 w-full max-h-[500px] overflow-y-auto pr-2">
+                        <div className="flex flex-col items-start gap-5 w-full max-h-[450px] overflow-y-auto pr-2">
                             {/* Exterior */}
                             {activeTab === "exterior" && (
-                                <div className="flex flex-col items-start gap-6 w-full">
+                                <div className="flex flex-col items-start gap-5 w-full">
                                     {/* Repainted */}
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Has the vehicle ever been re-painted?
                                         </label>
                                         <select
                                             value={hasBeenRepainted ? "Yes" : "No"}
                                             onChange={(e) => setHasBeenRepainted(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
@@ -246,25 +247,15 @@ export default function VehicleCondition({
 
                                     {/* Minor defects */}
                                     <div className="flex flex-col items-start gap-3 w-full">
-                                        <div className="flex flex-col items-start gap-2.5 w-full">
-                                            <label
-                                                className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                    }`}
-                                            >
+                                        <div className="flex flex-col items-start gap-2 w-full">
+                                            <label className={labelClass}>
                                                 Are there any minor defects or damage to the body panels?
                                             </label>
                                             <select
                                                 value={hasMinorDefects ? "Yes" : "No"}
                                                 onChange={(e) => setHasMinorDefects(e.target.value === "Yes")}
-                                                className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                        ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                        : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                    }`}
-                                                style={{
-                                                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                    backgroundRepeat: "no-repeat",
-                                                    backgroundPosition: "right 20px center",
-                                                }}
+                                                className={selectClass}
+                                                style={selectStyle}
                                             >
                                                 <option value="No">No</option>
                                                 <option value="Yes">Yes</option>
@@ -273,34 +264,34 @@ export default function VehicleCondition({
 
                                         {hasMinorDefects && (
                                             <div
-                                                className={`flex flex-col items-start gap-4 w-full pl-8 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                                                className={`flex flex-col items-start gap-3 w-full pl-6 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
                                                     }`}
                                             >
-                                                <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                                <p className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                                     Example: Dents, dings, and/or scratches
                                                 </p>
                                                 <div className="flex flex-col gap-2 w-full">
-                                                    <p className={`font-medium text-base ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                                    <p className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
                                                         What defect or damage exists?
                                                     </p>
-                                                    <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                                    <p className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                                         (Select all that apply)
                                                     </p>
                                                     {minorDefectOptions.map((option) => (
-                                                        <label key={option.value} className="flex items-start gap-3 cursor-pointer">
+                                                        <label key={option.value} className="flex items-start gap-2 cursor-pointer">
                                                             <input
                                                                 type="checkbox"
                                                                 checked={minorDefectTypes.includes(option.value)}
                                                                 onChange={() =>
                                                                     toggleArrayValue(minorDefectTypes, option.value, setMinorDefectTypes)
                                                                 }
-                                                                className="mt-1 w-5 h-5 accent-blue-500"
+                                                                className="mt-0.5 w-4 h-4 accent-blue-500"
                                                             />
                                                             <div className="flex flex-col">
-                                                                <span className={`font-medium ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                                                <span className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
                                                                     {option.label}
                                                                 </span>
-                                                                <span className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                                                <span className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                                                     {option.description}
                                                                 </span>
                                                             </div>
@@ -313,25 +304,15 @@ export default function VehicleCondition({
 
                                     {/* Significant damage */}
                                     <div className="flex flex-col items-start gap-3 w-full">
-                                        <div className="flex flex-col items-start gap-2.5 w-full">
-                                            <label
-                                                className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                    }`}
-                                            >
+                                        <div className="flex flex-col items-start gap-2 w-full">
+                                            <label className={labelClass}>
                                                 Is there significant damage to the body panels?
                                             </label>
                                             <select
                                                 value={hasSignificantDamage ? "Yes" : "No"}
                                                 onChange={(e) => setHasSignificantDamage(e.target.value === "Yes")}
-                                                className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                        ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                        : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                    }`}
-                                                style={{
-                                                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                    backgroundRepeat: "no-repeat",
-                                                    backgroundPosition: "right 20px center",
-                                                }}
+                                                className={selectClass}
+                                                style={selectStyle}
                                             >
                                                 <option value="No">No</option>
                                                 <option value="Yes">Yes</option>
@@ -340,32 +321,32 @@ export default function VehicleCondition({
 
                                         {hasSignificantDamage && (
                                             <div
-                                                className={`flex flex-col items-start gap-4 w-full pl-8 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                                                className={`flex flex-col items-start gap-3 w-full pl-6 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
                                                     }`}
                                             >
-                                                <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                                <p className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                                     Example: Baseball sized damage or larger
                                                 </p>
 
                                                 {/* Damage locations */}
                                                 <div className="flex flex-col gap-2 w-full">
-                                                    <p className={`font-medium text-base ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                                    <p className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
                                                         Where is the damage
                                                     </p>
-                                                    <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                                    <p className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                                         (Select all that apply)
                                                     </p>
                                                     {damageLocationOptions.map((location) => (
-                                                        <label key={location} className="flex items-center gap-3 cursor-pointer">
+                                                        <label key={location} className="flex items-center gap-2 cursor-pointer">
                                                             <input
                                                                 type="checkbox"
                                                                 checked={damageLocations.includes(location)}
                                                                 onChange={() =>
                                                                     toggleArrayValue(damageLocations, location, setDamageLocations)
                                                                 }
-                                                                className="w-5 h-5 accent-blue-500"
+                                                                className="w-4 h-4 accent-blue-500"
                                                             />
-                                                            <span className={`font-medium ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                                            <span className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
                                                                 {location}
                                                             </span>
                                                         </label>
@@ -375,25 +356,25 @@ export default function VehicleCondition({
                                                 {/* Damage types */}
                                                 {damageLocations.length > 0 && (
                                                     <div
-                                                        className={`flex flex-col items-start gap-4 w-full pl-8 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                                                        className={`flex flex-col items-start gap-3 w-full pl-6 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
                                                             }`}
                                                     >
                                                         <div className="flex flex-col gap-2 w-full">
-                                                            <p className={`font-medium text-base ${isDark ? "text-white" : "text-[#424242]"}`}>
-                                                                Where is the damage
+                                                            <p className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                                                What type of damage is it?
                                                             </p>
-                                                            <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                                            <p className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                                                 (Select all that apply)
                                                             </p>
                                                             {damageTypeOptions.map((type) => (
-                                                                <label key={type} className="flex items-center gap-3 cursor-pointer">
+                                                                <label key={type} className="flex items-center gap-2 cursor-pointer">
                                                                     <input
                                                                         type="checkbox"
                                                                         checked={damageTypes.includes(type)}
                                                                         onChange={() => toggleArrayValue(damageTypes, type, setDamageTypes)}
-                                                                        className="w-5 h-5 accent-blue-500"
+                                                                        className="w-4 h-4 accent-blue-500"
                                                                     />
-                                                                    <span className={`font-medium ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                                                    <span className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
                                                                         {type}
                                                                     </span>
                                                                 </label>
@@ -406,54 +387,34 @@ export default function VehicleCondition({
                                     </div>
 
                                     {/* Windshield */}
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Does the windshield require replacement?
                                         </label>
                                         <select
                                             value={windshieldReplacement ? "Yes" : "No"}
                                             onChange={(e) => setWindshieldReplacement(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
                                         </select>
-                                        <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                        <p className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                             Example: Cracks, chips or severe scratches.
                                         </p>
                                     </div>
 
                                     {/* Other windows/mirrors/lights */}
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Any damage to the other windows, mirrors, or lights?
                                         </label>
                                         <select
                                             value={windowMirrorLightDamage ? "Yes" : "No"}
                                             onChange={(e) => setWindowMirrorLightDamage(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
@@ -462,14 +423,14 @@ export default function VehicleCondition({
 
                                     {/* Vehicle history (single-choice) */}
                                     <div className="flex flex-col gap-2 w-full">
-                                        <p className={`font-medium text-base ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                        <p className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
                                             Has any of the following happened to the vehicle?
                                         </p>
-                                        <p className={`text-sm ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
+                                        <p className={`text-xs ${isDark ? "text-[#8E8E93]" : "text-[#737373]"}`}>
                                             (Select one)
                                         </p>
                                         {vehicleHistoryOptions.map((option) => (
-                                            <label key={option} className="flex items-center gap-3 cursor-pointer">
+                                            <label key={option} className="flex items-center gap-2 cursor-pointer">
                                                 <input
                                                     type="radio"
                                                     name="vehicleHistory"
@@ -477,9 +438,9 @@ export default function VehicleCondition({
                                                     onChange={() =>
                                                         setVehicleHistory(option === "None of the above" ? [option] : [option])
                                                     }
-                                                    className="w-5 h-5 accent-blue-500"
+                                                    className="w-4 h-4 accent-blue-500"
                                                 />
-                                                <span className={`font-medium ${isDark ? "text-white" : "text-[#424242]"}`}>
+                                                <span className={`font-medium text-sm ${isDark ? "text-white" : "text-[#424242]"}`}>
                                                     {option}
                                                 </span>
                                             </label>
@@ -490,76 +451,46 @@ export default function VehicleCondition({
 
                             {/* Mechanical */}
                             {activeTab === "mechanical" && (
-                                <div className="flex flex-col items-start gap-6 w-full">
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                <div className="flex flex-col items-start gap-5 w-full">
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Are there any mechanical issues with the vehicle?
                                         </label>
                                         <select
                                             value={hasMechanicalIssues ? "Yes" : "No"}
                                             onChange={(e) => setHasMechanicalIssues(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
                                         </select>
                                     </div>
 
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Are there any fluid leaks?
                                         </label>
                                         <select
                                             value={hasFluidLeaks ? "Yes" : "No"}
                                             onChange={(e) => setHasFluidLeaks(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
                                         </select>
                                     </div>
 
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Are there any aftermarket parts installed?
                                         </label>
                                         <select
                                             value={hasAftermarketParts ? "Yes" : "No"}
                                             onChange={(e) => setHasAftermarketParts(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
@@ -570,101 +501,61 @@ export default function VehicleCondition({
 
                             {/* Interior */}
                             {activeTab === "interior" && (
-                                <div className="flex flex-col items-start gap-6 w-full">
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                <div className="flex flex-col items-start gap-5 w-full">
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             What is the seat material?
                                         </label>
                                         <select
                                             value={seatMaterial}
                                             onChange={(e) => setSeatMaterial(e.target.value)}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="Cloth">Cloth</option>
                                             <option value="Leather">Leather</option>
                                         </select>
                                     </div>
 
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Has the vehicle been smoked in?
                                         </label>
                                         <select
                                             value={hasBeenSmokedIn ? "Yes" : "No"}
                                             onChange={(e) => setHasBeenSmokedIn(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
                                         </select>
                                     </div>
 
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Do the seats have any burns, stains, rips or tears?
                                         </label>
                                         <select
                                             value={hasSeatDamage ? "Yes" : "No"}
                                             onChange={(e) => setHasSeatDamage(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
                                         </select>
                                     </div>
 
-                                    <div className="flex flex-col items-start gap-2.5 w-full">
-                                        <label
-                                            className={`font-medium text-base leading-6 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
-                                                }`}
-                                        >
+                                    <div className="flex flex-col items-start gap-2 w-full">
+                                        <label className={labelClass}>
                                             Is anything damaged or inoperable?
                                         </label>
                                         <select
                                             value={hasInteriorDamage ? "Yes" : "No"}
                                             onChange={(e) => setHasInteriorDamage(e.target.value === "Yes")}
-                                            className={`w-full px-5 py-3 rounded-md font-normal text-base leading-6 tracking-[-0.2px] appearance-none ${isDark
-                                                    ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
-                                                    : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-                                                }`}
-                                            style={{
-                                                backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
-                                                backgroundRepeat: "no-repeat",
-                                                backgroundPosition: "right 20px center",
-                                            }}
+                                            className={selectClass}
+                                            style={selectStyle}
                                         >
                                             <option value="No">No</option>
                                             <option value="Yes">Yes</option>
@@ -676,10 +567,10 @@ export default function VehicleCondition({
                     </div>
 
                     {/* Buttons */}
-                    <div className="flex flex-row justify-center items-start gap-6 w-full">
+                    <div className="flex flex-row justify-center items-start gap-4 w-full">
                         <button
                             onClick={handleBack}
-                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 tracking-[-0.2px] transition-all ${isDark
+                            className={`${baseBtn} ${isDark
                                     ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
                                     : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
                                 }`}
@@ -688,7 +579,7 @@ export default function VehicleCondition({
                         </button>
                         <button
                             onClick={handleNext}
-                            className={`flex-1 flex justify-center items-center py-3 px-7 h-12 rounded-[30px] font-medium text-base leading-6 text-center tracking-[-0.2px] text-white transition-all ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
+                            className={`${baseBtn} text-white ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
                                 }`}
                         >
                             Next

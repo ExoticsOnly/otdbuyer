@@ -45,13 +45,60 @@ const INTERIOR_COLORS = [
     { name: "Navy", value: "navy", color: "#000080" },
 ];
 
+const CheckIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 7L6 11L12 3" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+const ColorBadge = ({
+    color,
+    isSelected,
+    onClick,
+    isDark
+}: {
+    color: { name: string; value: string; color: string };
+    isSelected: boolean;
+    onClick: () => void;
+    isDark: boolean;
+}) => (
+    <button
+        onClick={onClick}
+        className={`flex flex-col items-center gap-2 min-w-[100px] ${!isSelected ? "opacity-60" : ""}`}
+    >
+        <div
+            className={`w-[100px] h-14 rounded-lg flex-shrink-0 relative ${isSelected ? "border-[3px] border-[#008CFF]" : ""
+                }`}
+            style={{ backgroundColor: color.color }}
+        >
+            {isSelected && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-6 h-6 rounded-full bg-[#008CFF] flex items-center justify-center">
+                        <CheckIcon />
+                    </div>
+                </div>
+            )}
+        </div>
+        <div className="w-[100px] h-9 flex items-center justify-center">
+            <span
+                className={`text-xs leading-4 tracking-tight text-center break-words ${isSelected
+                        ? isDark ? "font-bold text-white" : "font-bold text-[#424242]"
+                        : isDark ? "font-normal text-[#EBEBF5]/60" : "font-normal text-[#737373]"
+                    }`}
+            >
+                {color.name}
+            </span>
+        </div>
+    </button>
+);
+
 export default function VehicleColorOptions({
     formData,
     updateFormData,
     onNext,
     onBack,
 }: Props) {
-    const { theme, resolvedTheme } = useTheme();
+    const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
     const [exteriorColor, setExteriorColor] = useState(formData.exteriorColor || "");
@@ -62,10 +109,8 @@ export default function VehicleColorOptions({
 
     useEffect(() => setMounted(true), []);
 
-    const currentTheme = mounted ? (resolvedTheme || theme) : "light";
-    const isDark = currentTheme === "dark";
+    const isDark = mounted && resolvedTheme === "dark";
 
-    // Use decoded values (year/make/model) from the VIN step
     const vehicleInfo = useMemo(
         () => ({
             year: formData.year || "—",
@@ -80,165 +125,76 @@ export default function VehicleColorOptions({
         onNext();
     };
 
-    const handleEdit = () => onBack();
-
     const togglePackage = (pkg: string) => {
         setPackageOptions((prev) =>
             prev.includes(pkg) ? prev.filter((p) => p !== pkg) : [...prev, pkg]
         );
     };
 
-    return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="flex flex-row justify-center items-start p-8 gap-10 w-full min-w-min mx-auto bg-white dark:bg-[#070708] rounded-xl">
-                {/* Progress Sidebar */}
-                {/* This step is 5 in your flow (after vin-preview and vehicle-details) */}
-                <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={handleEdit} />
+    const baseBtn = "flex-1 flex justify-center items-start py-2 px-5 h-10 rounded-full font-medium text-sm transition-all";
 
-                {/* Main Form */}
+    return (
+        <div className="min-h-screen flex items-start justify-center">
+            <div className="flex flex-row justify-center items-start p-5 gap-6 w-full mx-auto bg-white dark:bg-[#070708] rounded-xl max-w-6xl">
+                <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={onBack} />
+
                 <div
-                    className={`flex flex-col items-start p-8 gap-10 flex-1 max-w-[500px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-5 gap-6 flex-1 max-w-[450px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
-                    <div className="flex flex-col items-start gap-4 w-full">
+                    <div className="flex flex-col items-start gap-5 w-full">
                         <h2
-                            className={`font-bold text-[32px] leading-[44px] tracking-[-0.5px] ${isDark ? "text-white" : "text-[#424242]"
+                            className={`font-bold text-2xl leading-8 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                 }`}
                         >
                             Color options
                         </h2>
 
-                        <div className="flex flex-col items-start gap-6 w-full">
+                        <div className="flex flex-col items-start gap-5 w-full">
                             {/* Exterior Color Section */}
-                            <div className="flex flex-col items-start gap-3 w-full">
+                            <div className="flex flex-col items-start gap-2.5 w-full">
                                 <label
-                                    className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
+                                    className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                         }`}
                                 >
                                     What color is your vehicle&apos;s exterior?
                                 </label>
 
                                 <div className="w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800">
-                                    <div className="flex flex-row items-start gap-5 pb-2">
-                                        {EXTERIOR_COLORS.map((color) => {
-                                            const isSelected = exteriorColor === color.value;
-                                            return (
-                                                <button
-                                                    key={color.value}
-                                                    onClick={() => setExteriorColor(color.value)}
-                                                    className={`flex flex-col items-center gap-3 min-w-[140px] ${!isSelected ? "opacity-60" : ""
-                                                        }`}
-                                                >
-                                                    <div
-                                                        className={`w-[140px] h-20 rounded-lg flex-shrink-0 relative ${isSelected ? "border-[3px] border-[#008CFF]" : ""
-                                                            }`}
-                                                        style={{ backgroundColor: color.color }}
-                                                    >
-                                                        {isSelected && (
-                                                            <div className="absolute inset-0 flex items-center justify-center">
-                                                                <svg
-                                                                    width="28"
-                                                                    height="28"
-                                                                    viewBox="0 0 28 28"
-                                                                    fill="none"
-                                                                    xmlns="http://www.w3.org/2000/svg"
-                                                                >
-                                                                    <circle cx="14" cy="14" r="14" fill="#008CFF" />
-                                                                    <path
-                                                                        d="M8 14L12.5 18.5L20 11"
-                                                                        stroke="white"
-                                                                        strokeWidth="2.5"
-                                                                        strokeLinecap="round"
-                                                                        strokeLinejoin="round"
-                                                                    />
-                                                                </svg>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div className="w-[140px] h-12 flex items-center justify-center">
-                                                        <span
-                                                            className={`text-sm leading-5 tracking-[-0.1px] text-center break-words ${isSelected
-                                                                    ? isDark
-                                                                        ? "font-bold text-white"
-                                                                        : "font-bold text-[#424242]"
-                                                                    : isDark
-                                                                        ? "font-normal text-[#EBEBF5]/60"
-                                                                        : "font-normal text-[#737373]"
-                                                                }`}
-                                                        >
-                                                            {color.name}
-                                                        </span>
-                                                    </div>
-                                                </button>
-                                            );
-                                        })}
+                                    <div className="flex flex-row items-start gap-3 pb-2">
+                                        {EXTERIOR_COLORS.map((color) => (
+                                            <ColorBadge
+                                                key={color.value}
+                                                color={color}
+                                                isSelected={exteriorColor === color.value}
+                                                onClick={() => setExteriorColor(color.value)}
+                                                isDark={isDark}
+                                            />
+                                        ))}
                                     </div>
                                 </div>
                             </div>
 
                             {/* Interior Color Section */}
-                            <div className="flex flex-col items-start gap-3 w-full">
+                            <div className="flex flex-col items-start gap-2.5 w-full">
                                 <label
-                                    className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
+                                    className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                         }`}
                                 >
                                     What color is your vehicle&apos;s interior?
                                 </label>
 
                                 <div className="w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800">
-                                    <div className="flex flex-row items-start gap-5 pb-2">
-                                        {INTERIOR_COLORS.map((color) => {
-                                            const isSelected = interiorColor === color.value;
-                                            return (
-                                                <button
-                                                    key={color.value}
-                                                    onClick={() => setInteriorColor(color.value)}
-                                                    className={`flex flex-col items-center gap-3 min-w-[140px] ${!isSelected ? "opacity-60" : ""
-                                                        }`}
-                                                >
-                                                    <div
-                                                        className={`w-[140px] h-20 rounded-lg flex-shrink-0 relative ${isSelected ? "border-[3px] border-[#008CFF]" : ""
-                                                            }`}
-                                                        style={{ backgroundColor: color.color }}
-                                                    >
-                                                        {isSelected && (
-                                                            <div className="absolute inset-0 flex items-center justify-center">
-                                                                <svg
-                                                                    width="28"
-                                                                    height="28"
-                                                                    viewBox="0 0 28 28"
-                                                                    fill="none"
-                                                                    xmlns="http://www.w3.org/2000/svg"
-                                                                >
-                                                                    <circle cx="14" cy="14" r="14" fill="#008CFF" />
-                                                                    <path
-                                                                        d="M8 14L12.5 18.5L20 11"
-                                                                        stroke="white"
-                                                                        strokeWidth="2.5"
-                                                                        strokeLinecap="round"
-                                                                        strokeLinejoin="round"
-                                                                    />
-                                                                </svg>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div className="w-[140px] h-12 flex items-center justify-center">
-                                                        <span
-                                                            className={`text-sm leading-5 tracking-[-0.1px] text-center break-words ${isSelected
-                                                                    ? isDark
-                                                                        ? "font-bold text-white"
-                                                                        : "font-bold text-[#424242]"
-                                                                    : isDark
-                                                                        ? "font-normal text-[#EBEBF5]/60"
-                                                                        : "font-normal text-[#737373]"
-                                                                }`}
-                                                        >
-                                                            {color.name}
-                                                        </span>
-                                                    </div>
-                                                </button>
-                                            );
-                                        })}
+                                    <div className="flex flex-row items-start gap-3 pb-2">
+                                        {INTERIOR_COLORS.map((color) => (
+                                            <ColorBadge
+                                                key={color.value}
+                                                color={color}
+                                                isSelected={interiorColor === color.value}
+                                                onClick={() => setInteriorColor(color.value)}
+                                                isDark={isDark}
+                                            />
+                                        ))}
                                     </div>
                                 </div>
                             </div>
@@ -246,55 +202,39 @@ export default function VehicleColorOptions({
                             {/* Additional Features Section */}
                             <div className="flex flex-col items-start gap-1 w-full">
                                 <label
-                                    className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
+                                    className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                         }`}
                                 >
                                     Does your car have any of these additional features?
                                 </label>
-                                <p className="font-bold text-lg leading-7 tracking-[-0.2px] text-[#B1B1B1]">
+                                <p className="font-bold text-sm leading-5 tracking-tight text-[#B1B1B1]">
                                     Select all that apply
                                 </p>
                             </div>
 
                             {/* Package Options */}
-                            <div className="flex flex-col items-start gap-3 w-full">
+                            <div className="flex flex-col items-start gap-2.5 w-full">
                                 <label
-                                    className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
+                                    className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                         }`}
                                 >
                                     Package
                                 </label>
 
-                                <label className="flex flex-row items-start gap-4 cursor-pointer">
-                                    <div className="relative w-7 h-7 flex-shrink-0">
+                                <label className="flex flex-row items-start gap-3 cursor-pointer">
+                                    <div className="relative w-6 h-6 flex-shrink-0">
                                         <input
                                             type="checkbox"
                                             checked={packageOptions.includes("limited_ultimate_02")}
                                             onChange={() => togglePackage("limited_ultimate_02")}
                                             className="sr-only peer"
                                         />
-                                        <div className="w-7 h-7 rounded-md border-2 border-[#B1B1B1] peer-checked:bg-[#008CFF] peer-checked:border-[#008CFF] transition-all flex items-center justify-center">
-                                            {packageOptions.includes("limited_ultimate_02") && (
-                                                <svg
-                                                    width="14"
-                                                    height="14"
-                                                    viewBox="0 0 14 14"
-                                                    fill="none"
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                >
-                                                    <path
-                                                        d="M2 7L6 11L12 3"
-                                                        stroke="white"
-                                                        strokeWidth="2.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </svg>
-                                            )}
+                                        <div className="w-6 h-6 rounded-md border-2 border-[#B1B1B1] peer-checked:bg-[#008CFF] peer-checked:border-[#008CFF] transition-all flex items-center justify-center">
+                                            {packageOptions.includes("limited_ultimate_02") && <CheckIcon />}
                                         </div>
                                     </div>
                                     <span
-                                        className={`font-medium text-lg leading-7 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
+                                        className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
                                             }`}
                                     >
                                         Limited Ultimate Package 02
@@ -305,10 +245,10 @@ export default function VehicleColorOptions({
                     </div>
 
                     {/* Buttons */}
-                    <div className="flex flex-row justify-center items-start gap-6 w-full">
+                    <div className="flex flex-row justify-center items-start gap-4 w-full">
                         <button
                             onClick={onBack}
-                            className={`flex-1 flex justify-center items-center py-3 px-8 h-14 rounded-[30px] font-medium text-lg leading-7 tracking-[-0.2px] transition-all ${isDark
+                            className={`${baseBtn} ${isDark
                                     ? "bg-[rgba(40,40,40,0.35)] border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/10"
                                     : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
                                 }`}
@@ -318,7 +258,7 @@ export default function VehicleColorOptions({
                         <button
                             onClick={handleNext}
                             disabled={!exteriorColor || !interiorColor}
-                            className={`flex-1 flex justify-center items-center py-3 px-8 h-14 rounded-[30px] font-medium text-lg leading-7 text-center tracking-[-0.2px] text-white transition-all ${isDark
+                            className={`${baseBtn} text-white ${isDark
                                     ? "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
                                     : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
                                 } disabled:cursor-not-allowed`}
