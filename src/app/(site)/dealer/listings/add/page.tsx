@@ -72,6 +72,8 @@ export default function DealerAddListingPage() {
     const currentStepParam = searchParams.get("step");
     const currentStep = currentStepParam ? parseInt(currentStepParam) : 1;
 
+    
+
     useEffect(() => {
         const savedData = sessionStorage.getItem(STORAGE_KEY);
         if (savedData) {

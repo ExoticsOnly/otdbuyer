@@ -2,6 +2,7 @@
 
 import AdditionalInformation from "@/components/SellCar/AdditionalInformation";
 import ChooseListingType from "@/components/SellCar/ChooseListingType";
+import OutTheDoorPrice from "@/components/SellCar/OutTheDoorPrice";
 import PaymentSuccess from "@/components/SellCar/PaymentSuccess";
 import PricingPayment from "@/components/SellCar/PricingPayment";
 import SellerInformation from "@/components/SellCar/SellerInformation";
@@ -116,8 +117,9 @@ const STEPS = [
     { id: 8, name: "additional-info", component: AdditionalInformation },
     { id: 9, name: "upload-photos", component: UploadPhoto },
     { id: 10, name: "seller-information", component: SellerInformation },
-    { id: 11, name: "pricing-payment", component: PricingPayment },
-    { id: 12, name: "payment-success", component: PaymentSuccess },
+    { id: 11, name: "set-price", component: OutTheDoorPrice },
+    { id: 12, name: "pricing-payment", component: PricingPayment },
+    { id: 13, name: "payment-success", component: PaymentSuccess },
 ];
 
 export default function SellYouCarClient() {

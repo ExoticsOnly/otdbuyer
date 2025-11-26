@@ -30,8 +30,20 @@ const PRIVATE_STEPS: Step[] = [
     { label: "Additional Information", stepNumber: 5 },
     { label: "Upload Photo", stepNumber: 6 },
     { label: "Contact information", stepNumber: 7 },
-    { label: "Payment Method", stepNumber: 8 },
+    { label: "OutTheDoor Price", stepNumber: 8 },
+    { label: "Payment Method", stepNumber: 9 }
 ];
+
+const DEALER_STEPS: Step[] = [
+    { label: "Vehicle Details", stepNumber: 1 },
+    { label: "Vehicle Color & Options", stepNumber: 2 },
+    { label: "Vehicle History", stepNumber: 3 },
+    { label: "Vehicle Condition", stepNumber: 4 },
+    { label: "Additional Information", stepNumber: 5 },
+    { label: "Upload Photo", stepNumber: 6 },
+    { label: "OutTheDoor Price", stepNumber: 8 },
+];
+
 
 export default function ProgressSidebar({
     currentStep,
@@ -44,7 +56,7 @@ export default function ProgressSidebar({
 
     useEffect(() => { setMounted(true); }, []);
     const isDark = mounted && resolvedTheme === "dark";
-    const STEPS = PRIVATE_STEPS;
+    const STEPS = isDealerFlow ? DEALER_STEPS : PRIVATE_STEPS;
 
     const sidebarW = 260;
     const sidebarH = 470;
@@ -76,21 +88,9 @@ export default function ProgressSidebar({
                         marginBottom: 0,
                     }}
                 >
-                    {vehicleInfo.year} {vehicleInfo.make}
+                    {vehicleInfo.year} {vehicleInfo.make}  {vehicleInfo.model}
                 </h2>
-                <h2
-                    style={{
-                        fontWeight: 700,
-                        fontSize: 18,
-                        lineHeight: "24px",
-                        color: isDark ? "#fafafa" : "#444",
-                        letterSpacing: -0.3,
-                        fontFamily: "'Satoshi Variable', sans-serif",
-                        marginBottom: 4,
-                    }}
-                >
-                    {vehicleInfo.model}
-                </h2>
+              
                 <span style={{
                     fontSize: 13,
                     lineHeight: "18px",

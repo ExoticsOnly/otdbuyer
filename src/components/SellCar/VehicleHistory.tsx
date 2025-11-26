@@ -90,7 +90,7 @@ export default function VehicleHistory({
 
                 {/* Main Form - Wider to fit single-line text */}
                 <div
-                    className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-0 border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-[500px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
                     <div className="flex flex-col items-start gap-5 w-full">

@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { useTheme } from "next-themes";
+import ProgressSidebar from "./ProgressSidebar";
 
 type VehicleFormData = {
     vin?: string;
@@ -104,6 +105,15 @@ export default function VinDecodedPreview({ formData, onNext, onBack }: Props) {
         ["Mileage:", formData.mileage],
     ];
 
+       const vehicleInfo = useMemo(
+            () => ({
+                year: formData.year || "—",
+                make: formData.make || "—",
+                model: formData.model || "—",
+            }),
+            [formData.year, formData.make, formData.model]
+        );
+
     const baseBtn = "flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
     const primaryBtn = isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]";
     const secondaryBtn = isDark
@@ -114,7 +124,10 @@ export default function VinDecodedPreview({ formData, onNext, onBack }: Props) {
         <div className="min-h-screen flex items-start justify-center">
             <div className="flex flex-row justify-center items-start p-5 gap-6 bg-white dark:bg-[#070708] rounded-xl max-w-5xl">
                 {/* Vehicle Card */}
-                <div className="flex flex-col items-start gap-4 w-64 shrink-0">
+                    <div className="w-[280px] flex-shrink-0">
+                    <ProgressSidebar currentStep={0} vehicleInfo={vehicleInfo} />
+                                </div>
+                {/* <div className="flex flex-col items-start gap-4 w-64 shrink-0">
                     <div className="relative w-full h-36 bg-[#F9FAFB] dark:bg-[#1C1C1E] rounded-lg overflow-hidden">
                         <img
                             src={formData.photos?.[0] || "/assets/car-placeholder.png"}
@@ -134,7 +147,7 @@ export default function VinDecodedPreview({ formData, onNext, onBack }: Props) {
                             {formData.engine || "—"}
                         </p>
                     </div>
-                </div>
+                </div> */}
 
                 {/* Details */}
                 <div className="flex flex-col items-start p-5 gap-5 border rounded-xl dark:border-[#38383A] border-[#E2E2E2]">

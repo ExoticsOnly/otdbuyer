@@ -93,6 +93,8 @@ export default function SellerInformation({
                 contactPhone,
                 zipCode,
             });
+
+            console.log("Here")
             onNext();
         }
     };
