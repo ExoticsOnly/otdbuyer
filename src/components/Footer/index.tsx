@@ -48,7 +48,7 @@ const Footer = () => {
           <div className="flex w-full flex-wrap justify-between gap-10 lg:flex-nowrap">
 
             {/* Left column - Logo and tagline */}
-            <div className="w-full max-w-[304px]">
+            <div className="w-full max-w-[307px]">
               <Link href="/" className="inline-block mb-6">
                 <Image
                   src="/images/logo/logo-light.svg"
@@ -71,12 +71,12 @@ const Footer = () => {
                 Just Straightforward Pricing for Every Car
               </p>
 
-              <Link
+              {/* <Link
                 href="/privacy-policy"
                 className="inline-block text-lg font-medium leading-7 tracking-[-0.2px] text-[#424242] dark:text-foreground hover:text-[#008CFF] dark:hover:text-primary transition-colors"
               >
                 Privacy Policy
-              </Link>
+              </Link> */}
             </div>
 
             {/* Right section - Navigation columns */}
@@ -179,8 +179,17 @@ const Footer = () => {
         </div>
 
         {/* Bottom section - Copyright */}
-        <div className="mt-[70px] flex flex-col items-center">
-          <div className="h-px w-full bg-[#B1B1B1] dark:bg-border opacity-50"></div>
+        <div className="mt-[80px] flex flex-col items-center">
+          <div className="h-px w-full bg-[#B1B1B1] dark:bg-border opacity-50 mb-2"></div>
+          <div className="flex flex-wrap justify-center gap-8 mt-4 text-[#7E7E7E] text-sm mb-7">
+            <Link href="/privacy-policy" target="_blank" className="hover:text-[#008CFF]">Privacy Policy</Link>
+            <Link href="/cookie-policy" target="_blank" className="hover:text-[#008CFF]">Cookie Policy</Link>
+            <Link href="/return-policy" target="_blank" className="hover:text-[#008CFF]">Return Policy</Link>
+            <Link href="/responsible-ai-policy" target="_blank" className="hover:text-[#008CFF]">Responsible AI Policy</Link>
+            <Link href="/disclaimer" target="_blank" className="hover:text-[#008CFF]">Disclaimer</Link>
+            <Link href="/terms-and-conditions" target="_blank" className="hover:text-[#008CFF]">Terms & Conditions</Link>
+            <a href="#" className="termly-display-preferences hover:text-[#008CFF]">Consent Preferences</a>
+          </div>
           <p className="text-balance text-sm leading-4 tracking-[-0.2px] text-[#7E7E7E] dark:text-muted-foreground">
             Copyright © {new Date().getFullYear()} OutTheDoor
           </p>
