@@ -105,7 +105,7 @@ export default function PricingPayment({
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-2">
+        <div className="min-h-screen flex items-start justify-center p-2">
             <div className="w-full max-w-[1400px] mx-auto">
                 {/* Header */}
                 <div className="text-center mb-12">

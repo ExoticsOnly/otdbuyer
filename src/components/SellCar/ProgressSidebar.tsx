@@ -62,7 +62,7 @@ export default function ProgressSidebar({
                 }`}
         >
             {/* Vehicle Image */}
-            <div className="w-full h-20 bg-white rounded-lg overflow-hidden flex items-center justify-center">
+            <div className="w-full h-40 bg-white rounded-lg overflow-hidden flex items-center justify-center">
                 <img
                     src="/assets/car-placeholder.png"
                     alt="Vehicle"
