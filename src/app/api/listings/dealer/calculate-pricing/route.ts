@@ -1,16 +1,12 @@
-// app/api/listings/dealer/calculate-pricing/route.ts
-import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import { Groq } from "groq-sdk";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const groq = new Groq();
 
-export async function POST(req: NextRequest) {
+export async function POST(req: any) {
   try {
     const vehicleData = await req.json();
 
-    // Build a comprehensive prompt with all vehicle details
+    // Build prompt
     const prompt = `You are an expert automotive pricing analyst specializing in dealer pricing strategies. Based on the following vehicle details, provide:
 1. A recommended listing price range (min and max) for a dealer to list this vehicle
 2. A fair "Out The Door" (OTD) price estimate including taxes, fees, and registration costs
@@ -68,8 +64,7 @@ Return your response in the following JSON format:
   "justification": "<your explanation in 2-3 sentences>"
 }`;
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+    const chatCompletion = await groq.chat.completions.create({
       messages: [
         {
           role: "system",
@@ -81,42 +76,45 @@ Return your response in the following JSON format:
           content: prompt,
         },
       ],
-      response_format: { type: "json_object" },
+      model: "openai/gpt-oss-120b",
       temperature: 0.3,
+      max_completion_tokens: 8192,
+      top_p: 1,
+      stream: false,
+      reasoning_effort: "medium",
+      stop: null,
     });
 
-    const responseContent = completion.choices[0]?.message?.content;
+    const responseContent = chatCompletion.choices[0]?.message?.content;
 
     if (!responseContent) {
-      throw new Error("No response from OpenAI");
+      throw new Error("No response from Groq");
     }
 
     const pricing = JSON.parse(responseContent);
 
-    return NextResponse.json({
-      success: true,
-      pricing: {
-        listingPriceMin: pricing.listingPriceMin,
-        listingPriceMax: pricing.listingPriceMax,
-        otdPrice: pricing.otdPrice,
-        salesTaxRate: pricing.salesTaxRate,
-        registrationFee: pricing.registrationFee,
-        confidence: pricing.confidence,
-        justification: pricing.justification,
-      },
-      usage: {
-        promptTokens: completion.usage?.prompt_tokens,
-        completionTokens: completion.usage?.completion_tokens,
-        totalTokens: completion.usage?.total_tokens,
-      },
-    });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        pricing: {
+          listingPriceMin: pricing.listingPriceMin,
+          listingPriceMax: pricing.listingPriceMax,
+          otdPrice: pricing.otdPrice,
+          salesTaxRate: pricing.salesTaxRate,
+          registrationFee: pricing.registrationFee,
+          confidence: pricing.confidence,
+          justification: pricing.justification,
+        },
+      }),
+      { status: 200 }
+    );
   } catch (error) {
     console.error("Error calculating pricing:", error);
-    return NextResponse.json(
-      {
+    return new Response(
+      JSON.stringify({
         error: "Failed to calculate pricing",
         details: error instanceof Error ? error.message : String(error),
-      },
+      }),
       { status: 500 }
     );
   }
