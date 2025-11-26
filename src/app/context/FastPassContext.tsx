@@ -1,49 +1,67 @@
-// contexts/FastPassContext.tsx
 "use client";
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 interface FastPassData {
-    // Step 1: Terms acceptance
+    // Step 1
     termsAccepted: boolean;
 
-    // Step 2: Buyer Details
+    // Step 2
     email: string;
     phoneNumber: string;
 
-    // Step 3: Appointment Scheduling
+    // Step 3
     hopeToPurchase: 'yes' | 'no' | '';
     selectedDate: Date | null;
     selectedTime: string;
-
-    // Step 3b: Payment Method (conditional)
     paymentMethod: 'cash' | 'finance' | '';
-
-    // Step 3c: Preapproved Check (conditional)
     hasPreapprovedCheck: 'yes' | 'no' | '';
 
-    // Add fields for other steps here later
+    // Step 5: Co-signer
+    hasCosigner: 'yes' | 'no' | '';
+    cosignerName: string;
+    cosignerEmail: string;
+    cosignerPhone: string;
+    cosignerAddress: string;
+
+    // Step 6: Your Info
+    yourName: string;
+    yourEmail: string;
+    yourPhone: string;
+    yourAddress: string;
+
+    // Step 7: Insurance
+    hasExistingInsurance: 'yes' | 'no' | '';
 }
 
 const initialData: FastPassData = {
     termsAccepted: false,
-    email: "",
-    phoneNumber: "",
-    hopeToPurchase: "",
+    email: '',
+    phoneNumber: '',
+    hopeToPurchase: '',
     selectedDate: null,
-    selectedTime: "",
-    paymentMethod: "",
-    hasPreapprovedCheck: "",
+    selectedTime: '',
+    paymentMethod: '',
+    hasPreapprovedCheck: '',
+    hasCosigner: '',
+    cosignerName: '',
+    cosignerEmail: '',
+    cosignerPhone: '',
+    cosignerAddress: '',
+    yourName: '',
+    yourEmail: '',
+    yourPhone: '',
+    yourAddress: '',
+    hasExistingInsurance: '',
 };
 
 interface FastPassContextType {
     formData: FastPassData;
     updateFormData: (data: Partial<FastPassData>) => void;
-    resetFormData: () => void;
+    resetForm: () => void;
     currentStep: number;
     setCurrentStep: (step: number) => void;
 }
-
 
 const FastPassContext = createContext<FastPassContextType | undefined>(undefined);
 
@@ -52,10 +70,11 @@ export function FastPassProvider({ children }: { children: ReactNode }) {
     const [currentStep, setCurrentStep] = useState(1);
 
     const updateFormData = (data: Partial<FastPassData>) => {
-        setFormData(prev => ({ ...prev, ...data }));
+        setFormData((prev) => ({ ...prev, ...data }));
     };
 
-    const resetFormData = () => {
+    // Unified reset function for flow & state
+    const resetForm = () => {
         setFormData(initialData);
         setCurrentStep(1);
     };
@@ -65,7 +84,7 @@ export function FastPassProvider({ children }: { children: ReactNode }) {
             value={{
                 formData,
                 updateFormData,
-                resetFormData,
+                resetForm,
                 currentStep,
                 setCurrentStep,
             }}

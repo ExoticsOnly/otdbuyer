@@ -1,7 +1,7 @@
 // components/FastPass/FastPassStep3.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -125,12 +125,18 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
         return false;
     };
 
+    // Check if we should show payment method question
+    const shouldShowPaymentMethod = hopeToPurchase === 'yes' && (subStep === '3b' || subStep === '3c');
+
+    // Check if we should show preapproved check question
+    const shouldShowPreapprovedCheck = hopeToPurchase === 'yes' && paymentMethod === 'cash' && subStep === '3c';
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose} modal={true}>
             <DialogContent className="max-w-[670px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700 max-h-[90vh] overflow-hidden flex flex-col">
                 {/* Header */}
-                <DialogHeader className="px-8 pt-6 pb-4">
-                    <div className="flex flex-row justify-between items-start gap-2">
+                <DialogHeader className="px-8 pt-6">
+                    <div className="flex flex-row justify-between items-start gap-1">
                         <div className="flex flex-col items-start gap-0.5">
                             <DialogTitle className="text-[28px] font-bold leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50">
                                 Fast Pass
@@ -422,9 +428,9 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                         </>
                     )}
 
-                    {/* Sub-step 3b: Payment Method - Show previous question */}
-                    {(subStep === '3b' || subStep === '3c') && (
-                        <div className={`flex flex-col gap-2  ${subStep === '3b' ? 'pb-6' : ''}`}>
+                    {/* Sub-step 3b: Payment Method - Only show if "Yes" was selected */}
+                    {shouldShowPaymentMethod && (
+                        <div className={`flex flex-col gap-2 ${subStep === '3b' ? 'pb-6' : ''}`}>
                             <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
                                 Do you plan to cash/check or Finance
                             </label>
@@ -482,8 +488,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                         </div>
                     )}
 
-                    {/* Sub-step 3c: Preapproved Check - Show all previous questions */}
-                    {subStep === '3c' && (
+                    {/* Sub-step 3c: Preapproved Check - Only show if "Yes" and "Cash/Check" were selected */}
+                    {shouldShowPreapprovedCheck && (
                         <div className="flex flex-col gap-2 pb-6">
                             <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
                                 Do you have a preapproved check
