@@ -32,6 +32,8 @@ interface FastPassStep6Props {
 
 export default function FastPassStep6({ isOpen, onClose, vehicleData, listingId, cosignerIdFile, yourIdFile }: FastPassStep6Props) {
     const { formData, updateFormData, setCurrentStep } = useFastPass();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
 
     const [hasExistingInsurance, setHasExistingInsurance] = useState<'yes' | 'no' | ''>(
         formData.hasExistingInsurance || ''
@@ -45,48 +47,58 @@ export default function FastPassStep6({ isOpen, onClose, vehicleData, listingId,
     };
 
     const handleSubmit = async () => {
-        updateFormData({
-            hasExistingInsurance,
-        });
+        if (isSubmitting) return;
+        setIsSubmitting(true);
 
-        console.log("Format selected date and time", formData.selectedDate, formData.selectedTime);
+        try {
+            updateFormData({
+                hasExistingInsurance,
+            });
 
-        const fd = new FormData();
-        fd.append("listingId", String(listingId));
-        fd.append("yourName", formData.yourName);
-        fd.append("yourEmail", formData.yourEmail);
-        fd.append("yourPhone", formData.yourPhone);
-        fd.append("yourAddress", formData.yourAddress);
-        fd.append("hopeToPurchase", formData.hopeToPurchase);
-        fd.append(
-            "selectedDate",
-            formData.selectedDate ? formData.selectedDate.toISOString().slice(0, 10) : ""
-        ); // e.g. "2025-11-28"
-        fd.append("selectedTime", formData.selectedTime); 
-        fd.append("paymentMethod", formData.paymentMethod);
-        fd.append("hasPreapprovedCheck", formData.hasPreapprovedCheck);
-        fd.append("hasCosigner", formData.hasCosigner);
-        fd.append("cosignerName", formData.cosignerName);
-        fd.append("cosignerEmail", formData.cosignerEmail);
-        fd.append("cosignerPhone", formData.cosignerPhone);
-        fd.append("cosignerAddress", formData.cosignerAddress);
-        fd.append("hasExistingInsurance", formData.hasExistingInsurance);
+            console.log("Format selected date and time", formData.selectedDate, formData.selectedTime);
 
-        if (yourIdFile) fd.append("licenseFile", yourIdFile);
-        if (cosignerIdFile) fd.append("cosignerIdFile", cosignerIdFile);
-        if (insuranceCardFile) fd.append("insuranceCardFile", insuranceCardFile);
+            const fd = new FormData();
+            fd.append("listingId", String(listingId));
+            fd.append("yourName", formData.yourName);
+            fd.append("yourEmail", formData.yourEmail);
+            fd.append("yourPhone", formData.yourPhone);
+            fd.append("yourAddress", formData.yourAddress);
+            fd.append("hopeToPurchase", formData.hopeToPurchase);
+            fd.append(
+                "selectedDate",
+                formData.selectedDate ? formData.selectedDate.toISOString().slice(0, 10) : ""
+            );
+            fd.append("selectedTime", formData.selectedTime);
+            fd.append("paymentMethod", formData.paymentMethod);
+            fd.append("hasPreapprovedCheck", formData.hasPreapprovedCheck);
+            fd.append("hasCosigner", formData.hasCosigner);
+            fd.append("cosignerName", formData.cosignerName);
+            fd.append("cosignerEmail", formData.cosignerEmail);
+            fd.append("cosignerPhone", formData.cosignerPhone);
+            fd.append("cosignerAddress", formData.cosignerAddress);
+            fd.append("hasExistingInsurance", formData.hasExistingInsurance);
 
-        const res = await fetch("/api/fast-pass", {
-            method: "POST",
-            body: fd,
-        });
+            if (yourIdFile) fd.append("licenseFile", yourIdFile);
+            if (cosignerIdFile) fd.append("cosignerIdFile", cosignerIdFile);
+            if (insuranceCardFile) fd.append("insuranceCardFile", insuranceCardFile);
 
-        const data = await res.json();
-        if (!res.ok) {
-            throw new Error(data.error || "Failed to submit fast pass");
+            const res = await fetch("/api/fast-pass", {
+                method: "POST",
+                body: fd,
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || "Failed to submit fast pass");
+            }
+
+            setCurrentStep(7);
+        } catch (err) {
+            console.error(err);
+            // optional: toast here
+        } finally {
+            setIsSubmitting(false);
         }
-        // Navigate to Step 7 (Thank You modal)
-        setCurrentStep(7);
     };
 
     const submitFastPass = async () => {
@@ -277,11 +289,12 @@ export default function FastPassStep6({ isOpen, onClose, vehicleData, listingId,
                     </Button>
                     <Button
                         onClick={handleSubmit}
-                        disabled={!isFormValid()}
+                        disabled={!isFormValid() || isSubmitting}
                         className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Submit
+                        {isSubmitting ? "In process..." : "Submit"}
                     </Button>
+
                 </div>
             </DialogContent>
         </Dialog>
