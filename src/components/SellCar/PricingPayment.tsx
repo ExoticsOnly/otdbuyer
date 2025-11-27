@@ -69,8 +69,8 @@ export default function PricingPayment({
                 body: JSON.stringify({
                     priceId: priceId,
                     email: userEmail,
-                    successUrl: `/sell-your-car?step=12&session_id={CHECKOUT_SESSION_ID}`,
-                    cancelUrl: `/sell-your-car?step=11`,
+                    successUrl: `/sell-your-car?step=13&session_id={CHECKOUT_SESSION_ID}`,
+                    cancelUrl: `/sell-your-car?step=12`,
                 }),
             });
 

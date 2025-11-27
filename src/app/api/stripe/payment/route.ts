@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     const {
       priceId,
       email,
-      successUrl = `/sell-your-car?step=12&session_id={CHECKOUT_SESSION_ID}`,
+      successUrl = `/sell-your-car?step=13&session_id={CHECKOUT_SESSION_ID}`,
       listingData, // Important: pass listing metadata to track which listing this subscription is for
     } = data;
 
