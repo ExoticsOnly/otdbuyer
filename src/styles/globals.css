@@ -271,7 +271,7 @@ main {
   background: rgba(0, 0, 0, 0.5) !important;
 }
 
-/* Center dialog content on visible viewport */
+/* Center dialog content on visible viewport
 [data-radix-dialog-content] {
   position: fixed !important;
   left: 50% !important;
@@ -279,4 +279,33 @@ main {
   transform: translate(-50%, -50%) !important;
   margin-left: 0 !important;
   margin-top: 0 !important;
+} */
+
+/* Compact shadcn calendar just in ScheduleModal */
+.shadcn-calendar {
+  width: 260px;
+  padding: 8px;
+}
+
+.shadcn-calendar .rdp {
+  width: 100%;
+  max-width: 260px;
+}
+
+.shadcn-calendar .rdp-months {
+  width: 100%;
+  max-width: 260px;
+}
+
+.shadcn-calendar .rdp-month {
+  width: 100%;
+}
+
+.shadcn-calendar .rdp-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.shadcn-calendar .rdp-cell {
+  padding: 0;
 }
