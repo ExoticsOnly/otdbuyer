@@ -1,242 +1,56 @@
-// components/FastPass/FastPassStep7.tsx
+// components/FastPass/FastPassStep8.tsx
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
 } from "@/components/ui/dialog";
-import { X, Upload } from "lucide-react";
 import { useFastPass } from "@/app/context/FastPassContext";
-import Image from "next/image";
 
 interface FastPassStep7Props {
     isOpen: boolean;
     onClose: () => void;
-    vehicleData?: {
-        year: string;
-        make: string;
-        model: string;
-        trim?: string;
-        engine?: string;
-        image?: string;
-    };
 }
 
-export default function FastPassStep7({ isOpen, onClose, vehicleData }: FastPassStep7Props) {
-    const { formData, updateFormData, setCurrentStep } = useFastPass();
+export default function FastPassStep7({ isOpen, onClose }: FastPassStep7Props) {
+    const { resetForm } = useFastPass();
 
-    const [hasExistingInsurance, setHasExistingInsurance] = useState<'yes' | 'no' | ''>(
-        formData.hasExistingInsurance || ''
-    );
-    const [insuranceCardFile, setInsuranceCardFile] = useState<File | null>(null);
-
-    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            setInsuranceCardFile(e.target.files[0]);
-        }
-    };
-
-    const handleSubmit = () => {
-        updateFormData({
-            hasExistingInsurance,
-        });
-        // Navigate to Step 8 (Thank You modal)
-        setCurrentStep(8);
-    };
-
-    const handleBack = () => {
-        updateFormData({
-            hasExistingInsurance,
-        });
-        setCurrentStep(6);
-    };
-
-    const isFormValid = () => {
-        if (hasExistingInsurance === '') return false;
-        if (hasExistingInsurance === 'no') return true;
-        // If yes, insurance card file should be uploaded
-        return insuranceCardFile !== null;
+    const handleClose = () => {
+        resetForm(); // Reset the form data
+        onClose(); // Close the modal
     };
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose} modal={true}>
-            <DialogContent className="max-w-[670px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700">
-                {/* Header */}
-                <DialogHeader className="px-8 pt-6 pb-4">
-                    <div className="flex flex-row justify-between items-start gap-2">
-                        <div className="flex flex-col items-start gap-0.5">
-                            <DialogTitle className="text-[28px] font-bold leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50">
-                                Fast Pass
-                            </DialogTitle>
-                            <DialogDescription className="text-lg font-normal leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-slate-400 opacity-80">
-                                Lorem Ipsme
-                            </DialogDescription>
-                        </div>
-                        <button
-                            onClick={onClose}
-                            className="w-6 h-6 flex items-center justify-center hover:opacity-70 transition-opacity"
-                        >
-                            <X className="w-6 h-6 text-[#1C274C] dark:text-slate-400" />
-                        </button>
-                    </div>
-                </DialogHeader>
-
-                {/* Content */}
-                <div className="px-8 flex flex-col gap-6 pb-6">
-                    {/* Divider */}
-                    <div className="w-full h-px bg-[#E8E8E8] dark:bg-slate-700" />
-
-                    {/* Vehicle Info */}
-                    <div className="flex items-center gap-8">
-                        <div className="w-[216px] h-[99px] bg-white dark:bg-slate-800 rounded-lg flex items-center justify-center overflow-hidden">
-                            {vehicleData?.image ? (
-                                <Image
-                                    src={vehicleData.image}
-                                    alt={`${vehicleData.year} ${vehicleData.make} ${vehicleData.model}`}
-                                    width={216}
-                                    height={82}
-                                    className="object-contain"
-                                />
-                            ) : (
-                                <div className="w-full h-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center">
-                                    <span className="text-slate-400 text-sm">No image</span>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="flex-1 flex flex-col gap-0.5">
-                            <h3 className="text-2xl font-medium leading-[30px] tracking-[-0.5px] text-[#424242] dark:text-slate-50">
-                                {vehicleData?.year} {vehicleData?.make} {vehicleData?.model}
-                            </h3>
-                            {vehicleData?.trim && (
-                                <p className="text-lg font-normal leading-7 tracking-[-0.2px] text-[#424242] dark:text-slate-400">
-                                    {vehicleData.trim}
-                                </p>
-                            )}
-                            {vehicleData?.engine && (
-                                <p className="text-lg font-normal leading-7 tracking-[-0.2px] text-[#424242] dark:text-slate-400">
-                                    {vehicleData.engine}
-                                </p>
-                            )}
-                        </div>
+        <Dialog open={isOpen} onOpenChange={handleClose} modal={true}>
+            <DialogContent className="max-w-[520px] p-10 gap-10 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700 flex flex-col justify-center items-center">
+                {/* Success Icon and Text */}
+                <div className="flex flex-col items-center gap-3 w-full">
+                    {/* Green Success Badge with Checkmark */}
+                    <div className="w-[132px] h-[132px] flex items-center justify-center">
+                        <svg width="110" height="110" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                fillRule="evenodd"
+                                clipRule="evenodd"
+                                d="M41.7582 6.60149C40.4188 7.74292 39.7491 8.31367 39.0338 8.79306C37.3943 9.89198 35.553 10.6547 33.6165 11.037C32.7718 11.2038 31.8947 11.2737 30.1404 11.4137C25.7328 11.7655 23.529 11.9413 21.6904 12.5908C17.4378 14.0928 14.0928 17.4378 12.5908 21.6904C11.9413 23.529 11.7655 25.7328 11.4137 30.1404C11.2737 31.8947 11.2038 32.7718 11.037 33.6165C10.6547 35.553 9.89198 37.3943 8.79306 39.0338C8.31367 39.7491 7.74294 40.4188 6.60149 41.7582C3.73359 45.1235 2.29957 46.8063 1.45869 48.5656C-0.486229 52.6347 -0.486229 57.3653 1.45869 61.4344C2.29958 63.1937 3.73355 64.8764 6.60149 68.2418C7.74281 69.5811 8.31369 70.2509 8.79306 70.9662C9.89198 72.6057 10.6547 74.447 11.037 76.3834C11.2038 77.2282 11.2737 78.1053 11.4137 79.8596C11.7655 84.2672 11.9413 86.471 12.5908 88.3096C14.0928 92.5622 17.4378 95.9072 21.6904 97.4092C23.529 98.0587 25.7328 98.2345 30.1404 98.5863C31.8947 98.7263 32.7718 98.7963 33.6166 98.963C35.553 99.3453 37.3943 100.108 39.0338 101.207C39.7491 101.686 40.4188 102.257 41.7582 103.399C45.1236 106.266 46.8063 107.7 48.5656 108.541C52.6347 110.486 57.3653 110.486 61.4344 108.541C63.1937 107.7 64.8764 106.266 68.2418 103.399C69.5812 102.257 70.2509 101.686 70.9662 101.207C72.6057 100.108 74.447 99.3453 76.3834 98.963C77.2282 98.7963 78.1053 98.7263 79.8596 98.5863C84.2672 98.2345 86.471 98.0587 88.3096 97.4092C92.5622 95.9072 95.9072 92.5622 97.4092 88.3096C98.0587 86.471 98.2345 84.2672 98.5863 79.8596C98.7263 78.1053 98.7963 77.2282 98.963 76.3834C99.3453 74.447 100.108 72.6057 101.207 70.9662C101.686 70.2509 102.257 69.5812 103.399 68.2418C106.266 64.8764 107.7 63.1937 108.541 61.4344C110.486 57.3653 110.486 52.6347 108.541 48.5656C107.7 46.8063 106.266 45.1236 103.399 41.7582C102.257 40.4188 101.686 39.7491 101.207 39.0338C100.108 37.3943 99.3453 35.553 98.963 33.6166C98.7963 32.7718 98.7263 31.8947 98.5863 30.1404C98.2345 25.7328 98.0587 23.529 97.4092 21.6904C95.9072 17.4378 92.5622 14.0928 88.3096 12.5908C86.471 11.9413 84.2672 11.7655 79.8596 11.4137C78.1053 11.2737 77.2282 11.2038 76.3834 11.037C74.447 10.6547 72.6057 9.89198 70.9662 8.79306C70.2509 8.31367 69.5812 7.74294 68.2418 6.60149C64.8764 3.73355 63.1937 2.29958 61.4344 1.45869C57.3653 -0.486229 52.6347 -0.486229 48.5656 1.45869C46.8063 2.29958 45.1235 3.73358 41.7582 6.60149ZM79.0542 43.2472C80.8022 41.4992 80.8022 38.665 79.0542 36.9169C77.3061 35.1688 74.4719 35.1688 72.7238 36.9169L46.0475 63.5933L37.276 54.8218C35.5279 53.0737 32.6938 53.0737 30.9457 54.8218C29.1976 56.5699 29.1976 59.4041 30.9457 61.1522L42.8823 73.0888C44.6304 74.8369 47.4646 74.8369 49.2126 73.0888L79.0542 43.2472Z"
+                                fill="#22AD5C"
+                            />
+                        </svg>
                     </div>
 
-                    {/* Divider */}
-                    <div className="w-full h-px bg-[#E8E8E8] dark:bg-slate-700" />
-
-                    {/* Insurance Question */}
-                    <div className="flex flex-col gap-2">
-                        <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                            Do you plan on adding this to your existing insurance policy
-                        </label>
-                        <div className="flex items-center gap-6">
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="insurance"
-                                    checked={hasExistingInsurance === 'yes'}
-                                    onChange={() => setHasExistingInsurance('yes')}
-                                    className="sr-only"
-                                />
-                                <span
-                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hasExistingInsurance === 'yes'
-                                            ? "bg-[#008CFF]"
-                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
-                                        }`}
-                                >
-                                    {hasExistingInsurance === 'yes' && (
-                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                            <path d="M2 6L5 9L10 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                        </svg>
-                                    )}
-                                </span>
-                                <span className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                                    Yes
-                                </span>
-                            </label>
-
-                            <label className="flex items-center gap-3 cursor-pointer flex-1">
-                                <input
-                                    type="radio"
-                                    name="insurance"
-                                    checked={hasExistingInsurance === 'no'}
-                                    onChange={() => setHasExistingInsurance('no')}
-                                    className="sr-only"
-                                />
-                                <span
-                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hasExistingInsurance === 'no'
-                                            ? "bg-[#008CFF]"
-                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
-                                        }`}
-                                >
-                                    {hasExistingInsurance === 'no' && (
-                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                            <path d="M2 6L5 9L10 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                        </svg>
-                                    )}
-                                </span>
-                                <span className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                                    No, I'll get insurance at purchase or via an affiliate company.
-                                </span>
-                            </label>
-                        </div>
-                    </div>
-
-                    {/* Insurance Card Upload - Only show if "Yes" */}
-                    {hasExistingInsurance === 'yes' && (
-                        <div className="flex flex-col gap-2">
-                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                                Upload insurance card picture
-                            </label>
-                            <label className={`w-full h-[117px] flex items-center justify-center border rounded-lg cursor-pointer transition-colors ${insuranceCardFile
-                                    ? 'border-[#008CFF] bg-blue-50 dark:bg-blue-950/20'
-                                    : 'border-dashed border-[#E8E8E8] dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800'
-                                }`}>
-                                <input
-                                    type="file"
-                                    accept="image/*,.pdf"
-                                    onChange={handleFileUpload}
-                                    className="hidden"
-                                />
-                                <div className="flex items-center gap-4">
-                                    <Upload className={`w-6 h-6 ${insuranceCardFile
-                                            ? 'text-[#008CFF]'
-                                            : 'text-[#B1B1B1] dark:text-slate-500'
-                                        }`} />
-                                    <span className={`text-base font-normal leading-6 tracking-[-0.2px] ${insuranceCardFile
-                                            ? 'text-[#008CFF] font-medium'
-                                            : 'text-[#B1B1B1] dark:text-slate-500'
-                                        }`}>
-                                        {insuranceCardFile ? insuranceCardFile.name : 'Upload your license here'}
-                                    </span>
-                                </div>
-                            </label>
-                        </div>
-                    )}
+                    {/* Thank You Text */}
+                    <h2 className="text-[35px] font-bold leading-[45px] tracking-[-0.5px] text-[#070708] dark:text-slate-50 opacity-80 text-center">
+                        Thank You
+                    </h2>
                 </div>
 
-                {/* Footer Buttons */}
-                <div className="px-8 pb-8 flex gap-6">
-                    <Button
-                        onClick={handleBack}
-                        variant="outline"
-                        className="flex-1 h-12 bg-white dark:bg-slate-800 border border-[#008CFF] dark:border-blue-500 text-[#008CFF] dark:text-blue-400 rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-blue-500/10"
-                    >
-                        Back
-                    </Button>
-                    <Button
-                        onClick={handleSubmit}
-                        disabled={!isFormValid()}
-                        className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Submit
-                    </Button>
-                </div>
+                {/* Close Button */}
+                <Button
+                    onClick={handleClose}
+                    className="w-full h-12 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium"
+                >
+                    Cancel
+                </Button>
             </DialogContent>
         </Dialog>
     );

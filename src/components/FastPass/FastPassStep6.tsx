@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
     Dialog,
     DialogContent,
@@ -31,45 +30,42 @@ interface FastPassStep6Props {
 export default function FastPassStep6({ isOpen, onClose, vehicleData }: FastPassStep6Props) {
     const { formData, updateFormData, setCurrentStep } = useFastPass();
 
-    const [yourName, setYourName] = useState(formData.yourName || '');
-    const [yourEmail, setYourEmail] = useState(formData.yourEmail || '');
-    const [yourPhone, setYourPhone] = useState(formData.yourPhone || '');
-    const [yourAddress, setYourAddress] = useState(formData.yourAddress || '');
-    const [yourIdFile, setYourIdFile] = useState<File | null>(null);
+    const [hasExistingInsurance, setHasExistingInsurance] = useState<'yes' | 'no' | ''>(
+        formData.hasExistingInsurance || ''
+    );
+    const [insuranceCardFile, setInsuranceCardFile] = useState<File | null>(null);
 
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
-            setYourIdFile(e.target.files[0]);
+            setInsuranceCardFile(e.target.files[0]);
         }
     };
 
-    const handleNext = () => {
+    const handleSubmit = () => {
         updateFormData({
-            yourName,
-            yourEmail,
-            yourPhone,
-            yourAddress,
+            hasExistingInsurance,
         });
-        setCurrentStep(7); // Or final step
+        // Navigate to Step 7 (Thank You modal)
+        setCurrentStep(7);
     };
 
     const handleBack = () => {
         updateFormData({
-            yourName,
-            yourEmail,
-            yourPhone,
-            yourAddress,
+            hasExistingInsurance,
         });
-        setCurrentStep(5);
+        setCurrentStep(6);
     };
 
     const isFormValid = () => {
-        return yourName !== '' && yourEmail !== '' && yourPhone !== '' && yourAddress !== '';
+        if (hasExistingInsurance === '') return false;
+        if (hasExistingInsurance === 'no') return true;
+        // If yes, insurance card file should be uploaded
+        return insuranceCardFile !== null;
     };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose} modal={true}>
-            <DialogContent className="max-w-[670px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700 max-h-[90vh] overflow-hidden flex flex-col">
+            <DialogContent className="max-w-[670px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700">
                 {/* Header */}
                 <DialogHeader className="px-8 pt-6 pb-4">
                     <div className="flex flex-row justify-between items-start gap-2">
@@ -90,8 +86,8 @@ export default function FastPassStep6({ isOpen, onClose, vehicleData }: FastPass
                     </div>
                 </DialogHeader>
 
-                {/* Content - Scrollable */}
-                <div className="px-8 flex flex-col gap-6 overflow-y-auto flex-1">
+                {/* Content */}
+                <div className="px-8 flex flex-col gap-6 pb-6">
                     {/* Divider */}
                     <div className="w-full h-px bg-[#E8E8E8] dark:bg-slate-700" />
 
@@ -133,84 +129,95 @@ export default function FastPassStep6({ isOpen, onClose, vehicleData }: FastPass
                     {/* Divider */}
                     <div className="w-full h-px bg-[#E8E8E8] dark:bg-slate-700" />
 
-                    {/* Name and Email Row */}
-                    <div className="flex gap-6">
-                        <div className="flex-1 flex flex-col gap-2.5">
-                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                                Your name
-                            </label>
-                            <Input
-                                type="text"
-                                placeholder="Type here"
-                                value={yourName}
-                                onChange={(e) => setYourName(e.target.value)}
-                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
-                            />
-                        </div>
-
-                        <div className="flex-1 flex flex-col gap-2.5">
-                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                                Email
-                            </label>
-                            <Input
-                                type="email"
-                                placeholder="Type here"
-                                value={yourEmail}
-                                onChange={(e) => setYourEmail(e.target.value)}
-                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Phone and Address Row */}
-                    <div className="flex gap-6">
-                        <div className="flex-1 flex flex-col gap-2.5">
-                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                                Phone number
-                            </label>
-                            <Input
-                                type="tel"
-                                placeholder="Type here"
-                                value={yourPhone}
-                                onChange={(e) => setYourPhone(e.target.value)}
-                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
-                            />
-                        </div>
-
-                        <div className="flex-1 flex flex-col gap-2.5">
-                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                                Address
-                            </label>
-                            <Input
-                                type="text"
-                                placeholder="Type here"
-                                value={yourAddress}
-                                onChange={(e) => setYourAddress(e.target.value)}
-                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Your ID Upload */}
-                    <div className="flex flex-col gap-2 pb-6">
+                    {/* Insurance Question */}
+                    <div className="flex flex-col gap-2">
                         <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
-                            Your ID
+                            Do you plan on adding this to your existing insurance policy
                         </label>
-                        <label className="w-full h-[117px] flex items-center justify-center border border-dashed border-[#E8E8E8] dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
-                            <input
-                                type="file"
-                                accept="image/*,.pdf"
-                                onChange={handleFileUpload}
-                                className="hidden"
-                            />
-                            <div className="flex items-center gap-4">
-                                <Upload className="w-6 h-6 text-[#B1B1B1] dark:text-slate-500" />
-                                <span className="text-base font-normal leading-6 tracking-[-0.2px] text-[#B1B1B1] dark:text-slate-500">
-                                    {yourIdFile ? yourIdFile.name : 'Upload your license here'}
+                        <div className="flex items-center gap-6">
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <input
+                                    type="radio"
+                                    name="insurance"
+                                    checked={hasExistingInsurance === 'yes'}
+                                    onChange={() => setHasExistingInsurance('yes')}
+                                    className="sr-only"
+                                />
+                                <span
+                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hasExistingInsurance === 'yes'
+                                            ? "bg-[#008CFF]"
+                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                        }`}
+                                >
+                                    {hasExistingInsurance === 'yes' && (
+                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                            <path d="M2 6L5 9L10 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                    )}
                                 </span>
-                            </div>
-                        </label>
+                                <span className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+                                    Yes
+                                </span>
+                            </label>
+
+                            <label className="flex items-center gap-3 cursor-pointer flex-1">
+                                <input
+                                    type="radio"
+                                    name="insurance"
+                                    checked={hasExistingInsurance === 'no'}
+                                    onChange={() => setHasExistingInsurance('no')}
+                                    className="sr-only"
+                                />
+                                <span
+                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hasExistingInsurance === 'no'
+                                            ? "bg-[#008CFF]"
+                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                        }`}
+                                >
+                                    {hasExistingInsurance === 'no' && (
+                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                            <path d="M2 6L5 9L10 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                    )}
+                                </span>
+                                <span className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+                                    No, I'll get insurance at purchase or via an affiliate company.
+                                </span>
+                            </label>
+                        </div>
                     </div>
+
+                    {/* Insurance Card Upload - Only show if "Yes" */}
+                    {hasExistingInsurance === 'yes' && (
+                        <div className="flex flex-col gap-2">
+                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+                                Upload insurance card picture
+                            </label>
+                            <label className={`w-full h-[117px] flex items-center justify-center border rounded-lg cursor-pointer transition-colors ${insuranceCardFile
+                                    ? 'border-[#008CFF] bg-blue-50 dark:bg-blue-950/20'
+                                    : 'border-dashed border-[#E8E8E8] dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800'
+                                }`}>
+                                <input
+                                    type="file"
+                                    accept="image/*,.pdf"
+                                    onChange={handleFileUpload}
+                                    className="hidden"
+                                />
+                                <div className="flex items-center gap-4">
+                                    <Upload className={`w-6 h-6 ${insuranceCardFile
+                                            ? 'text-[#008CFF]'
+                                            : 'text-[#B1B1B1] dark:text-slate-500'
+                                        }`} />
+                                    <span className={`text-base font-normal leading-6 tracking-[-0.2px] ${insuranceCardFile
+                                            ? 'text-[#008CFF] font-medium'
+                                            : 'text-[#B1B1B1] dark:text-slate-500'
+                                        }`}>
+                                        {insuranceCardFile ? insuranceCardFile.name : 'Upload your license here'}
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+                    )}
                 </div>
 
                 {/* Footer Buttons */}
@@ -223,11 +230,11 @@ export default function FastPassStep6({ isOpen, onClose, vehicleData }: FastPass
                         Back
                     </Button>
                     <Button
-                        onClick={handleNext}
+                        onClick={handleSubmit}
                         disabled={!isFormValid()}
                         className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Next
+                        Submit
                     </Button>
                 </div>
             </DialogContent>

@@ -1,4 +1,4 @@
-// components/FastPass/BuyerDetails.tsx
+// components/FastPass/FastPassStep2.tsx
 "use client";
 
 import { useState } from "react";
@@ -11,11 +11,11 @@ import {
     DialogTitle,
     DialogDescription,
 } from "@/components/ui/dialog";
-import { X } from "lucide-react";
-import { useFastPass } from "@/app/context/FastPassContext"; 
+import { X, Upload } from "lucide-react";
+import { useFastPass } from "@/app/context/FastPassContext";
 import Image from "next/image";
 
-interface BuyerDetailsProps {
+interface FastPassStep2Props {
     isOpen: boolean;
     onClose: () => void;
     vehicleData?: {
@@ -28,34 +28,62 @@ interface BuyerDetailsProps {
     };
 }
 
-export default function BuyerDetails({ isOpen, onClose, vehicleData }: BuyerDetailsProps) {
+export default function BuyerDetails({ isOpen, onClose, vehicleData }: FastPassStep2Props) {
     const { formData, updateFormData, setCurrentStep } = useFastPass();
-    const [email, setEmail] = useState(formData.email);
-    const [phoneNumber, setPhoneNumber] = useState(formData.phoneNumber);
+
+    // Buyer Details (original Step 2 fields)
+    const [email, setEmail] = useState(formData.email || '');
+    const [phoneNumber, setPhoneNumber] = useState(formData.phoneNumber || '');
+
+    // Your Information (original Step 6 fields)
+    const [yourName, setYourName] = useState(formData.yourName || '');
+    const [yourAddress, setYourAddress] = useState(formData.yourAddress || '');
+    const [yourIdFile, setYourIdFile] = useState<File | null>(null);
+
+    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            setYourIdFile(e.target.files[0]);
+        }
+    };
 
     const handleNext = () => {
         updateFormData({
             email,
-            phoneNumber
+            phoneNumber,
+            yourName,
+            yourEmail: email, // Use email as yourEmail
+            yourPhone: phoneNumber, // Use phoneNumber as yourPhone
+            yourAddress,
         });
-        setCurrentStep(3); // Move to next step
+        setCurrentStep(3);
     };
 
     const handleBack = () => {
         updateFormData({
             email,
-            phoneNumber
+            phoneNumber,
+            yourName,
+            yourEmail: email,
+            yourPhone: phoneNumber,
+            yourAddress,
         });
-        setCurrentStep(1); // Go back to step 1
+        setCurrentStep(1);
     };
 
-    const isFormValid = email.trim() !== "" && phoneNumber.trim() !== "";
+    const isFormValid = () => {
+        return (
+            email.trim() !== '' &&
+            phoneNumber.trim() !== '' &&
+            yourName.trim() !== '' &&
+            yourAddress.trim() !== ''
+        );
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose} modal={true}>
-            <DialogContent className="max-w-[670px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700">
+            <DialogContent className="max-w-[670px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700 max-h-[90vh] overflow-hidden flex flex-col">
                 {/* Header */}
-                <DialogHeader className="px-8 pt-6 pb-0">
+                <DialogHeader className="px-8 pt-6 pb-4">
                     <div className="flex flex-row justify-between items-start gap-2">
                         <div className="flex flex-col items-start gap-0.5">
                             <DialogTitle className="text-[28px] font-bold leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50">
@@ -74,14 +102,13 @@ export default function BuyerDetails({ isOpen, onClose, vehicleData }: BuyerDeta
                     </div>
                 </DialogHeader>
 
-                {/* Content */}
-                <div className="px-8 py-10 flex flex-col gap-10">
+                {/* Content - Scrollable */}
+                <div className="px-8 flex flex-col gap-6 overflow-y-auto flex-1">
                     {/* Divider */}
                     <div className="w-full h-px bg-[#E8E8E8] dark:bg-slate-700" />
 
                     {/* Vehicle Info */}
                     <div className="flex items-center gap-8">
-                        {/* Vehicle Image */}
                         <div className="w-[216px] h-[99px] bg-white dark:bg-slate-800 rounded-lg flex items-center justify-center overflow-hidden">
                             {vehicleData?.image ? (
                                 <Image
@@ -98,7 +125,6 @@ export default function BuyerDetails({ isOpen, onClose, vehicleData }: BuyerDeta
                             )}
                         </div>
 
-                        {/* Vehicle Details */}
                         <div className="flex-1 flex flex-col gap-0.5">
                             <h3 className="text-2xl font-medium leading-[30px] tracking-[-0.5px] text-[#424242] dark:text-slate-50">
                                 {vehicleData?.year} {vehicleData?.make} {vehicleData?.model}
@@ -119,35 +145,83 @@ export default function BuyerDetails({ isOpen, onClose, vehicleData }: BuyerDeta
                     {/* Divider */}
                     <div className="w-full h-px bg-[#E8E8E8] dark:bg-slate-700" />
 
-                    {/* Form Fields */}
+                    {/* Name and Email Row */}
                     <div className="flex gap-6">
-                        {/* Email Input */}
+                        <div className="flex-1 flex flex-col gap-2.5">
+                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+                                Your name
+                            </label>
+                            <Input
+                                type="text"
+                                placeholder="Type here"
+                                value={yourName}
+                                onChange={(e) => setYourName(e.target.value)}
+                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
+                            />
+                        </div>
+
                         <div className="flex-1 flex flex-col gap-2.5">
                             <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
                                 Email
                             </label>
                             <Input
                                 type="email"
+                                placeholder="Type here"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Type here"
-                                className="h-[46px] px-5 py-3 bg-[#F9FAFB] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-700 rounded-md text-base leading-6 tracking-[-0.2px] text-[#737373] dark:text-slate-300 placeholder:text-[#737373] dark:placeholder:text-slate-500 focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
+                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
                             />
                         </div>
+                    </div>
 
-                        {/* Phone Number Input */}
+                    {/* Phone and Address Row */}
+                    <div className="flex gap-6">
                         <div className="flex-1 flex flex-col gap-2.5">
                             <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
                                 Phone number
                             </label>
                             <Input
                                 type="tel"
+                                placeholder="Type here"
                                 value={phoneNumber}
                                 onChange={(e) => setPhoneNumber(e.target.value)}
-                                placeholder="Type here"
-                                className="h-[46px] px-5 py-3 bg-[#F9FAFB] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-700 rounded-md text-base leading-6 tracking-[-0.2px] text-[#737373] dark:text-slate-300 placeholder:text-[#737373] dark:placeholder:text-slate-500 focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
+                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
                             />
                         </div>
+
+                        <div className="flex-1 flex flex-col gap-2.5">
+                            <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+                                Address
+                            </label>
+                            <Input
+                                type="text"
+                                placeholder="Type here"
+                                value={yourAddress}
+                                onChange={(e) => setYourAddress(e.target.value)}
+                                className="h-[46px] bg-[#F9FAFB] dark:bg-slate-800 border-[#E2E2E2] dark:border-slate-600 rounded-md px-5 text-base"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Your ID Upload */}
+                    <div className="flex flex-col gap-2 pb-6">
+                        <label className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+                            Your ID
+                        </label>
+                        <label className="w-full h-[117px] flex items-center justify-center border border-dashed border-[#E8E8E8] dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
+                            <input
+                                type="file"
+                                accept="image/*,.pdf"
+                                onChange={handleFileUpload}
+                                className="hidden"
+                            />
+                            <div className="flex items-center gap-4">
+                                <Upload className="w-6 h-6 text-[#B1B1B1] dark:text-slate-500" />
+                                <span className="text-base font-normal leading-6 tracking-[-0.2px] text-[#B1B1B1] dark:text-slate-500">
+                                    {yourIdFile ? yourIdFile.name : 'Upload your license here'}
+                                </span>
+                            </div>
+                        </label>
                     </div>
                 </div>
 
@@ -162,7 +236,7 @@ export default function BuyerDetails({ isOpen, onClose, vehicleData }: BuyerDeta
                     </Button>
                     <Button
                         onClick={handleNext}
-                        disabled={!isFormValid}
+                        disabled={!isFormValid()}
                         className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Next
