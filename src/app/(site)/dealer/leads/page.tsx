@@ -38,19 +38,15 @@ import AssignModal from "./components/AssignModal";
 import ScheduleModal from "./components/ScheduleModal";
 
 const columnMap: any = {
-  createdAt: "Inquiry",
+  type: "Type",
+  name: "Name",
   email: "Email",
-  followupMethod: "Follow Up",
-  followupDate: "Date",
+  phone: "Phone",
+  year: "Year",
   make: "Make",
   model: "Model",
-  name: "Name",
-  phone: "Phone",
-  priority: "Priority",
+  createdAt: "Inquiry",
   status: "Status",
-  type: "Type",
-  year: "Year",
-  userId: "Assigned",
 };
 
 const columnOrder = [
@@ -62,62 +58,61 @@ const columnOrder = [
   "make",
   "model",
   "createdAt",
-  "userId",
-  "priority",
   "status",
-  "followupMethod",
-  "followupDate",
 ];
 
 const Leads = () => {
-  // Modal state
   const [activeRow, setActiveRow] = useState<any>(undefined);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
 
-  // Table state
   const leads = useAppSelector((state) => state.leads);
   const { users } = useAppSelector((state) => state.users);
-
   const dispatch = useAppDispatch();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [displayData, setDisplayData] = useState<ILead[]>([]);
   const [paginateTo, setPaginateTo] = useState(1);
   const [search, setSearch] = useState("");
-  const [searchKeys, setSearchKeys] = useState<string[]>([]);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchKeys, setSearchKeys] = useState<string[]>(Object.keys(searchMap));
   const [sortBy, setSortBy] = useState<Record<string, string | undefined>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
+  // debounce search
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
   useEffect(() => {
     (async () => {
-      await getAndSetUsers({ page: currentPage });
+      await getAndSetUsers({});
     })();
   }, []);
 
   useEffect(() => {
     if (users) {
-      getAndSetLeads({ page: currentPage, search, searchKeys, sortBy });
+      getAndSetLeads({
+        page: currentPage,
+        search: debouncedSearch,
+        searchKeys,
+        sortBy,
+      });
     }
-  }, [users]);
+  }, [users, currentPage, debouncedSearch, sortBy]);
 
   useEffect(() => {
     if (leads) {
       const newDisplayData = leads.map((lead) => {
-        const leadCopy = Object.assign({}, lead);
-
-        if (leadCopy.followupDate) {
-          const date = new Date(leadCopy.followupDate);
-          const formattedDate = `${date.toLocaleString("en-US", { month: "short" })}, ${String(date.getDate()).padStart(2, "0")}, ${date.getFullYear()} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-          leadCopy.followupDate = formattedDate;
-        }
+        const leadCopy: any = { ...lead };
 
         if (users) {
-          const userMatch = users.find((user) => {
-            return lead.userId === user.id;
-          });
-
+          const userMatch = users.find((user: IUser) => lead.userId === user.id);
           if (userMatch) {
             leadCopy.userId = userMatch.name;
           }
@@ -128,12 +123,10 @@ const Leads = () => {
 
       setDisplayData(newDisplayData);
     }
-  }, [leads]);
+  }, [leads, users]);
 
   useEffect(() => {
-    if (paginateTo) {
-      getAndSetLeads({ page: paginateTo, search, searchKeys, sortBy });
-    }
+    if (paginateTo) setCurrentPage(paginateTo);
   }, [paginateTo]);
 
   const getAndSetLeads = async ({
@@ -142,15 +135,21 @@ const Leads = () => {
     searchKeys,
     sortBy,
   }: IGetAndSetLeads) => {
-    const { currentPage, data, pageSize, totalCount, totalPages } =
-      await getLeads({ page, search, searchKeys, sortBy });
-
-    data.forEach((row: any, idx: number) => {
-      row.createdAt = formatDate(row.createdAt);
+    const { currentPage, data, totalCount, totalPages } = await getLeads({
+      page,
+      search,
+      searchKeys,
+      sortBy,
     });
 
+    if (data) {
+      data.forEach((row: any) => {
+        row.createdAt = formatDate(row.createdAt);
+      });
+      dispatch(setLeads(data));
+    }
+
     currentPage && setCurrentPage(currentPage);
-    data && dispatch(setLeads(data));
     totalCount && setTotalCount(totalCount);
     totalPages && setTotalPages(totalPages);
   };
@@ -160,80 +159,53 @@ const Leads = () => {
     dispatch(setUsers(data.data));
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Header with Search and Actions */}
-      <Card>
-        <CardContent className="flex items-center justify-between gap-4 pt-6">
-          {/* Search with filters */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Search leads..."
-                  className="pl-10"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      getAndSetLeads({
-                        page: currentPage,
-                        search,
-                        searchKeys,
-                        sortBy,
-                      });
-                    }
-                  }}
-                />
-              </div>
-            </PopoverTrigger>
-            <PopoverContent className="w-64">
-              <div className="space-y-4">
-                <h4 className="font-medium text-sm">Search in:</h4>
-                <div className="space-y-2">
-                  {Object.entries(searchMap).map(([key, val]) => (
-                    <div key={key} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={key}
-                        checked={searchKeys.includes(key)}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setSearchKeys([...searchKeys, key]);
-                          } else {
-                            const searchKeysCopy = [...searchKeys];
-                            const matchIdx = searchKeysCopy.findIndex(
-                              (k) => key === k
-                            );
-                            searchKeysCopy.splice(matchIdx, 1);
-                            setSearchKeys(searchKeysCopy);
-                          }
-                        }}
-                      />
-                      <label
-                        htmlFor={key}
-                        className="text-sm font-normal cursor-pointer"
-                      >
-                        {val}
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+  const renderStatusPill = (value?: string | null) => {
+    if (!value) return "—";
+    const label = value.toUpperCase();
+    let classes =
+      "inline-flex items-center px-4 py-1 text-xs font-semibold rounded-full";
+    if (label === "CONTACTED") {
+      classes += " bg-[#5C6CFF] text-white";
+    } else if (label === "IN PROGRESS") {
+      classes += " bg-[#E7EBFF] text-[#1F3BB3]";
+    } else {
+      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+    }
+    return <span className={classes}>{label}</span>;
+  };
 
-          {/* Sort button */}
+  return (
+    <div className="space-y-4 mt-6">
+      {/* Header bar */}
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl dark:bg-[#282828] dark:border-[#424242]">
+        <CardContent className="flex items-center justify-between gap-4 pt-5 pb-5">
+          {/* Search */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
+            <Input
+              placeholder="Search"
+              className="pl-11 h-11 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          {/* Sort By */}
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline">
-                <SortAsc className="mr-2 h-4 w-4" />
+              <Button
+                variant="outline"
+                className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+              >
+                <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
                 Sort By
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64">
+            <PopoverContent className="w-64 rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
               <div className="space-y-4">
-                <h4 className="font-medium text-sm">Sort by:</h4>
+                <h4 className="font-medium text-sm text-[#111827] dark:text-white">
+                  Sort by
+                </h4>
                 <div className="space-y-2">
                   {sortByOptions.map(({ type, value }) => (
                     <div key={value} className="flex items-center space-x-2">
@@ -243,7 +215,7 @@ const Leads = () => {
                           sortBy[Object.keys(type)[0]] ===
                           Object.values(type)[0]
                         }
-                        onCheckedChange={(checked) => {
+                        onCheckedChange={(checked: any) => {
                           if (checked) {
                             setSortBy({
                               ...sortBy,
@@ -258,7 +230,7 @@ const Leads = () => {
                       />
                       <label
                         htmlFor={value}
-                        className="text-sm font-normal cursor-pointer"
+                        className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
                       >
                         {value}
                       </label>
@@ -273,48 +245,74 @@ const Leads = () => {
 
       {/* Table */}
       {displayData.length > 0 && (
-        <Card>
+        <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl dark:bg-[#282828] dark:border-[#424242]">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="border-b border-[#E5E7EB] bg-[#F9FAFB] dark:bg-[#333333] dark:border-[#424242]">
                   {columnOrder.map((key) => (
-                    <TableHead key={key}>{columnMap[key]}</TableHead>
+                    <TableHead
+                      key={key}
+                      className="text-xs font-medium text-[#6B7280] py-3 px-6 dark:text-[#737373]"
+                    >
+                      {columnMap[key]}
+                    </TableHead>
                   ))}
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-[#6B7280] py-3 px-6 dark:text-[#737373]">
+                    {/* actions */}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {displayData.map((row: any, index: number) => (
-                  <TableRow key={row.id || index}>
+                  <TableRow
+                    key={row.id || index}
+                    className="border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e]"
+                  >
                     {columnOrder.map((key) => (
-                      <TableCell key={key}>{row[key]}</TableCell>
+                      <TableCell
+                        key={key}
+                        className="whitespace-nowrap text-sm text-[#111827] py-3 px-6 dark:text-white"
+                      >
+                        {key === "status"
+                          ? renderStatusPill(row[key])
+                          : row[key] ?? "—"}
+                      </TableCell>
                     ))}
-                    <TableCell className="text-right">
+                    <TableCell className="text-right py-3 px-6">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-full hover:bg-[#E5E7EB] dark:hover:bg-[#424242] dark:text-white"
+                          >
+                            <MoreHorizontal className="h-4 w-4 text-[#6B7280]" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowAssignModal(true);
-                            }}
-                          >
-                            <Edit className="mr-2 h-4 w-4" />
-                            Assign
-                          </DropdownMenuItem>
+                        <DropdownMenuContent
+                          align="end"
+                          className="rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242] dark:text-white"
+                        >
                           <DropdownMenuItem
                             onClick={() => {
                               setActiveRow(row);
                               setShowScheduleModal(true);
                             }}
+                            className="text-sm text-[#111827] dark:text-white dark:hover:bg-[#424242]"
                           >
                             <Calendar className="mr-2 h-4 w-4" />
-                            Schedule
+                            Follow Up
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setActiveRow(row);
+                              setShowAssignModal(true);
+                            }}
+                            className="text-sm text-[#111827] dark:text-white dark:hover:bg-[#424242]"
+                          >
+                            <Edit className="mr-2 h-4 w-4" />
+                            Assign Leads
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -325,9 +323,9 @@ const Leads = () => {
             </Table>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 border-t">
-              <div className="text-sm text-muted-foreground">
-                Showing {displayData.length} of {totalCount} results
+            <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E7EB] bg-white rounded-b-2xl dark:bg-[#282828] dark:border-[#424242]">
+              <div className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">
+                Showing {displayData.length} of {totalCount} entries
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -339,11 +337,15 @@ const Leads = () => {
                     }
                   }}
                   disabled={currentPage === 1}
+                  className="h-8 rounded-lg px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
-                  Previous
+                  Prev
                 </Button>
-                <span className="text-sm">
-                  Page {currentPage} of {totalPages}
+                <span className="text-xs text-white px-3 py-1 rounded-md bg-[#008CFF]">
+                  {currentPage}
+                </span>
+                <span className="text-xs mr-1 text-[#6B7280] dark:text-[#B1B1B1]">
+                  of {totalPages || 1}
                 </span>
                 <Button
                   variant="outline"
@@ -354,6 +356,7 @@ const Leads = () => {
                     }
                   }}
                   disabled={currentPage === totalPages}
+                  className="h-8 rounded-lg px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Next
                 </Button>
