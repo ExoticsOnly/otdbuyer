@@ -26,9 +26,11 @@ interface FastPassStep5Props {
         engine?: string;
         image?: string;
     };
+    cosignerIdFile?: File | null;
+    setCosignerIdFile?: React.Dispatch<React.SetStateAction<File | null>>;
 }
 
-export default function FastPassStep5({ isOpen, onClose, vehicleData }: FastPassStep5Props) {
+export default function FastPassStep5({ isOpen, onClose, vehicleData, cosignerIdFile, setCosignerIdFile }: FastPassStep5Props) {
     const { formData, updateFormData, setCurrentStep } = useFastPass();
 
     const [hasCosigner, setHasCosigner] = useState<'yes' | 'no' | ''>(formData.hasCosigner || '');
@@ -36,11 +38,12 @@ export default function FastPassStep5({ isOpen, onClose, vehicleData }: FastPass
     const [cosignerEmail, setCosignerEmail] = useState(formData.cosignerEmail || '');
     const [cosignerPhone, setCosignerPhone] = useState(formData.cosignerPhone || '');
     const [cosignerAddress, setCosignerAddress] = useState(formData.cosignerAddress || '');
-    const [cosignerIdFile, setCosignerIdFile] = useState<File | null>(null);
+
 
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
-            setCosignerIdFile(e.target.files[0]);
+            // Only call setter if it's provided
+            setCosignerIdFile?.(e.target.files[0]);
         }
     };
 

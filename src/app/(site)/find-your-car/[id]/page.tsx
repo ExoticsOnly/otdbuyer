@@ -607,6 +607,7 @@ function IndividualListing({ data }: { data: any }) {
           engine: data?.engine || "2.0L I4",
           image: data?.thumbnail || data?.images?.[0] || "",
         }}
+        listingId={data?.id}
       />
     </>
   );

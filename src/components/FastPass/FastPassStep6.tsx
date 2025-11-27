@@ -25,9 +25,12 @@ interface FastPassStep6Props {
         engine?: string;
         image?: string;
     };
+    listingId?: number;
+    cosignerIdFile?: File | null;
+    yourIdFile?: File | null;
 }
 
-export default function FastPassStep6({ isOpen, onClose, vehicleData }: FastPassStep6Props) {
+export default function FastPassStep6({ isOpen, onClose, vehicleData, listingId, cosignerIdFile, yourIdFile }: FastPassStep6Props) {
     const { formData, updateFormData, setCurrentStep } = useFastPass();
 
     const [hasExistingInsurance, setHasExistingInsurance] = useState<'yes' | 'no' | ''>(
@@ -41,12 +44,55 @@ export default function FastPassStep6({ isOpen, onClose, vehicleData }: FastPass
         }
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         updateFormData({
             hasExistingInsurance,
         });
+
+        console.log("Format selected date and time", formData.selectedDate, formData.selectedTime);
+
+        const fd = new FormData();
+        fd.append("listingId", String(listingId));
+        fd.append("yourName", formData.yourName);
+        fd.append("yourEmail", formData.yourEmail);
+        fd.append("yourPhone", formData.yourPhone);
+        fd.append("yourAddress", formData.yourAddress);
+        fd.append("hopeToPurchase", formData.hopeToPurchase);
+        fd.append(
+            "selectedDate",
+            formData.selectedDate ? formData.selectedDate.toISOString().slice(0, 10) : ""
+        ); // e.g. "2025-11-28"
+        fd.append("selectedTime", formData.selectedTime); 
+        fd.append("paymentMethod", formData.paymentMethod);
+        fd.append("hasPreapprovedCheck", formData.hasPreapprovedCheck);
+        fd.append("hasCosigner", formData.hasCosigner);
+        fd.append("cosignerName", formData.cosignerName);
+        fd.append("cosignerEmail", formData.cosignerEmail);
+        fd.append("cosignerPhone", formData.cosignerPhone);
+        fd.append("cosignerAddress", formData.cosignerAddress);
+        fd.append("hasExistingInsurance", formData.hasExistingInsurance);
+
+        if (yourIdFile) fd.append("licenseFile", yourIdFile);
+        if (cosignerIdFile) fd.append("cosignerIdFile", cosignerIdFile);
+        if (insuranceCardFile) fd.append("insuranceCardFile", insuranceCardFile);
+
+        const res = await fetch("/api/fast-pass", {
+            method: "POST",
+            body: fd,
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || "Failed to submit fast pass");
+        }
         // Navigate to Step 7 (Thank You modal)
         setCurrentStep(7);
+    };
+
+    const submitFastPass = async () => {
+   
+
+        // on success -> show FastPassStep8 / thank you
     };
 
     const handleBack = () => {

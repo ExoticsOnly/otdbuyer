@@ -26,9 +26,11 @@ interface FastPassStep2Props {
         engine?: string;
         image?: string;
     };
+    yourIdFile: File | null;
+    setYourIdFile: React.Dispatch<React.SetStateAction<File | null>>;
 }
 
-export default function BuyerDetails({ isOpen, onClose, vehicleData }: FastPassStep2Props) {
+export default function BuyerDetails({ isOpen, onClose, vehicleData, yourIdFile, setYourIdFile }: FastPassStep2Props) {
     const { formData, updateFormData, setCurrentStep } = useFastPass();
 
     // Buyer Details (original Step 2 fields)
@@ -38,7 +40,7 @@ export default function BuyerDetails({ isOpen, onClose, vehicleData }: FastPassS
     // Your Information (original Step 6 fields)
     const [yourName, setYourName] = useState(formData.yourName || '');
     const [yourAddress, setYourAddress] = useState(formData.yourAddress || '');
-    const [yourIdFile, setYourIdFile] = useState<File | null>(null);
+
 
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {

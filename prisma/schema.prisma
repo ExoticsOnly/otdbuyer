@@ -331,24 +331,22 @@ model FastPassLead {
   id                   Int      @id @default(autoincrement())
   createdAt            DateTime @default(now())
 
+  // relation to Leads (1‑1)
   lead                 Leads    @relation(fields: [leadId], references: [id], onDelete: Cascade)
   leadId               Int      @unique
 
-  address              String
-  license              String
+  address              String            // yourAddress
+  license              String            // S3 link (driver license or ID)
   appointmentDateTime  DateTime
   hopeToPurchase       Boolean
-  cashOrCheck          Boolean
+  cashOrCheck          Boolean           // true = cash, false = finance
   havePreapprovedCheck Boolean
   coSigners            Boolean
   cosignerName         String?
   cosignerEmail        String?
   cosignerPhone        String?
   cosignerAddress      String?
-  cosignerLicense      String?
+  cosignerLicense      String?          // optional S3 link if you add separate upload
   addingToInsurance    Boolean
-  insuranceCardPicture String?
-
-  @@index([appointmentDateTime])
-  @@index([createdAt])
+  insuranceCardPicture String?          // S3 link
 }
