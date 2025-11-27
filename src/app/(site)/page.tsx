@@ -1,5 +1,8 @@
 import Home from "@/components/Home";
+import TermlyCMP from "@/components/Termly/TermlyCMP";
 import { Metadata } from "next";
+
+const WEBSITE_UUID = '09548a4e-cc39-4556-b94f-264eb015cb61'
 
 export const metadata: Metadata = {
 	title: `Buy & Sell Cars | Transparent Pricing through AI`,
@@ -23,6 +26,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
 	return (
 		<main>
+			<TermlyCMP websiteUUID={WEBSITE_UUID} />
 			<Home />
 		</main>
 	);
