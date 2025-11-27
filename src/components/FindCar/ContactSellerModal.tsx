@@ -17,7 +17,7 @@ type ContactSellerModalProps = {
     isOpen: boolean;
     onClose: () => void;
     dealerName?: string;
-    listingId?: string;
+    listingId: string | number;  // required now
 };
 
 const ContactSellerModal = ({
@@ -33,6 +33,7 @@ const ContactSellerModal = ({
         note: "",
     });
     const [showSuccessModal, setShowSuccessModal] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Prevent body scroll when modal is open
     useEffect(() => {
@@ -46,19 +47,35 @@ const ContactSellerModal = ({
 
     const handleSubmit = async () => {
         try {
-            // Add your API call here to send the message
-            console.log("Form data:", formData);
+            setIsSubmitting(true);
 
-            // Example API call:
-            // await fetch('/api/contact-seller', {
-            //   method: 'POST',
-            //   body: JSON.stringify({ ...formData, listingId }),
-            // });
+            const response = await fetch("/api/leads", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    type: "MESSAGE",
+                    name: formData.name,
+                    phone: formData.phone,
+                    email: formData.email,
+                    note: formData.note,
+                    listingId,         
+                    status: "NEW",
+                }),
+            });
 
-            // Show success modal
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to send message");
+            }
+
             setShowSuccessModal(true);
         } catch (error) {
             console.error("Error sending message:", error);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -68,7 +85,7 @@ const ContactSellerModal = ({
         onClose();
     };
 
-    const isFormValid = formData.name && formData.phone && formData.email;
+    const isFormValid = !!formData.name && !!formData.phone && !!formData.email;
 
     return (
         <>
@@ -163,10 +180,10 @@ const ContactSellerModal = ({
                     <DialogFooter className="px-8 pb-8">
                         <Button
                             onClick={handleSubmit}
-                            disabled={!isFormValid}
+                            disabled={!isFormValid || isSubmitting}
                             className="w-full h-12 bg-[#008CFF] hover:bg-[#0077DD] text-white text-base font-medium leading-6 tracking-[-0.2px] rounded-[30px] disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            Send Message
+                            {isSubmitting ? "Sending..." : "Send Message"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -176,7 +193,6 @@ const ContactSellerModal = ({
             <Dialog open={showSuccessModal} onOpenChange={handleSuccessClose} modal={true}>
                 <DialogContent className="max-w-[378px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700">
                     <div className="flex flex-col items-start p-6 pb-8 gap-10">
-                        {/* Content */}
                         <div className="flex flex-col justify-center items-center gap-0.5 w-full">
                             <h2 className="text-[28px] font-bold leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50 text-center">
                                 Thank You
@@ -186,7 +202,6 @@ const ContactSellerModal = ({
                             </p>
                         </div>
 
-                        {/* Button */}
                         <Button
                             onClick={handleSuccessClose}
                             className="w-full h-12 bg-[#22AD5C] hover:bg-[#1e9950] dark:bg-[#22AD5C] dark:hover:bg-[#1e9950] text-white text-base font-medium leading-6 tracking-[-0.2px] rounded-[30px]"
