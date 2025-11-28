@@ -13,15 +13,19 @@ export default function ChatPage() {
     const searchParams = useSearchParams();
     const initial = searchParams.get('initial') || '';
 
-    const { messages, sendMessage, status } = useChat({
+    const { messages, sendMessage, status, setMessages } = useChat({
         transport: new DefaultChatTransport({
             api: '/api/chat',
         }),
     });
 
+
     const [text, setText] = useState(initial);
     const hasSentInitialRef = useRef(false);
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+
+    const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+
+
 
     // Auto-send initial query only once
     useEffect(() => {
@@ -38,10 +42,8 @@ export default function ChatPage() {
         setText('');
     }, [initial, sendMessage]);
 
-    // Auto-scroll to bottom
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages]);
+
+
 
     const formatTime = () => {
         const now = new Date();
@@ -73,6 +75,18 @@ export default function ChatPage() {
         });
     }, [messages]);
 
+    useEffect(() => {
+        const el = messagesContainerRef.current;
+        if (!el) return;
+
+        // jump scroll
+        el.scrollTop = el.scrollHeight;
+
+        // or smooth scroll (add Tailwind `scroll-smooth` if you want)
+        // el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }, [messages, status]);
+
+
 
 
     const onSubmit = async (e: React.FormEvent) => {
@@ -102,17 +116,25 @@ export default function ChatPage() {
 
                 <div className="flex items-center gap-2">
                     <Button
-                        onClick={() => router.push('/chat')}
+                        onClick={() => {
+                            setMessages([] as any);      
+                            setText('');                 
+                            hasSentInitialRef.current = false;
+                            router.push('/chat');        
+                        }}
                         className="flex items-center gap-1.5 px-[18px] py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-sm h-auto"
                     >
                         <Plus className="w-3.5 h-3.5" />
                         New Chat
                     </Button>
+
                 </div>
             </header>
 
             {/* Messages Container */}
-            <div className="flex-1 overflow-y-auto px-10 py-8">
+            <div
+                ref={messagesContainerRef}
+            className="flex-1 overflow-y-auto px-10 py-8">
                 <div className="max-w-[1360px] mx-auto space-y-3">
                     {(messages as any[]).map((m) => {
                         const time = formatTime();
@@ -187,8 +209,6 @@ export default function ChatPage() {
                             </div>
                         </div>
                     )}
-
-                    <div ref={messagesEndRef} />
                 </div>
             </div>
 
