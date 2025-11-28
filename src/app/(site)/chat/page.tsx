@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
@@ -15,8 +15,23 @@ export default function ChatPage() {
         }),
     });
 
-
     const [text, setText] = useState(initial);
+    const hasSentInitialRef = useRef(false);
+
+    // auto-send initial query only once
+    useEffect(() => {
+        if (!initial) return;
+        if (hasSentInitialRef.current) return;
+
+        hasSentInitialRef.current = true;
+
+        sendMessage({
+            role: 'user',
+            text: initial,
+        } as any);
+
+        setText('');
+    }, [initial, sendMessage]);
 
     const onSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
