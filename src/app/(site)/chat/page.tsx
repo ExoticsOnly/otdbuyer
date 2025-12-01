@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,7 +73,7 @@ const getUserDisplayText = (raw: string) => {
 };
 
 
-export default function ChatPage() {
+function ChatPageInner() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const initial = searchParams.get('initial') || '';
@@ -522,5 +522,14 @@ export default function ChatPage() {
                 </div>
             )}
         </div>
+    );
+}
+
+
+export default function ChatPage() {
+    return (
+        <Suspense>
+            <ChatPageInner />
+        </Suspense>
     );
 }
