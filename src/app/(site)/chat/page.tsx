@@ -6,14 +6,61 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Sparkles, Plus, Send, Check, User } from 'lucide-react';
+import { Plus, Send, Check, User, Undo2 } from 'lucide-react';
+
+type QuestionOption = {
+    value: string;
+    label: string;
+    icon?: string;
+    description?: string;
+};
+
+type QuestionPayload = {
+    type: 'question';
+    id: 'car-type' | 'fuel-type' | 'condition' | 'mileage' | 'brand' | 'usage';
+    question: string;
+    options: (string | QuestionOption)[];
+    showBack?: boolean;
+};
+
+type VehiclePayload = {
+    id: number;                // matches CarListing.id
+    displayName: string;
+    make: string | null;
+    model: string | null;
+    year: number | null;
+    price: number | null;
+    otdPrice: number | null;
+    mileage: number | null;
+    bodyType: string | null;
+    fuelType: string | null;
+    transmission: string | null;
+    engine: string | null;
+    exteriorColor: string | null;
+    interiorColor: string | null;
+    thumbnail: string | null;  // CarListing.thumbnail
+    seats: number | null;
+    driveType: string | null;
+    hasAccident: boolean | null;
+    titleType: string | null;
+    keyFeatures: string[];
+};
+
+type RecommendationsPayload = {
+    type: 'recommendations';
+    summary: string;
+    vehicles: VehiclePayload[];
+};
+
+type AssistantPayload = QuestionPayload | RecommendationsPayload;
 
 export default function ChatPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const initial = searchParams.get('initial') || '';
 
-    const { messages, sendMessage, status, setMessages } = useChat({
+    const { messages, sendMessage, status, setMessages, stop } = useChat({
+        id: 'outthedoor-chat',
         transport: new DefaultChatTransport({
             api: '/api/chat',
         }),
@@ -22,27 +69,26 @@ export default function ChatPage() {
 
     const [text, setText] = useState(initial);
     const hasSentInitialRef = useRef(false);
-
     const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+    const [questionHistory, setQuestionHistory] = useState<string[]>([]);
 
+    const isBusy = status === 'submitted' || status === 'streaming';
 
+    // NEW: hard click locks to prevent double-send regardless of status timing[web:35]
+    const optionClickLockRef = useRef(false);
+    const submitLockRef = useRef(false);
+    const backClickLockRef = useRef(false);
 
-    // Auto-send initial query only once
+    // 1) Initial message
     useEffect(() => {
         if (!initial) return;
         if (hasSentInitialRef.current) return;
-
         hasSentInitialRef.current = true;
 
-        sendMessage({
-            role: 'user',
-            text: initial,
-        } as any);
-
+        stop(); // NEW: ensure no old stream is still updating messages[web:13]
+        sendMessage({ role: 'user', text: initial } as any);
         setText('');
-    }, [initial, sendMessage]);
-
-
+    }, [initial, sendMessage, stop]);
 
 
     const formatTime = () => {
@@ -54,99 +100,278 @@ export default function ChatPage() {
         });
     };
 
-    // Safely extract text from different message shapes
-    const getMessageText = (m: any) => {
-        if (typeof m.text === 'string') return m.text;
-        if (Array.isArray(m.parts) && m.parts[0]?.text) return m.parts[0].text;
-        if (typeof m.content === 'string') return m.content;
-        return JSON.stringify(m);
+    const getAssistantPayload = (m: any): AssistantPayload | null => {
+        if (m.role !== 'assistant') return null;
+
+        let raw: string | null = null;
+
+        if (Array.isArray(m.parts) && m.parts.length > 0) {
+            const textParts = m.parts.filter(
+                (p: any) => p?.type === 'text' && typeof p.text === 'string',
+            );
+            if (textParts.length > 0) {
+                raw = textParts[textParts.length - 1].text;
+            }
+        }
+
+        if (!raw) {
+            if (typeof m.text === 'string') raw = m.text;
+            else if (typeof m.content === 'string') raw = m.content;
+        }
+        if (!raw) return null;
+
+        const text = raw.trim();
+
+        // NEW: try to find the first complete JSON object within the text,
+        // ignoring anything before/after it.
+        const firstBrace = text.indexOf('{');
+        if (firstBrace === -1) return null;
+
+        // Walk backwards from the end, shrinking until a valid JSON parses.
+        for (let end = text.length - 1; end >= firstBrace; end--) {
+            if (text[end] !== '}') continue;
+            const candidate = text.slice(firstBrace, end + 1);
+            try {
+                const parsed = JSON.parse(candidate);
+                if (parsed?.type === 'question' || parsed?.type === 'recommendations') {
+                    return parsed as AssistantPayload;
+                }
+            } catch {
+                // keep shrinking from the right until we find a valid object
+            }
+        }
+
+        return null;
     };
+
 
     const recommendationsComplete = useMemo(() => {
         const msgs = messages as any[];
-        if (!msgs.length) return false;
-
-        // If any assistant message includes a tool-searchVehicles payload,
-        // treat that as "recommendations done"
         return msgs.some((m) => {
-            if (m.role !== 'assistant') return false;
-            const raw = JSON.stringify(m).toLowerCase();
-            return raw.includes('"tool-searchvehicles"') || raw.includes('tool-searchvehicles');
+            const payload = getAssistantPayload(m);
+            return payload?.type === 'recommendations';
         });
     }, [messages]);
 
     useEffect(() => {
         const el = messagesContainerRef.current;
         if (!el) return;
-
-        // jump scroll
         el.scrollTop = el.scrollHeight;
-
-        // or smooth scroll (add Tailwind `scroll-smooth` if you want)
-        // el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
     }, [messages, status]);
 
-
-
-
+    // 2) Text submit
     const onSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (recommendationsComplete) return; // block further sends
-
+        if (recommendationsComplete) return;
+        if (isBusy) return;
         const value = text.trim();
         if (!value) return;
 
-        await sendMessage({
-            role: 'user',
-            text: value,
-        } as any);
-
+        stop(); // NEW: cancel any slow previous stream so it can't overwrite this one[web:13][web:50]
+        await sendMessage({ role: 'user', text: value } as any);
         setText('');
     };
 
+    // 3) Option click
+    const handleOptionClick = async (
+        opt: string | QuestionOption,
+        questionId: string,
+    ) => {
+        if (recommendationsComplete) return;
+        if (isBusy) return;
+
+        const value = typeof opt === 'string' ? opt : opt.value;
+
+        setQuestionHistory((prev) =>
+            prev.includes(questionId) ? prev : [...prev, questionId],
+        );
+
+        const payload = { questionId, answer: value };
+
+        stop(); // NEW: abort any previous /api/chat stream before starting a new one[web:7][web:13]
+        await sendMessage({
+            role: 'user',
+            text: JSON.stringify(payload),
+        } as any);
+    };
+
+
+    // 4) Back click
+    const handleBackClick = async () => {
+        if (!questionHistory.length) return;
+        if (isBusy) return;
+
+        const lastId = questionHistory[questionHistory.length - 1];
+        setQuestionHistory((prev) => prev.slice(0, -1));
+
+        const payload = { backFromQuestionId: lastId };
+
+        stop(); // NEW
+        await sendMessage({
+            role: 'user',
+            text: JSON.stringify(payload),
+        } as any);
+    };
+
+
+ 
+
+    const renderVehicleCard = (v: VehiclePayload, index: number) => {
+        const titleParts = [v.year, v.make, v.model].filter(Boolean).join(' ');
+        const router = useRouter(); // already defined above in your component
+
+        const specs: { label: string; value: string }[] = [
+            {
+                label: 'Body Style',
+                value: v.bodyType || 'Sedan',
+            },
+            {
+                label: 'Fuel Type',
+                value: v.fuelType || '—',
+            },
+            {
+                label: 'Year',
+                value: v.year ? String(v.year) : '—',
+            },
+            {
+                label: 'Mileage',
+                value:
+                    v.mileage != null ? `${v.mileage.toLocaleString()} Miles` : '<10k Miles',
+            },
+            {
+                label: 'Price',
+                value: v.price != null ? `$${v.price.toLocaleString()}` : '—',
+            },
+        ];
+
+        const handleViewListing = () => {
+            if (!v.id) return;
+            router.push(`/find-your-car/${v.id}`);
+        };
+
+        return (
+            <div
+                key={v.id ?? index}
+                className="box-border flex flex-col items-start p-10 gap-6 w-full max-w-[664px] bg-white border border-[#E8E8E8] rounded-[35px]"
+            >
+                <div className="flex flex-col items-start gap-6 w-full max-w-[584px]">
+                    {/* Title */}
+                    <h3 className="w-full font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242]">
+                        {`Recommendation ${index + 1}: ${titleParts || 'Vehicle'}`}
+                    </h3>
+
+                    {/* Image from CarListing.thumbnail */}
+                    <div className="w-full h-[247px] rounded-[17.1289px] overflow-hidden bg-[#F3F4F6]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {v.thumbnail ? (
+                            <img
+                                src={v.thumbnail}
+                                alt={v.displayName}
+                                className="w-full h-full object-cover"
+                            />
+                        ) : (
+                            <div className="w-full h-full" />
+                        )}
+                    </div>
+
+                    {/* Specs */}
+                    <div className="flex flex-col items-start gap-2 py-3 w-full">
+                        {specs.map((spec) => (
+                            <div
+                                key={spec.label}
+                                className="flex flex-row items-center gap-3 h-[28px]"
+                            >
+                                {/* Icon placeholder; replace with real icons if you like */}
+                                <div className="w-6 h-6 flex items-center justify-center rounded">
+                                    <span className="w-3 h-3 rounded-full bg-[#1C274C]" />
+                                </div>
+
+                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F]">
+                                    {spec.label}
+                                </span>
+                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F]">
+                                    :
+                                </span>
+                                <span className="font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242]">
+                                    {spec.value}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* View listing */}
+                    <button
+                        type="button"
+                        onClick={handleViewListing}
+                        className="font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#008CFF]"
+                    >
+                        [View Full Listing]
+                    </button>
+                </div>
+            </div>
+        );
+    };
+
+
+
+
+    const getUserDisplayText = (raw: string) => {
+        try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+                if ('answer' in parsed) return String(parsed.answer);
+                if ('backFromQuestionId' in parsed) return 'Back';
+            }
+        } catch {
+            // not JSON
+        }
+        return raw;
+    };
+
     return (
-        <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background pb-20">
+        <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background">
             {/* Header */}
             <header className="flex items-center justify-between px-7 py-4 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
-                <div className="flex flex-col">
-                    <h1 className="font-satoshi text-[28px] font-bold leading-[40px] tracking-[-0.5px] text-[#1E293B] dark:text-foreground">
-                        OutTheDoor Bot
-                    </h1>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <Button
-                        onClick={() => {
-                            setMessages([] as any);      
-                            setText('');                 
-                            hasSentInitialRef.current = false;
-                            router.push('/chat');        
-                        }}
-                        className="flex items-center gap-1.5 px-[18px] py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-sm h-auto"
-                    >
-                        <Plus className="w-3.5 h-3.5" />
-                        New Chat
-                    </Button>
-
-                </div>
+                <h1 className="font-satoshi text-[28px] font-bold leading-[40px] tracking-[-0.5px] text-[#1E293B] dark:text-foreground">
+                    OutTheDoor Bot
+                </h1>
+                <Button
+                    onClick={() => {
+                        setMessages([] as any);
+                        setText('');
+                        hasSentInitialRef.current = false;
+                        router.push('/chat');
+                    }}
+                    className="flex items-center gap-1.5 px-[18px] py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-sm h-auto"
+                >
+                    <Plus className="w-3.5 h-3.5" />
+                    New Chat
+                </Button>
             </header>
 
-            {/* Messages Container */}
+            {/* Messages */}
             <div
                 ref={messagesContainerRef}
-            className="flex-1 overflow-y-auto px-10 py-8">
-                <div className="max-w-[1360px] mx-auto space-y-3">
+                className="flex-1 overflow-y-auto px-10 py-8"
+            >
+                <div className="max-w-[1360px] mx-auto space-y-6">
                     {(messages as any[]).map((m) => {
                         const time = formatTime();
-                        const textContent = getMessageText(m);
 
                         if (m.role === 'user') {
+                            let rawText: string;
+                            if (typeof m.text === 'string') rawText = m.text;
+                            else if (typeof m.content === 'string') rawText = m.content;
+                            else rawText = JSON.stringify(m);
+
+                            const textContent = getUserDisplayText(rawText);
+
                             return (
                                 <div key={m.id} className="flex justify-end">
                                     <div className="flex flex-col items-end gap-1 max-w-[60%]">
                                         <div className="flex items-end gap-2">
                                             <div className="flex flex-col gap-1">
-                                                <div className="px-3 py-3 bg-[#008CFF] text-white rounded-2xl rounded-br-none">
+                                                <div className="px-4 py-3 bg-[#008CFF] text-white rounded-2xl rounded-br-none">
                                                     <p className="font-satoshi font-medium text-sm leading-5 tracking-[-0.1px]">
                                                         {textContent}
                                                     </p>
@@ -158,53 +383,135 @@ export default function ChatPage() {
                                                     <Check className="w-4 h-4 text-[#737373]" />
                                                 </div>
                                             </div>
-
-                                            {/* User icon circle (matching Sparkles style) */}
                                             <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
                                                 <User className="w-5 h-5 text-[#008CFF]" />
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-
                             );
                         }
 
-                        // Assistant bubble
-                        return (
-                            <div key={m.id} className="flex justify-start">
-                                <div className="flex items-start gap-2 max-w-[60%]">
-                                    <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
-                                        <svg width="33" height="13" viewBox="0 0 33 13" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <path d="M6.31959 12.3043C5.42359 12.3043 4.59159 12.1496 3.82359 11.8403C3.05559 11.531 2.38359 11.099 1.80759 10.5443C1.24226 9.97897 0.799593 9.32297 0.479593 8.5763C0.159593 7.82964 -0.000406682 7.01897 -0.000406682 6.1443C-0.000406682 5.26964 0.15426 4.45897 0.463593 3.7123C0.783593 2.96564 1.22626 2.31497 1.79159 1.7603C2.36759 1.20564 3.03959 0.773637 3.80759 0.464304C4.57559 0.154971 5.41293 0.000304222 6.31959 0.000304222C7.22626 0.000304222 8.06359 0.154971 8.83159 0.464304C9.59959 0.773637 10.2663 1.20564 10.8316 1.7603C11.4076 2.31497 11.8503 2.96564 12.1596 3.7123C12.4796 4.45897 12.6396 5.26964 12.6396 6.1443C12.6396 7.01897 12.4796 7.82964 12.1596 8.5763C11.8396 9.32297 11.3916 9.97897 10.8156 10.5443C10.2503 11.099 9.58359 11.531 8.81559 11.8403C8.04759 12.1496 7.21559 12.3043 6.31959 12.3043ZM6.31959 10.0643C6.86359 10.0643 7.36493 9.9683 7.82359 9.7763C8.29293 9.5843 8.70359 9.31764 9.05559 8.9763C9.40759 8.6243 9.67959 8.2083 9.87159 7.7283C10.0636 7.2483 10.1596 6.7203 10.1596 6.1443C10.1596 5.5683 10.0636 5.04564 9.87159 4.5763C9.67959 4.0963 9.40759 3.6803 9.05559 3.3283C8.70359 2.9763 8.29293 2.70964 7.82359 2.5283C7.36493 2.3363 6.86359 2.2403 6.31959 2.2403C5.77559 2.2403 5.26893 2.3363 4.79959 2.5283C4.34093 2.70964 3.93559 2.9763 3.58359 3.3283C3.23159 3.6803 2.95959 4.0963 2.76759 4.5763C2.57559 5.04564 2.47959 5.5683 2.47959 6.1443C2.47959 6.7203 2.57559 7.2483 2.76759 7.7283C2.95959 8.2083 3.23159 8.6243 3.58359 8.9763C3.93559 9.31764 4.34093 9.5843 4.79959 9.7763C5.26893 9.9683 5.77559 10.0643 6.31959 10.0643ZM15.9461 12.1123V2.3523H12.9221V0.192304H21.4021V2.3523H18.4261V12.1123H15.9461ZM22.5182 12.1123V0.192304H26.4062C27.6969 0.192304 28.8169 0.448304 29.7662 0.960304C30.7156 1.4723 31.4516 2.1763 31.9742 3.0723C32.4969 3.9683 32.7582 4.9923 32.7582 6.1443C32.7582 7.2963 32.4969 8.32564 31.9742 9.2323C31.4516 10.1283 30.7156 10.8323 29.7662 11.3443C28.8169 11.8563 27.6969 12.1123 26.4062 12.1123H22.5182ZM24.9982 9.9523H26.4702C27.2489 9.9523 27.9209 9.79764 28.4862 9.4883C29.0516 9.1683 29.4889 8.72564 29.7982 8.1603C30.1182 7.5843 30.2782 6.9123 30.2782 6.1443C30.2782 5.36564 30.1182 4.69364 29.7982 4.1283C29.4889 3.56297 29.0516 3.12564 28.4862 2.8163C27.9209 2.50697 27.2489 2.3523 26.4702 2.3523H24.9982V9.9523Z" fill="#008CFF" />
-                                        </svg>
+                        const payload = getAssistantPayload(m);
 
-                                    </div>
-                                    <div className="flex flex-col gap-1">
-                                        <div className="px-3 py-3 bg-white dark:bg-secondary rounded-2xl rounded-tl-none">
-                                            <p className="font-satoshi font-medium text-sm leading-5 tracking-[-0.1px] text-[#737373] dark:text-foreground">
-                                                {textContent}
-                                            </p>
+                        if (payload?.type === 'question') {
+                            return (
+                                <div key={m.id} className="flex flex-col gap-3">
+                                    <div className="flex justify-start">
+                                        <div className="flex items-start gap-2 w-full max-w-[600px]">
+                                            <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
+                                                <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-[16px] leading-[22px] tracking-[-0.007em] text-[#008CFF]">
+                                                    OTD
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-col gap-[4px] w-full max-w-[552px]">
+                                                <div className="flex flex-col justify-center items-start px-3 py-3 bg-white dark:bg-secondary rounded-[16px] rounded-tl-none">
+                                                    <p className="w-full font-['Satoshi_Variable'] font-medium text-[14px] leading-[20px] tracking-[-0.1px] text-[#737373] dark:text-foreground">
+                                                        {payload.question}
+                                                    </p>
+                                                </div>
+                                                <span className="w-full font-['Satoshi_Variable'] font-normal text-[12px] leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
+                                                    {time}
+                                                </span>
+                                            </div>
                                         </div>
-                                        <span className="font-satoshi text-xs leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
-                                            {time}
-                                        </span>
+                                    </div>
+
+                                    <div className="flex flex-col items-start gap-3 pl-12">
+                                        {payload.options.map((opt: any, idx: number) => {
+                                            const value = typeof opt === 'string' ? opt : opt.value;
+                                            const label = typeof opt === 'string' ? opt : opt.label;
+                                            const icon = typeof opt === 'string' ? '' : opt.icon || '';
+                                            const desc =
+                                                typeof opt === 'string' ? '' : opt.description || '';
+
+                                            return (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => handleOptionClick(value, payload.id)}
+                                                    disabled={isBusy}
+                                                    className={`box-border flex flex-row items-center gap-[10px] px-[15px] py-3 min-w-[300px] bg-white border rounded-[16px] text-left transition-colors ${isBusy
+                                                            ? 'border-[#E2E2E2] opacity-60 cursor-not-allowed'
+                                                            : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB]'
+                                                        }`}
+                                                >
+                                                    <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929]">
+                                                        {label}
+                                                    </span>
+                                                    {icon && <span className="text-[14px]">{icon}</span>}
+                                                    {desc && (
+                                                        <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929]">
+                                                            {desc}
+                                                        </span>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+
+                                        {(payload.showBack ?? true) && (
+                                            <button
+                                                type="button"
+                                                onClick={handleBackClick}
+                                                disabled={isBusy}
+                                                className={`box-border flex flex-row items-center gap-1 px-[15px] py-3 w-[81px] h-[44px] bg-white border rounded-[16px] ${isBusy
+                                                        ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
+                                                        : 'border-[#E2E8F0] hover:bg-[#F9FAFB]'
+                                                    }`}
+                                            >
+                                                <span className="font-['Satoshi_Variable'] font-medium text-[14px] leading-[20px] tracking-[-0.1px] text-[#292929]">
+                                                    Back
+                                                </span>
+                                                <Undo2 className="w-4 h-4 text-[#1C274C]" />
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
-                            </div>
-                        );
+                            );
+                        }
+
+                        if (payload?.type === 'recommendations') {
+                            return (
+                                <div key={m.id} className="flex justify-start">
+                                    <div className="flex items-start gap-2 max-w-[80%]">
+                                        <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
+                                            <span className="font-bold text-[16px] text-[#008CFF]">
+                                                OTD
+                                            </span>
+                                        </div>
+                                        <div className="flex flex-col gap-2">
+                                            <div className="px-4 py-3 bg-white rounded-[20px] rounded-tl-none shadow-sm">
+                                                <p className="font-satoshi font-medium text-sm text-[#111827]">
+                                                    {payload.summary}
+                                                </p>
+                                                <div className="mt-4 flex flex-wrap gap-6">
+                                                    {payload.vehicles.map((v, idx) => renderVehicleCard(v, idx))}
+                                                </div>
+
+
+
+                                            </div>
+                                            <span className="font-satoshi text-xs text-[#B1B1B1] px-1">
+                                                {time}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        }
+
+                        return null;
                     })}
 
                     {status === 'streaming' && (
                         <div className="flex justify-start">
                             <div className="flex items-start gap-2">
                                 <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center">
-                                    <svg width="33" height="13" viewBox="0 0 33 13" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M6.31959 12.3043C5.42359 12.3043 4.59159 12.1496 3.82359 11.8403C3.05559 11.531 2.38359 11.099 1.80759 10.5443C1.24226 9.97897 0.799593 9.32297 0.479593 8.5763C0.159593 7.82964 -0.000406682 7.01897 -0.000406682 6.1443C-0.000406682 5.26964 0.15426 4.45897 0.463593 3.7123C0.783593 2.96564 1.22626 2.31497 1.79159 1.7603C2.36759 1.20564 3.03959 0.773637 3.80759 0.464304C4.57559 0.154971 5.41293 0.000304222 6.31959 0.000304222C7.22626 0.000304222 8.06359 0.154971 8.83159 0.464304C9.59959 0.773637 10.2663 1.20564 10.8316 1.7603C11.4076 2.31497 11.8503 2.96564 12.1596 3.7123C12.4796 4.45897 12.6396 5.26964 12.6396 6.1443C12.6396 7.01897 12.4796 7.82964 12.1596 8.5763C11.8396 9.32297 11.3916 9.97897 10.8156 10.5443C10.2503 11.099 9.58359 11.531 8.81559 11.8403C8.04759 12.1496 7.21559 12.3043 6.31959 12.3043ZM6.31959 10.0643C6.86359 10.0643 7.36493 9.9683 7.82359 9.7763C8.29293 9.5843 8.70359 9.31764 9.05559 8.9763C9.40759 8.6243 9.67959 8.2083 9.87159 7.7283C10.0636 7.2483 10.1596 6.7203 10.1596 6.1443C10.1596 5.5683 10.0636 5.04564 9.87159 4.5763C9.67959 4.0963 9.40759 3.6803 9.05559 3.3283C8.70359 2.9763 8.29293 2.70964 7.82359 2.5283C7.36493 2.3363 6.86359 2.2403 6.31959 2.2403C5.77559 2.2403 5.26893 2.3363 4.79959 2.5283C4.34093 2.70964 3.93559 2.9763 3.58359 3.3283C3.23159 3.6803 2.95959 4.0963 2.76759 4.5763C2.57559 5.04564 2.47959 5.5683 2.47959 6.1443C2.47959 6.7203 2.57559 7.2483 2.76759 7.7283C2.95959 8.2083 3.23159 8.6243 3.58359 8.9763C3.93559 9.31764 4.34093 9.5843 4.79959 9.7763C5.26893 9.9683 5.77559 10.0643 6.31959 10.0643ZM15.9461 12.1123V2.3523H12.9221V0.192304H21.4021V2.3523H18.4261V12.1123H15.9461ZM22.5182 12.1123V0.192304H26.4062C27.6969 0.192304 28.8169 0.448304 29.7662 0.960304C30.7156 1.4723 31.4516 2.1763 31.9742 3.0723C32.4969 3.9683 32.7582 4.9923 32.7582 6.1443C32.7582 7.2963 32.4969 8.32564 31.9742 9.2323C31.4516 10.1283 30.7156 10.8323 29.7662 11.3443C28.8169 11.8563 27.6969 12.1123 26.4062 12.1123H22.5182ZM24.9982 9.9523H26.4702C27.2489 9.9523 27.9209 9.79764 28.4862 9.4883C29.0516 9.1683 29.4889 8.72564 29.7982 8.1603C30.1182 7.5843 30.2782 6.9123 30.2782 6.1443C30.2782 5.36564 30.1182 4.69364 29.7982 4.1283C29.4889 3.56297 29.0516 3.12564 28.4862 2.8163C27.9209 2.50697 27.2489 2.3523 26.4702 2.3523H24.9982V9.9523Z" fill="#008CFF" />
-                                    </svg>
-
+                                    <span className="font-bold text-[16px] text-[#008CFF]">
+                                        OTD
+                                    </span>
                                 </div>
-                                <div className="px-3 py-3 bg-white dark:bg-secondary rounded-2xl rounded-tl-none">
+                                <div className="px-4 py-3 bg-white rounded-[20px] rounded-tl-none">
                                     <div className="flex gap-1">
                                         <span className="w-2 h-2 bg-[#737373] rounded-full animate-bounce" />
                                         <span
@@ -223,33 +530,31 @@ export default function ChatPage() {
                 </div>
             </div>
 
-            {/* Input Container */}
-
-            {!recommendationsComplete && ( <>
-            <div className="px-10 py-6">
-                <div className="max-w-[1065px] mx-auto">
-                    <form onSubmit={onSubmit}>
-                        <div className="flex items-center gap-2 px-4 py-4 bg-white dark:bg-card rounded-[24px] border border-[#E2E8F0] dark:border-border shadow-lg">
-                            <Input
-                                value={text}
-                                onChange={(e) => setText(e.target.value)}
-                                placeholder="Message to OutTheDoor..."
-                                className="flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 font-satoshi text-base text-[#475569] dark:text-foreground placeholder:text-[#94A3B8] bg-transparent"
-                                disabled={status === 'submitted' || status === 'streaming'}
-                            />
-                            <Button
-                                type="submit"
-                                disabled={!text.trim() || status === 'submitted' || status === 'streaming'}
-                                className="px-[18px] py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-sm h-auto disabled:opacity-50"
-                            >
-                                <Send className="w-3.5 h-3.5 mr-1.5" />
-                                Send
-                            </Button>
-                        </div>
-                    </form>
+            {!recommendationsComplete && (
+                <div className="px-10 py-6">
+                    <div className="max-w-[1065px] mx-auto">
+                        <form onSubmit={onSubmit}>
+                            <div className="flex items-center gap-2 px-4 py-4 bg-white dark:bg-card rounded-[24px] border border-[#E2E8F0] dark:border-border shadow-lg">
+                                <Input
+                                    value={text}
+                                    onChange={(e) => setText(e.target.value)}
+                                    placeholder="Message to OutTheDoor..."
+                                    className="flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 font-satoshi text-base text-[#475569] dark:text-foreground placeholder:text-[#94A3B8] bg-transparent"
+                                    disabled={isBusy}
+                                />
+                                <Button
+                                    type="submit"
+                                    disabled={!text.trim() || isBusy}
+                                    className="px-[18px] py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-sm h-auto disabled:opacity-50"
+                                >
+                                    <Send className="w-3.5 h-3.5 mr-1.5" />
+                                    Send
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </div>
-            </>)}
+            )}
         </div>
     );
 }
