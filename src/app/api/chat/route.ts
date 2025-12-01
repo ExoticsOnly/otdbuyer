@@ -13,29 +13,9 @@ export const maxDuration = 30;
 
 const preferenceSchema = z.object({
   carType: z.string().optional(),
-  fuelType: z
-    .enum([
-      "Gasoline",
-      "Diesel",
-      "Hybrid",
-      "Electric",
-      "No Preference",
-      "Unknown",
-    ])
-    .optional(),
-  condition: z
-    .enum(["New", "Used"])
-    .optional(),
-  mileageBucket: z
-    .enum([
-      "0-10,000 miles",
-      "10,001-30,000 miles",
-      "30,001-60,000 miles",
-      "60,001-100,000 miles",
-      "100,001+ miles",
-      "Unknown",
-    ])
-    .optional(),
+  fuelType: z.string().optional(),
+  condition: z.string().optional(),
+  mileageBucket: z.string().optional(),
   brand: z.string().nullable().optional(), // <-- allow null
   usage: z
     .enum([
@@ -48,8 +28,6 @@ const preferenceSchema = z.object({
     ])
     .optional(),
 });
-
-
 
 async function extractPreferencesFromText(text: string) {
   const { text: raw } = await generateText({
@@ -84,7 +62,6 @@ async function extractPreferencesFromText(text: string) {
   // runtime validation / cleanup
   return preferenceSchema.partial().catchall(z.any()).parse(parsed);
 }
-
 
 // POST /api/chat
 export async function POST(req: NextRequest) {
@@ -162,16 +139,34 @@ export async function POST(req: NextRequest) {
     delete allAnswers[backFromQuestionId];
   }
 
+  const normalizeCarType = (raw?: string | null) => {
+    if (!raw) return null;
+    const v = raw.trim().toLowerCase();
+    if (v.includes("suv")) return "SUV";
+    if (v.includes("hatch")) return "Hatchback";
+    if (v.includes("coupe")) return "Coupe";
+    if (v.includes("truck") || v.includes("pickup")) return "Truck";
+    if (v.includes("sedan") || v.includes("saloon")) return "Sedan";
+    return null;
+  };
+
+  const normalizeCondition = (raw?: string | null) => {
+    if (!raw) return null;
+    const v = raw.trim().toLowerCase();
+    if (v.includes("new")) return "New";
+    if (v.includes("used") || v.includes("pre-owned") || v.includes("preowned"))
+      return "Used";
+    return null;
+  };
+
   if (firstFreeText) {
     const prefs = await extractPreferencesFromText(firstFreeText);
 
-    if (
-      !allAnswers["car-type"] &&
-      prefs.carType &&
-      prefs.carType !== "Unknown"
-    ) {
-      allAnswers["car-type"] = prefs.carType;
+    if (!allAnswers["car-type"]) {
+      const ct = normalizeCarType(prefs.carType as string | undefined);
+      if (ct) allAnswers["car-type"] = ct;
     }
+
     if (
       !allAnswers["fuel-type"] &&
       prefs.fuelType &&
@@ -179,12 +174,12 @@ export async function POST(req: NextRequest) {
     ) {
       allAnswers["fuel-type"] = prefs.fuelType;
     }
-    if (
-      !allAnswers.condition &&
-      prefs.condition
-    ) {
-      allAnswers.condition = prefs.condition;
+
+    if (!allAnswers.condition) {
+      const cond = normalizeCondition(prefs.condition as string | undefined);
+      if (cond) allAnswers.condition = cond;
     }
+
     if (
       !allAnswers.mileage &&
       prefs.mileageBucket &&
@@ -192,28 +187,42 @@ export async function POST(req: NextRequest) {
     ) {
       allAnswers.mileage = prefs.mileageBucket;
     }
+
     if (!allAnswers.brand && prefs.brand) {
       allAnswers.brand = prefs.brand;
     }
+
     if (!allAnswers.usage && prefs.usage && prefs.usage !== "Unknown") {
       allAnswers.usage = prefs.usage;
     }
   }
-const order: QuestionId[] = [
-  "car-type",
-  "fuel-type",
-  "condition",
-  "mileage",
-  "brand-category",
-  "brand",
-  "usage-intent", // ask this before final usage
-  "usage",
-];
 
+  const order: QuestionId[] = [
+    "car-type",
+    "fuel-type",
+    "condition",
+    "mileage",
+    "brand-category",
+    "brand",
+    "usage-intent", // ask this before final usage
+    "usage",
+  ];
 
-  // If no questionId yet → start at first question
+  // If no structured question yet, choose the first unanswered one
   if (!lastQuestionId && !backFromQuestionId) {
-    return jsonQuestion("car-type");
+    const firstUnanswered =
+      (order.find((qid) => !allAnswers[qid]) as QuestionId | undefined) ?? null;
+
+    if (!firstUnanswered) {
+      const recs = await buildRecommendations(allAnswers);
+      return NextResponse.json({
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: JSON.stringify(recs),
+      });
+    }
+
+    return jsonQuestion(firstUnanswered);
   }
 
   // After we have at least one answer (or inferred prefs), see how many cars match so far
@@ -229,14 +238,27 @@ const order: QuestionId[] = [
     });
   }
 
-  // Otherwise, keep asking the next question (up to the last one)
-  let nextId: QuestionId;
+  // Otherwise, keep asking the next unanswered question (up to the last one)
+  let nextId: QuestionId | null = null;
+
   if (backFromQuestionId) {
+    // user hit Back: go to previous in order, regardless of answers
     const idx = order.indexOf(backFromQuestionId);
     nextId = idx > 0 ? order[idx - 1] : "car-type";
   } else {
-    const idx = order.indexOf(lastQuestionId as QuestionId);
-    nextId = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : "usage";
+    // find the first question in order that does NOT have an answer yet
+    nextId =
+      (order.find((qid) => !allAnswers[qid]) as QuestionId | undefined) ?? null;
+  }
+
+  // if everything is answered, just build recommendations
+  if (!nextId) {
+    const recs = await buildRecommendations(allAnswers);
+    return NextResponse.json({
+      id: crypto.randomUUID(),
+      role: "assistant",
+      content: JSON.stringify(recs),
+    });
   }
 
   const q = buildQuestion(nextId);
@@ -254,7 +276,7 @@ function buildQuestion(id: QuestionId) {
   const map: Record<QuestionId, { question: string; options: string[] }> = {
     "car-type": {
       question: "What type of car are you looking for?",
-      options: ["Sedan", "SUV", "Hatchback", "Coupe", "Truck"],
+      options: ["Sedan", "SUV", "Hatchback", "Coupe", "Truck", "No Preference"],
     },
     "fuel-type": {
       question: "What fuel type do you prefer?",
@@ -271,7 +293,6 @@ function buildQuestion(id: QuestionId) {
         "10k - 50k miles - Lightly used, well maintained.",
         "50k - 100k miles - Affordable with moderate usage.",
         "100k+ miles - Budget-friendly, often older models.",
-        "100,001+ miles",
       ],
     },
     brand: {
@@ -287,7 +308,12 @@ function buildQuestion(id: QuestionId) {
     },
     "usage-intent": {
       question: "How do you plan to use your car?",
-      options: ["Family - Roomy and safe for family trips", "Work - Reliable for professional use and commuting.", "Fun - Exciting and sporty for enjoyment.", "Commuting - Efficient and easy to drive daily."],
+      options: [
+        "Family - Roomy and safe for family trips",
+        "Work - Reliable for professional use and commuting.",
+        "Fun - Exciting and sporty for enjoyment.",
+        "Commuting - Efficient and easy to drive daily.",
+      ],
     },
     usage: {
       question: "What will you mainly use the car for?",
@@ -400,7 +426,8 @@ async function buildRecommendations(
 
   if (answers["mileage"]) {
     const m = answers["mileage"];
-    if (m === "<10k miles - almost new with minimal mileage.") where.mileage = { lte: 10000 };
+    if (m === "<10k miles - almost new with minimal mileage.")
+      where.mileage = { lte: 10000 };
     else if (m === "10k - 50k miles - Lightly used, well maintained.")
       where.mileage = { gte: 10001, lte: 50000 };
     else if (m === "50k - 100k miles - Affordable with moderate usage.")

@@ -207,20 +207,27 @@ const order: QuestionId[] = [
   "usage",
 ];
 
-  let nextId: QuestionId;
+  const answers = state.answers as Partial<Record<QuestionId, string>>;
+
+  let nextId: QuestionId | null;
   if (lastQ === null) {
-    nextId = "car-type";
+    nextId =
+      (order.find((qid) => !answers[qid]) as QuestionId | undefined) ??
+      "car-type";
   } else {
-    const idx = order.indexOf(lastQ);
-    // Hard guard: if somehow not found, default to "fuel-type" once
-    nextId = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : "fuel-type";
+    nextId =
+      (order.find((qid) => !answers[qid]) as QuestionId | undefined) ?? null;
   }
+
+  // if everything is answered, do nothing (maybeFetchRecs will handle recs)
+  if (!nextId) return {};
+
 
   const questionMap: Record<QuestionId, { question: string; options: any[] }> =
     {
       "car-type": {
         question: "What type of car are you looking for?",
-        options: ["Sedan", "SUV", "Hatchback", "Coupe", "Truck"],
+        options: ["Sedan", "SUV", "Hatchback", "Coupe", "Truck", "No Preference"],
       },
       "fuel-type": {
         question: "What fuel type do you prefer?",
