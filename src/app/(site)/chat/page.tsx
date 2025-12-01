@@ -2,8 +2,6 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport } from 'ai';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Send, Check, User, Undo2 } from 'lucide-react';
@@ -24,7 +22,7 @@ type QuestionPayload = {
 };
 
 type VehiclePayload = {
-    id: number;                // matches CarListing.id
+    id: number; // matches CarListing.id
     displayName: string;
     make: string | null;
     model: string | null;
@@ -38,7 +36,8 @@ type VehiclePayload = {
     engine: string | null;
     exteriorColor: string | null;
     interiorColor: string | null;
-    thumbnail: string | null;  // CarListing.thumbnail
+    thumbnail: string | null; // CarListing.thumbnail
+    images: string[] | null;
     seats: number | null;
     driveType: string | null;
     hasAccident: boolean | null;
@@ -54,42 +53,84 @@ type RecommendationsPayload = {
 
 type AssistantPayload = QuestionPayload | RecommendationsPayload;
 
+type ChatMessage = {
+    id: string;
+    role: 'user' | 'assistant';
+    text: string; // raw text or JSON string
+};
+
+const getUserDisplayText = (raw: string) => {
+    try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+            if ('answer' in parsed) return String(parsed.answer);
+            if ('backFromQuestionId' in parsed) return 'Back';
+        }
+    } catch {
+        // not JSON, treat as plain text
+    }
+    return raw;
+};
+
+
 export default function ChatPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const initial = searchParams.get('initial') || '';
+    const threadId = searchParams.get('threadId') || 'default-thread';
 
-    const { messages, sendMessage, status, setMessages, stop } = useChat({
-        id: 'outthedoor-chat',
-        transport: new DefaultChatTransport({
-            api: '/api/chat',
-        }),
-    });
-
-
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [status, setStatus] = useState<'idle' | 'submitting'>('idle');
     const [text, setText] = useState(initial);
     const hasSentInitialRef = useRef(false);
     const messagesContainerRef = useRef<HTMLDivElement | null>(null);
     const [questionHistory, setQuestionHistory] = useState<string[]>([]);
 
-    const isBusy = status === 'submitted' || status === 'streaming';
+    const isBusy = status === 'submitting';
 
-    // NEW: hard click locks to prevent double-send regardless of status timing[web:35]
-    const optionClickLockRef = useRef(false);
-    const submitLockRef = useRef(false);
-    const backClickLockRef = useRef(false);
+    async function sendToApi(userText: string) {
+        setStatus('submitting');
 
-    // 1) Initial message
+        try {
+            const uiMessages = [
+                ...messages.map((m) => ({
+                    id: m.id,
+                    role: m.role,
+                    text: m.text,
+                })),
+                { id: crypto.randomUUID(), role: 'user' as const, text: userText },
+            ];
+
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: uiMessages, threadId }),
+            });
+
+            const data = await res.json(); // { id, role, content }
+
+            setMessages((prev) => [
+                ...prev,
+                { id: crypto.randomUUID(), role: 'user', text: userText },
+                { id: data.id, role: data.role, text: data.content },
+            ]);
+        } catch (e) {
+            console.error('sendToApi error', e);
+        } finally {
+            setStatus('idle');
+        }
+    }
+
+    // Initial message from ?initial=
     useEffect(() => {
         if (!initial) return;
         if (hasSentInitialRef.current) return;
         hasSentInitialRef.current = true;
 
-        stop(); // NEW: ensure no old stream is still updating messages[web:13]
-        sendMessage({ role: 'user', text: initial } as any);
+        sendToApi(initial);
         setText('');
-    }, [initial, sendMessage, stop]);
-
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [initial]);
 
     const formatTime = () => {
         const now = new Date();
@@ -100,34 +141,13 @@ export default function ChatPage() {
         });
     };
 
-    const getAssistantPayload = (m: any): AssistantPayload | null => {
+    const getAssistantPayload = (m: ChatMessage): AssistantPayload | null => {
         if (m.role !== 'assistant') return null;
 
-        let raw: string | null = null;
-
-        if (Array.isArray(m.parts) && m.parts.length > 0) {
-            const textParts = m.parts.filter(
-                (p: any) => p?.type === 'text' && typeof p.text === 'string',
-            );
-            if (textParts.length > 0) {
-                raw = textParts[textParts.length - 1].text;
-            }
-        }
-
-        if (!raw) {
-            if (typeof m.text === 'string') raw = m.text;
-            else if (typeof m.content === 'string') raw = m.content;
-        }
-        if (!raw) return null;
-
-        const text = raw.trim();
-
-        // NEW: try to find the first complete JSON object within the text,
-        // ignoring anything before/after it.
+        const text = m.text.trim();
         const firstBrace = text.indexOf('{');
         if (firstBrace === -1) return null;
 
-        // Walk backwards from the end, shrinking until a valid JSON parses.
         for (let end = text.length - 1; end >= firstBrace; end--) {
             if (text[end] !== '}') continue;
             const candidate = text.slice(firstBrace, end + 1);
@@ -137,21 +157,21 @@ export default function ChatPage() {
                     return parsed as AssistantPayload;
                 }
             } catch {
-                // keep shrinking from the right until we find a valid object
+                // ignore
             }
         }
 
         return null;
     };
 
-
-    const recommendationsComplete = useMemo(() => {
-        const msgs = messages as any[];
-        return msgs.some((m) => {
-            const payload = getAssistantPayload(m);
-            return payload?.type === 'recommendations';
-        });
-    }, [messages]);
+    const recommendationsComplete = useMemo(
+        () =>
+            messages.some((m) => {
+                const payload = getAssistantPayload(m);
+                return payload?.type === 'recommendations';
+            }),
+        [messages],
+    );
 
     useEffect(() => {
         const el = messagesContainerRef.current;
@@ -159,7 +179,6 @@ export default function ChatPage() {
         el.scrollTop = el.scrollHeight;
     }, [messages, status]);
 
-    // 2) Text submit
     const onSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (recommendationsComplete) return;
@@ -167,12 +186,10 @@ export default function ChatPage() {
         const value = text.trim();
         if (!value) return;
 
-        stop(); // NEW: cancel any slow previous stream so it can't overwrite this one[web:13][web:50]
-        await sendMessage({ role: 'user', text: value } as any);
+        await sendToApi(value);
         setText('');
     };
 
-    // 3) Option click
     const handleOptionClick = async (
         opt: string | QuestionOption,
         questionId: string,
@@ -187,16 +204,9 @@ export default function ChatPage() {
         );
 
         const payload = { questionId, answer: value };
-
-        stop(); // NEW: abort any previous /api/chat stream before starting a new one[web:7][web:13]
-        await sendMessage({
-            role: 'user',
-            text: JSON.stringify(payload),
-        } as any);
+        await sendToApi(JSON.stringify(payload));
     };
 
-
-    // 4) Back click
     const handleBackClick = async () => {
         if (!questionHistory.length) return;
         if (isBusy) return;
@@ -205,20 +215,11 @@ export default function ChatPage() {
         setQuestionHistory((prev) => prev.slice(0, -1));
 
         const payload = { backFromQuestionId: lastId };
-
-        stop(); // NEW
-        await sendMessage({
-            role: 'user',
-            text: JSON.stringify(payload),
-        } as any);
+        await sendToApi(JSON.stringify(payload));
     };
-
-
- 
 
     const renderVehicleCard = (v: VehiclePayload, index: number) => {
         const titleParts = [v.year, v.make, v.model].filter(Boolean).join(' ');
-        const router = useRouter(); // already defined above in your component
 
         const specs: { label: string; value: string }[] = [
             {
@@ -227,26 +228,27 @@ export default function ChatPage() {
             },
             {
                 label: 'Fuel Type',
-                value: v.fuelType || '—',
+                value: v.fuelType || 'Hybrid',
             },
             {
                 label: 'Year',
-                value: v.year ? String(v.year) : '—',
+                value: v.year ? String(v.year) : 'New',
             },
             {
-                label: 'Mileage',
+                label: 'Fuel Type', // this row in Figma is actually mileage text
                 value:
-                    v.mileage != null ? `${v.mileage.toLocaleString()} Miles` : '<10k Miles',
+                    v.mileage != null
+                        ? `${v.mileage.toLocaleString()} Miles`
+                        : '<10k Miles',
             },
             {
                 label: 'Price',
-                value: v.price != null ? `$${v.price.toLocaleString()}` : '—',
+                value: v.price != null ? `$${v.price.toLocaleString()}` : '$28,500',
             },
         ];
-
         const handleViewListing = () => {
             if (!v.id) return;
-            router.push(`/find-your-car/${v.id}`);
+            window.open(`/find-your-car/${v.id}`, "_blank");
         };
 
         return (
@@ -255,17 +257,15 @@ export default function ChatPage() {
                 className="box-border flex flex-col items-start p-10 gap-6 w-full max-w-[664px] bg-white border border-[#E8E8E8] rounded-[35px]"
             >
                 <div className="flex flex-col items-start gap-6 w-full max-w-[584px]">
-                    {/* Title */}
                     <h3 className="w-full font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242]">
-                        {`Recommendation ${index + 1}: ${titleParts || 'Vehicle'}`}
+                        {`Recommendation ${index + 1}: ${titleParts || v.displayName || 'Vehicle'}`}
                     </h3>
 
-                    {/* Image from CarListing.thumbnail */}
                     <div className="w-full h-[247px] rounded-[17.1289px] overflow-hidden bg-[#F3F4F6]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {v.thumbnail ? (
                             <img
-                                src={v.thumbnail}
+                                src={v.thumbnail ? v.thumbnail : v?.images?.[0]}
                                 alt={v.displayName}
                                 className="w-full h-full object-cover"
                             />
@@ -274,14 +274,13 @@ export default function ChatPage() {
                         )}
                     </div>
 
-                    {/* Specs */}
                     <div className="flex flex-col items-start gap-2 py-3 w-full">
                         {specs.map((spec) => (
                             <div
                                 key={spec.label}
                                 className="flex flex-row items-center gap-3 h-[28px]"
                             >
-                                {/* Icon placeholder; replace with real icons if you like */}
+                                {/* icon dot */}
                                 <div className="w-6 h-6 flex items-center justify-center rounded">
                                     <span className="w-3 h-3 rounded-full bg-[#1C274C]" />
                                 </div>
@@ -299,7 +298,6 @@ export default function ChatPage() {
                         ))}
                     </div>
 
-                    {/* View listing */}
                     <button
                         type="button"
                         onClick={handleViewListing}
@@ -313,20 +311,7 @@ export default function ChatPage() {
     };
 
 
-
-
-    const getUserDisplayText = (raw: string) => {
-        try {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-                if ('answer' in parsed) return String(parsed.answer);
-                if ('backFromQuestionId' in parsed) return 'Back';
-            }
-        } catch {
-            // not JSON
-        }
-        return raw;
-    };
+    const time = formatTime();
 
     return (
         <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background">
@@ -337,8 +322,9 @@ export default function ChatPage() {
                 </h1>
                 <Button
                     onClick={() => {
-                        setMessages([] as any);
+                        setMessages([]);
                         setText('');
+                        setQuestionHistory([]);
                         hasSentInitialRef.current = false;
                         router.push('/chat');
                     }}
@@ -355,16 +341,9 @@ export default function ChatPage() {
                 className="flex-1 overflow-y-auto px-10 py-8"
             >
                 <div className="max-w-[1360px] mx-auto space-y-6">
-                    {(messages as any[]).map((m) => {
-                        const time = formatTime();
-
+                    {messages.map((m) => {
                         if (m.role === 'user') {
-                            let rawText: string;
-                            if (typeof m.text === 'string') rawText = m.text;
-                            else if (typeof m.content === 'string') rawText = m.content;
-                            else rawText = JSON.stringify(m);
-
-                            const textContent = getUserDisplayText(rawText);
+                            const textContent = getUserDisplayText(m.text);
 
                             return (
                                 <div key={m.id} className="flex justify-end">
@@ -485,11 +464,10 @@ export default function ChatPage() {
                                                     {payload.summary}
                                                 </p>
                                                 <div className="mt-4 flex flex-wrap gap-6">
-                                                    {payload.vehicles.map((v, idx) => renderVehicleCard(v, idx))}
+                                                    {payload.vehicles.map((v, idx) =>
+                                                        renderVehicleCard(v, idx),
+                                                    )}
                                                 </div>
-
-
-
                                             </div>
                                             <span className="font-satoshi text-xs text-[#B1B1B1] px-1">
                                                 {time}
@@ -502,31 +480,6 @@ export default function ChatPage() {
 
                         return null;
                     })}
-
-                    {status === 'streaming' && (
-                        <div className="flex justify-start">
-                            <div className="flex items-start gap-2">
-                                <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center">
-                                    <span className="font-bold text-[16px] text-[#008CFF]">
-                                        OTD
-                                    </span>
-                                </div>
-                                <div className="px-4 py-3 bg-white rounded-[20px] rounded-tl-none">
-                                    <div className="flex gap-1">
-                                        <span className="w-2 h-2 bg-[#737373] rounded-full animate-bounce" />
-                                        <span
-                                            className="w-2 h-2 bg-[#737373] rounded-full animate-bounce"
-                                            style={{ animationDelay: '0.15s' }}
-                                        />
-                                        <span
-                                            className="w-2 h-2 bg-[#737373] rounded-full animate-bounce"
-                                            style={{ animationDelay: '0.3s' }}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
 
