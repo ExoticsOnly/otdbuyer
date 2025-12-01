@@ -3,10 +3,10 @@ import { Card as SemanticCard } from "semantic-ui-react";
 import styled from "styled-components";
 
 const BaseCard = styled(SemanticCard)`
-  background-color: ${(p) => p.theme.bg} !important;
+  background-color: ${(p: { theme: any }) => p.theme.bg} !important;
   border: 0px solid !important;
   border-radius: 30px !important;
-  color: ${(p) => p.theme.text} !important;
+  color: ${(p: { theme: any }) => p.theme.text} !important;
 `;
 
 const PrimaryCard = styled(BaseCard)`

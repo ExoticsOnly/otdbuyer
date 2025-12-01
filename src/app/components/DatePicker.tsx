@@ -5,8 +5,8 @@ import {
 import styled from "styled-components";
 
 const BaseDatePicker = styled(SemanticDatePicker)`
-  background-color: ${(p) => p.theme.bgLayout} !important;
-  color: ${(p) => p.theme.text} !important;
+  background-color: ${(p: { theme: any }) => p.theme.bgLayout} !important;
+  color: ${(p: { theme: any }) => p.theme.text} !important;
   width: 100% !important;
 
   & > * {
@@ -14,12 +14,12 @@ const BaseDatePicker = styled(SemanticDatePicker)`
   }
 
   .ui.popup {
-    background-color: ${(p) => p.theme.bgLayout} !important;;
+    background-color: ${(p: { theme: any }) => p.theme.bgLayout} !important;;
     border-radius: 8px;
 
     // Customize the calendar cells
     .ui.calendar .day {
-      color: ${(p) => p.theme.text} !important;
+      color: ${(p: { theme: any }) => p.theme.text} !important;
       font-weight: bold;
 
       &:hover {

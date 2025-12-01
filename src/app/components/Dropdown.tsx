@@ -18,9 +18,9 @@ interface IDropdown {
 const BaseDropdown = styled(SemanticDropdown)`
     &,
     div .item {
-        background-color: ${(p) => p.theme.layout} !important;
-        border-color: ${(p) => p.theme.layoutSecondary} !important;
-        color: ${(p) => p.theme.text} !important;
+        background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+        border-color: ${(p: { theme: any }) => p.theme.layoutSecondary} !important;
+        color: ${(p: { theme: any }) => p.theme.text} !important;
     }
 
     div .item:hover {

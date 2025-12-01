@@ -16,8 +16,8 @@ interface IButton {
 
 const BaseButton = styled(SemanticButton)`
     border-radius: 30px !important;
-    background-color: ${p => p.theme.layoutSecondary} !important;
-    color: ${p => p.theme.text} !important;
+    background-color: ${(p: { theme: any }) => p.theme.layoutSecondary} !important;
+    color: ${(p: { theme: any }) => p.theme.text} !important;
 `
 
 const DeleteButton = styled(BaseButton)`
@@ -31,7 +31,7 @@ const PrimaryButton = styled(BaseButton)`
 `
 
 const SecondaryButton = styled(BaseButton)`
-    background-color: ${p => p.theme.layoutSecondary} !important; 
+    background-color: ${(p: { theme: any }) => p.theme.layoutSecondary} !important; 
 `
 
 const Button = ({ children, error, primary, secondary, ...props }: IButton) => {

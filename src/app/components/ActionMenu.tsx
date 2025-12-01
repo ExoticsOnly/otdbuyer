@@ -8,7 +8,7 @@ const ActionItem = styled.div`
   padding: 5px 0px;
 
   &:hover {
-    background-color: ${(p) => p.theme.layoutSecondary};
+    background-color: ${(p: { theme: any }) => p.theme.layoutSecondary};
   }
 `;
 

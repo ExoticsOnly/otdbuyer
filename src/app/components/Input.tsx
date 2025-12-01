@@ -16,12 +16,12 @@ interface IInput {
 }
 
 const BaseInput = styled(SemanticInput)`
-  background: ${(p) => p.theme.layout} !important;
+  background: ${(p: { theme: any }) => p.theme.layout} !important;
   border-radius: 30px;
 
   input {
-    background: ${(p) => p.theme.layout} !important;
-    color: ${(p) => p.theme.text} !important;
+    background: ${(p: { theme: any }) => p.theme.layout} !important;
+    color: ${(p: { theme: any }) => p.theme.text} !important;
   }
 `;
 

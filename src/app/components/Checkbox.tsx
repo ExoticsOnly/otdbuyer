@@ -3,7 +3,7 @@ import styled from "styled-components";
 
 const BaseCheckbox = styled(SemanticCheckbox)`
   // & > * {
-  //     background: ${(p) => p.theme.bgLayout} !important;
+  //     background: ${(p: { theme: any }) => p.theme.bgLayout} !important;
   // }
 `;
 

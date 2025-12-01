@@ -16,12 +16,12 @@ interface IModal {
 }
 
 const BaseModal = styled(SemanticModal)`
-    background-color: ${p => p.theme.layout} !important;
-    color: ${p => p.theme.text} !important;
+    background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+    color: ${(p: { theme: any }) => p.theme.text} !important;
 
     & > * {
-        background-color: ${p => p.theme.layout} !important;
-        color: ${p => p.theme.text} !important;
+        background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+        color: ${(p: { theme: any }) => p.theme.text} !important;
     }
 
     .close.icon {

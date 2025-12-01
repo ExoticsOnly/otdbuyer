@@ -5,10 +5,10 @@ import styled from "styled-components";
 import { Row } from ".";
 
 const BaseMessage = styled(SemanticMessage)`
-  background-color: ${(p) => p.theme.layout} !important;
+  background-color: ${(p: { theme: any }) => p.theme.layout} !important;
   border-radius: 8px;
   bottom: 50px;
-  color: ${(p) => p.theme.text} !important;
+  color: ${(p: { theme: any }) => p.theme.text} !important;
   font-weight: 16px !important;
   left: 50%;
   position: fixed !important;

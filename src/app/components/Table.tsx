@@ -67,33 +67,33 @@ const BaseLabel = styled(Label)`
 `;
 
 const BaseTable = styled(SemanticTable)`
-  background-color: ${(p) => p.theme.layout} !important;
-  color: ${(p) => p.theme.text} !important;
+  background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+  color: ${(p: { theme: any }) => p.theme.text} !important;
 
   thead tr th {
-    background-color: ${(p) => p.theme.layout} !important;
-    color: ${(p) => p.theme.text} !important;
+    background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+    color: ${(p: { theme: any }) => p.theme.text} !important;
   }
 
   tfoot tr th {
-    background-color: ${(p) => p.theme.layout} !important;
-    color: ${(p) => p.theme.text} !important;
+    background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+    color: ${(p: { theme: any }) => p.theme.text} !important;
   }
 `;
 
 const StyledMenu = styled(Menu)`
-  background-color: ${(p) => p.theme.layout} !important;
+  background-color: ${(p: { theme: any }) => p.theme.layout} !important;
 
   .item {
-    color: ${(p) => p.theme.text} !important;
+    color: ${(p: { theme: any }) => p.theme.text} !important;
   }
 
   .icon.item {
-    background-color: ${(p) => p.theme.layoutSecondary} !important;
+    background-color: ${(p: { theme: any }) => p.theme.layoutSecondary} !important;
   }
 
   .active.item {
-    background-color: ${(p) => p.theme.active} !important;
+    background-color: ${(p: { theme: any }) => p.theme.active} !important;
     color: #fff !important;
   }
 `;

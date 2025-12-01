@@ -3,8 +3,8 @@ import { Popup as SemanticPopup } from "semantic-ui-react";
 import styled from "styled-components";
 
 const BasePopup = styled(SemanticPopup)`
-  background-color: ${(p) => p.theme.layout} !important;
-  color: ${(p) => p.theme.text} !important;
+  background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+  color: ${(p: { theme: any }) => p.theme.text} !important;
 `;
 
 const Popup = ({

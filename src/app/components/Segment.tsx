@@ -12,8 +12,8 @@ interface ISegment {
 }
 
 const BaseSegment: React.FC<ISegment> = styled(SemanticSegment)`
-  background-color: ${(p) => p.theme.layout} !important;
-  color: ${(p) => p.theme.text} !important;
+  background-color: ${(p: { theme: any }) => p.theme.layout} !important;
+  color: ${(p: { theme: any }) => p.theme.text} !important;
   display: flex;
   justify-content: space-between;
   margin-bottom: 0px !important;

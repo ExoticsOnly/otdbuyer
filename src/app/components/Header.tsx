@@ -10,7 +10,7 @@ import { useAppSelector } from "../redux/hooks";
 const Segment = styled(SemanticSegment)`
   align-items: center;
   border-radius: 0px !important;
-  background-color: ${(p) => p.theme.layout} !important;
+  background-color: ${(p: { theme: any }) => p.theme.layout} !important;
   display: flex;
   height: 96px;
   justify-content: space-between;
@@ -26,7 +26,7 @@ const Segment = styled(SemanticSegment)`
   }
 
   #mode-selector {
-    background-color: ${(p) => p.theme.layoutSecondary} !important;
+    background-color: ${(p: { theme: any }) => p.theme.layoutSecondary} !important;
     border-radius: 50%;
     cursor: pointer;
     height: 48px;
@@ -57,7 +57,7 @@ const Segment = styled(SemanticSegment)`
   }
 
   h1 {
-    color: ${(p) => p.theme.text} !important;
+    color: ${(p: { theme: any }) => p.theme.text} !important;
   }
 `;
 
