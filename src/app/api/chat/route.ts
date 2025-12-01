@@ -5,10 +5,86 @@ import { prisma } from "@/lib/prisma";
 import type { QuestionId } from "./types";
 import { createGroq } from "@ai-sdk/groq";
 import { generateText } from "ai";
+import { z } from "zod";
 
 const groq = createGroq({ apiKey: process.env.GROQ_API_KEY! });
 
 export const maxDuration = 30;
+
+const preferenceSchema = z.object({
+  carType: z.string().optional(),
+  fuelType: z
+    .enum([
+      "Gasoline",
+      "Diesel",
+      "Hybrid",
+      "Electric",
+      "No Preference",
+      "Unknown",
+    ])
+    .optional(),
+  condition: z
+    .enum(["New", "Used"])
+    .optional(),
+  mileageBucket: z
+    .enum([
+      "0-10,000 miles",
+      "10,001-30,000 miles",
+      "30,001-60,000 miles",
+      "60,001-100,000 miles",
+      "100,001+ miles",
+      "Unknown",
+    ])
+    .optional(),
+  brand: z.string().nullable().optional(), // <-- allow null
+  usage: z
+    .enum([
+      "Daily Commute",
+      "Long Trips",
+      "City Only",
+      "Family Use",
+      "Performance",
+      "Unknown",
+    ])
+    .optional(),
+});
+
+
+
+async function extractPreferencesFromText(text: string) {
+  const { text: raw } = await generateText({
+    model: groq("llama-3.1-8b-instant"),
+    temperature: 0.2,
+    prompt:
+      "You are a car-buying assistant.\n" +
+      "From the user's message, infer their preferences and respond with ONLY valid JSON.\n" +
+      "The JSON object MUST have this shape (keys are optional, but values must follow these choices):\n" +
+      `{
+  "carType": "Sedan|SUV|Hatchback|Coupe|Truck|Unknown",
+  "fuelType": "Gasoline|Diesel|Hybrid|Electric|No Preference|Unknown",
+  "condition": "New|Used",
+  "mileageBucket": "<10k miles - almost new with minimal mileage.|10k - 50k miles - Lightly used, well maintained.|50k - 100k miles - Affordable with moderate usage.|100k+ miles - Budget-friendly, often older models.|Unknown",
+  "brand": "string or null",
+  "usage": "Daily Commute|Long Trips|City Only|Family Use|Performance|Unknown"
+}\n` +
+      'If you are not sure about a value, use "Unknown" (or null for brand).\n' +
+      "Do NOT include any explanation or extra text, only the JSON object.\n\n" +
+      "User message:\n" +
+      text,
+  });
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    // if model fails, fall back to empty object
+    return {};
+  }
+
+  // runtime validation / cleanup
+  return preferenceSchema.partial().catchall(z.any()).parse(parsed);
+}
+
 
 // POST /api/chat
 export async function POST(req: NextRequest) {
@@ -49,8 +125,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Aggregate all answers from history
+  // Aggregate all answers from history + remember first free-text
   const allAnswers: Partial<Record<QuestionId, string>> = {};
+  let firstFreeText: string | null = null;
+
   for (const m of messages) {
     if (m.role !== "user") continue;
     const txt =
@@ -69,9 +147,13 @@ export async function POST(req: NextRequest) {
       ) {
         const qid = parsed.questionId as QuestionId;
         allAnswers[qid] = String(parsed.answer ?? "");
+        continue;
       }
     } catch {
-      // non-JSON, ignore
+      // non-JSON → treat as initial free text
+      if (!firstFreeText) {
+        firstFreeText = txt;
+      }
     }
   }
 
@@ -80,21 +162,61 @@ export async function POST(req: NextRequest) {
     delete allAnswers[backFromQuestionId];
   }
 
-  const order: QuestionId[] = [
-    "car-type",
-    "fuel-type",
-    "condition",
-    "mileage",
-    "brand",
-    "usage",
-  ];
+  if (firstFreeText) {
+    const prefs = await extractPreferencesFromText(firstFreeText);
+
+    if (
+      !allAnswers["car-type"] &&
+      prefs.carType &&
+      prefs.carType !== "Unknown"
+    ) {
+      allAnswers["car-type"] = prefs.carType;
+    }
+    if (
+      !allAnswers["fuel-type"] &&
+      prefs.fuelType &&
+      prefs.fuelType !== "Unknown"
+    ) {
+      allAnswers["fuel-type"] = prefs.fuelType;
+    }
+    if (
+      !allAnswers.condition &&
+      prefs.condition
+    ) {
+      allAnswers.condition = prefs.condition;
+    }
+    if (
+      !allAnswers.mileage &&
+      prefs.mileageBucket &&
+      prefs.mileageBucket !== "Unknown"
+    ) {
+      allAnswers.mileage = prefs.mileageBucket;
+    }
+    if (!allAnswers.brand && prefs.brand) {
+      allAnswers.brand = prefs.brand;
+    }
+    if (!allAnswers.usage && prefs.usage && prefs.usage !== "Unknown") {
+      allAnswers.usage = prefs.usage;
+    }
+  }
+const order: QuestionId[] = [
+  "car-type",
+  "fuel-type",
+  "condition",
+  "mileage",
+  "brand-category",
+  "brand",
+  "usage-intent", // ask this before final usage
+  "usage",
+];
+
 
   // If no questionId yet → start at first question
   if (!lastQuestionId && !backFromQuestionId) {
     return jsonQuestion("car-type");
   }
 
-  // After we have at least one answer, see how many cars match so far
+  // After we have at least one answer (or inferred prefs), see how many cars match so far
   const matchCount = await countMatchingListings(allAnswers);
 
   // If 3 or fewer cars match current filters → stop asking, show recs now
@@ -136,20 +258,20 @@ function buildQuestion(id: QuestionId) {
     },
     "fuel-type": {
       question: "What fuel type do you prefer?",
-      options: ["Petrol", "Diesel", "Hybrid", "Electric", "No Preference"],
+      options: ["Gasoline", "Diesel", "Hybrid", "Electric", "No Preference"],
     },
     condition: {
       question: "Do you want a new or used car?",
-      options: ["New", "Used", "Certified Pre-Owned", "No Preference"],
+      options: ["New", "Used"],
     },
     mileage: {
       question: "What mileage range are you comfortable with?",
       options: [
-        "0-10,000 km",
-        "10,001-30,000 km",
-        "30,001-60,000 km",
-        "60,001-100,000 km",
-        "100,001+ km",
+        "<10k miles - almost new with minimal mileage.",
+        "10k - 50k miles - Lightly used, well maintained.",
+        "50k - 100k miles - Affordable with moderate usage.",
+        "100k+ miles - Budget-friendly, often older models.",
+        "100,001+ miles",
       ],
     },
     brand: {
@@ -163,6 +285,10 @@ function buildQuestion(id: QuestionId) {
         "Honda",
       ],
     },
+    "usage-intent": {
+      question: "How do you plan to use your car?",
+      options: ["Family - Roomy and safe for family trips", "Work - Reliable for professional use and commuting.", "Fun - Exciting and sporty for enjoyment.", "Commuting - Efficient and easy to drive daily."],
+    },
     usage: {
       question: "What will you mainly use the car for?",
       options: [
@@ -171,6 +297,16 @@ function buildQuestion(id: QuestionId) {
         "City Only",
         "Family Use",
         "Performance",
+      ],
+    },
+    "brand-category": {
+      question: "Which brand category do you prefer?",
+      options: [
+        "American 🇺🇸",
+        "Japanese 🇯🇵",
+        "German 🇩🇪",
+        "Korean 🇰🇷",
+        "Any 🌐",
       ],
     },
   };
@@ -222,14 +358,14 @@ async function countMatchingListings(
 
   if (answers["mileage"]) {
     const m = answers["mileage"];
-    if (m === "0-10,000 km") where.mileage = { lte: 10000 };
-    else if (m === "10,001-30,000 km")
-      where.mileage = { gte: 10001, lte: 30000 };
-    else if (m === "30,001-60,000 km")
-      where.mileage = { gte: 30001, lte: 60000 };
-    else if (m === "60,001-100,000 km")
-      where.mileage = { gte: 60001, lte: 100000 };
-    else if (m === "100,001+ km") where.mileage = { gte: 100001 };
+    if (m === "<10k miles - almost new with minimal mileage.")
+      where.mileage = { lte: 10000 };
+    else if (m === "10k - 50k miles - Lightly used, well maintained.")
+      where.mileage = { gte: 10001, lte: 50000 };
+    else if (m === "50k - 100k miles - Affordable with moderate usage.")
+      where.mileage = { gte: 50001, lte: 100000 };
+    else if (m === "100k+ miles - Budget-friendly, often older models.")
+      where.mileage = { gte: 100001 };
   }
 
   return prisma.carListing.count({ where });
@@ -264,14 +400,13 @@ async function buildRecommendations(
 
   if (answers["mileage"]) {
     const m = answers["mileage"];
-    if (m === "0-10,000 km") where.mileage = { lte: 10000 };
-    else if (m === "10,001-30,000 km")
-      where.mileage = { gte: 10001, lte: 30000 };
-    else if (m === "30,001-60,000 km")
-      where.mileage = { gte: 30001, lte: 60000 };
-    else if (m === "60,001-100,000 km")
-      where.mileage = { gte: 60001, lte: 100000 };
-    else if (m === "100,001+ km") where.mileage = { gte: 100001 };
+    if (m === "<10k miles - almost new with minimal mileage.") where.mileage = { lte: 10000 };
+    else if (m === "10k - 50k miles - Lightly used, well maintained.")
+      where.mileage = { gte: 10001, lte: 50000 };
+    else if (m === "50k - 100k miles - Affordable with moderate usage.")
+      where.mileage = { gte: 50001, lte: 100000 };
+    else if (m === "100k+ miles - Budget-friendly, often older models.")
+      where.mileage = { gte: 100001 };
   }
 
   // 2) Try strict filters first

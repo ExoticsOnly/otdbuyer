@@ -219,33 +219,39 @@ export default function ChatPage() {
     };
 
     const renderVehicleCard = (v: VehiclePayload, index: number) => {
-        const titleParts = [v.year, v.make, v.model].filter(Boolean).join(' ');
+        const titleParts = [v.year, v.make, v.model].filter(Boolean).join(" ");
 
-        const specs: { label: string; value: string }[] = [
+        const specs: { label: string; value: string; icon: string }[] = [
             {
-                label: 'Body Style',
-                value: v.bodyType || 'Sedan',
+                label: "Body Style",
+                value: v.bodyType || "Sedan",
+                icon: "/assets/recommendations/bodyStyle.svg",
             },
             {
-                label: 'Fuel Type',
-                value: v.fuelType || 'Hybrid',
+                label: "Fuel Type",
+                value: v.fuelType || "Hybrid",
+                icon: "/assets/recommendations/fuelType.svg",
             },
             {
-                label: 'Year',
-                value: v.year ? String(v.year) : 'New',
+                label: "Year",
+                value: v.year ? String(v.year) : "New",
+                icon: "/assets/recommendations/year.svg",
             },
             {
-                label: 'Fuel Type', // this row in Figma is actually mileage text
+                label: "Mileage",
                 value:
                     v.mileage != null
                         ? `${v.mileage.toLocaleString()} Miles`
-                        : '<10k Miles',
+                        : "<10k Miles",
+                icon: "/assets/recommendations/mileage.svg",
             },
             {
-                label: 'Price',
-                value: v.price != null ? `$${v.price.toLocaleString()}` : '$28,500',
+                label: "Price",
+                value: v.price != null ? `$${v.price.toLocaleString()}` : "$28,500",
+                icon: "/assets/recommendations/price.svg",
             },
         ];
+
         const handleViewListing = () => {
             if (!v.id) return;
             window.open(`/find-your-car/${v.id}`, "_blank");
@@ -254,18 +260,19 @@ export default function ChatPage() {
         return (
             <div
                 key={v.id ?? index}
-                className="box-border flex flex-col items-start p-10 gap-6 w-full max-w-[664px] bg-white border border-[#E8E8E8] rounded-[35px]"
+                className="box-border flex flex-col items-start p-10 gap-6 w-[664px] h-[691px] bg-white dark:bg-card border border-[#E8E8E8] dark:border-border rounded-[35px]"
             >
-                <div className="flex flex-col items-start gap-6 w-full max-w-[584px]">
-                    <h3 className="w-full font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242]">
-                        {`Recommendation ${index + 1}: ${titleParts || v.displayName || 'Vehicle'}`}
+                <div className="flex flex-col items-start gap-6 w-[584px] h-[589px]">
+                    <h3 className="w-full h-[28px] font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
+                        {`Recommendation ${index + 1}: ${titleParts || v.displayName || "Vehicle"
+                            }`}
                     </h3>
 
-                    <div className="w-full h-[247px] rounded-[17.1289px] overflow-hidden bg-[#F3F4F6]">
+                    <div className="w-[584px] h-[687px] min-h-[287px] rounded-[17.1289px] overflow-hidden bg-[#F3F4F6] dark:bg-muted">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {v.thumbnail ? (
                             <img
-                                src={v.thumbnail ? v.thumbnail : v?.images?.[0]}
+                                src={v.thumbnail}
                                 alt={v.displayName}
                                 className="w-full h-full object-cover"
                             />
@@ -274,24 +281,28 @@ export default function ChatPage() {
                         )}
                     </div>
 
-                    <div className="flex flex-col items-start gap-2 py-3 w-full">
+                    <div className="flex flex-col items-start gap-2 py-3 w-[584px] h-[196px]">
                         {specs.map((spec) => (
                             <div
                                 key={spec.label}
-                                className="flex flex-row items-center gap-3 h-[28px]"
+                                className="flex flex-row items-center gap-3 h-[28px] w-[256px]"
                             >
-                                {/* icon dot */}
                                 <div className="w-6 h-6 flex items-center justify-center rounded">
-                                    <span className="w-3 h-3 rounded-full bg-[#1C274C]" />
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={spec.icon}
+                                        alt={spec.label}
+                                        className="w-6 h-6"
+                                    />
                                 </div>
 
-                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F]">
+                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
                                     {spec.label}
                                 </span>
-                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F]">
+                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
                                     :
                                 </span>
-                                <span className="font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242]">
+                                <span className="font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242] dark:text-foreground flex items-center">
                                     {spec.value}
                                 </span>
                             </div>
@@ -309,6 +320,8 @@ export default function ChatPage() {
             </div>
         );
     };
+
+
 
 
     const time = formatTime();
@@ -410,17 +423,17 @@ export default function ChatPage() {
                                                     type="button"
                                                     onClick={() => handleOptionClick(value, payload.id)}
                                                     disabled={isBusy}
-                                                    className={`box-border flex flex-row items-center gap-[10px] px-[15px] py-3 min-w-[300px] bg-white border rounded-[16px] text-left transition-colors ${isBusy
-                                                            ? 'border-[#E2E2E2] opacity-60 cursor-not-allowed'
-                                                            : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB]'
+                                                    className={`box-border flex flex-row items-center gap-[10px] px-[15px] py-3 min-w-[300px] bg-white dark:bg-secondary border rounded-[16px] text-left transition-colors ${isBusy
+                                                        ? 'border-[#E2E2E2] opacity-60 cursor-not-allowed'
+                                                        : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB]'
                                                         }`}
                                                 >
-                                                    <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929]">
+                                                    <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1]">
                                                         {label}
                                                     </span>
                                                     {icon && <span className="text-[14px]">{icon}</span>}
                                                     {desc && (
-                                                        <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929]">
+                                                        <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1]">
                                                             {desc}
                                                         </span>
                                                     )}
@@ -434,8 +447,8 @@ export default function ChatPage() {
                                                 onClick={handleBackClick}
                                                 disabled={isBusy}
                                                 className={`box-border flex flex-row items-center gap-1 px-[15px] py-3 w-[81px] h-[44px] bg-white border rounded-[16px] ${isBusy
-                                                        ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
-                                                        : 'border-[#E2E8F0] hover:bg-[#F9FAFB]'
+                                                    ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
+                                                    : 'border-[#E2E8F0] hover:bg-[#F9FAFB]'
                                                     }`}
                                             >
                                                 <span className="font-['Satoshi_Variable'] font-medium text-[14px] leading-[20px] tracking-[-0.1px] text-[#292929]">
@@ -459,15 +472,15 @@ export default function ChatPage() {
                                             </span>
                                         </div>
                                         <div className="flex flex-col gap-2">
-                                            <div className="px-4 py-3 bg-white rounded-[20px] rounded-tl-none shadow-sm">
-                                                <p className="font-satoshi font-medium text-sm text-[#111827]">
+                                            <div className="px-4 py-3 bg-white dark:bg-secondary rounded-[20px] rounded-tl-none shadow-sm">
+                                                <p className="font-satoshi font-medium text-sm text-[#111827] dark:text-[#B1B1B1]">
                                                     {payload.summary}
                                                 </p>
-                                                <div className="mt-4 flex flex-wrap gap-6">
-                                                    {payload.vehicles.map((v, idx) =>
-                                                        renderVehicleCard(v, idx),
-                                                    )}
+                                                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-8 min-w-max">
+                                                    {payload.vehicles.map((v, idx) => renderVehicleCard(v, idx))}
                                                 </div>
+
+
                                             </div>
                                             <span className="font-satoshi text-xs text-[#B1B1B1] px-1">
                                                 {time}
