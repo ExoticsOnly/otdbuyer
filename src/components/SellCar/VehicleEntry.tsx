@@ -101,10 +101,10 @@ export default function VehicleEntry({
 
     return (
         <>
-            <div className="flex items-center min-w-min justify-center p-4">
-                <div className="flex flex-col justify-center items-center p-10 sm:p-10 gap-8 w-full min-w-min max-w-[500px] rounded-xl bg-white dark:bg-[#070708] border border-border">
+            <div className="flex items-center min-w-min justify-center p-4 mt-10">
+                <div className="flex flex-col justify-start items-start p-10 sm:p-10 gap-8 w-full min-w-min max-w-[600px] rounded-xl bg-white dark:bg-[#070708] border border-border">
                     {/* Header */}
-                    <div className="flex flex-col justify-center items-start gap-2 max-w-[400px]">
+                    <div className="flex flex-col justify-center items-start gap-2 max-w-[600px]">
                         <h1
                             className={`font-bold text-[24px] leading-[32px] tracking-[-0.4px] ${isDark ? "text-white" : "text-[#2E2E2E]"
                                 }`}
@@ -125,7 +125,7 @@ export default function VehicleEntry({
 
                     {/* Form Content */}
                     <div className="flex flex-col items-start gap-5 w-full">
-                        <div className="flex flex-row justify-center items-start w-full h-[46px] relative">
+                        {/* <div className="flex flex-row justify-center items-start w-full h-[46px] relative">
                             <button
                                 onClick={() => setActiveTab("license")}
                                 className="flex-1 flex justify-center items-center py-2 relative"
@@ -185,7 +185,7 @@ export default function VehicleEntry({
                                     />
                                 )}
                             </button>
-                        </div>
+                        </div> */}
 
                         {/* Form Fields - License Plate Tab */}
                         {activeTab === "license" && (
@@ -234,7 +234,7 @@ export default function VehicleEntry({
 
                         {/* Form Fields - VIN Tab */}
                         {activeTab === "vin" && (
-                            <div className="flex flex-col items-start gap-4 w-full">
+                            <div className="flex flex-col items-start gap-4 w-full mb-0">
                                 <div className="flex flex-col items-start gap-2 w-full">
                                     <label
                                         className={`font-medium text-sm leading-5 tracking-[-0.2px] ${isDark ? "text-white" : "text-[#424242]"
@@ -256,6 +256,13 @@ export default function VehicleEntry({
                                 </div>
                             </div>
                         )}
+
+                        <a
+                            href="#"
+                            className="text-[14px] font-bold text-[#008CFF] underline"
+                        >
+                            Where is my VIN code?
+                        </a>
 
                         {/* Buttons */}
                         <div className="flex flex-row justify-center items-start gap-5 w-full mt-2">
@@ -327,11 +334,10 @@ export default function VehicleEntry({
 
                             {/* Message */}
                             <p
-                                className={`text-center font-normal text-sm leading-5 ${isDark ? "text-[#8E8E93]" : "text-[#424242]"
+                                className={`min-w-full text-center font-normal text-sm leading-5 ${isDark ? "text-[#8E8E93]" : "text-[#424242]"
                                     }`}
                             >
-                                You've already added 3 listings. Upgrade to a Commercial Dealer account to
-                                list unlimited vehicles and access more features.
+                                You've already added 3 listings. Upgrade to a Commercial Dealer account to list unlimited vehicles and access more features.
                             </p>
 
                             {/* Buttons */}

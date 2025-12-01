@@ -18,6 +18,8 @@ import ChatbotWidget from "@/components/ChatbotWidget/widget";
 
 import ContactSellerModal from "@/components/FindCar/ContactSellerModal";
 
+import FastPassModalManager from "@/components/FastPass/FastPassModalManager";
+
 export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -66,6 +68,8 @@ function IndividualListing({ data }: { data: any }) {
   const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [showFastPassModal, setShowFastPassModal] = useState(false);
+  
 
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
@@ -472,6 +476,7 @@ function IndividualListing({ data }: { data: any }) {
 
                   {/* CTA Button */}
                   <Button
+                    onClick={() => setShowFastPassModal(true)}
                     className="w-1/4 h-12 bg-[#008CFF] mb-5 hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base px-6 flex items-center justify-center gap-2"
                     style={{
                       fontFamily: 'Satoshi, sans-serif',
@@ -587,6 +592,21 @@ function IndividualListing({ data }: { data: any }) {
         isOpen={isContactModalOpen}
         onClose={() => setIsContactModalOpen(false)}
         dealerName={data?.dealerName}
+        listingId={data?.id}
+      />
+
+
+      <FastPassModalManager
+        isOpen={showFastPassModal}
+        onClose={() => setShowFastPassModal(false)}
+        vehicleData={{
+          year: data?.year?.toString() || "2018",
+          make: data?.make || "Hyundai",
+          model: data?.model || "Elantra",
+          trim: data?.trim || "Limited 2.0L Sedan",
+          engine: data?.engine || "2.0L I4",
+          image: data?.thumbnail || data?.images?.[0] || "",
+        }}
         listingId={data?.id}
       />
     </>

@@ -15,20 +15,12 @@ type Props = {
         year: string;
         make: string;
         model: string;
+        trim?: string;
+        engine?: string;
     };
     onEdit?: () => void;
     isDealerFlow?: boolean;
 };
-
-const DEALER_STEPS: Step[] = [
-    { label: "Vehicle Details", stepNumber: 1 },
-    { label: "Vehicle Color & Options", stepNumber: 2 },
-    { label: "Vehicle History", stepNumber: 3 },
-    { label: "Vehicle Condition", stepNumber: 4 },
-    { label: "Additional Information", stepNumber: 5 },
-    { label: "Upload Pictures", stepNumber: 6 },
-    { label: "OutTheDoor Price", stepNumber: 7 },
-];
 
 const PRIVATE_STEPS: Step[] = [
     { label: "Vehicle Details", stepNumber: 1 },
@@ -36,81 +28,143 @@ const PRIVATE_STEPS: Step[] = [
     { label: "Vehicle History", stepNumber: 3 },
     { label: "Vehicle Condition", stepNumber: 4 },
     { label: "Additional Information", stepNumber: 5 },
-    { label: "Upload Pictures", stepNumber: 6 },
-    { label: "Seller Information", stepNumber: 7 },
+    { label: "Upload Photo", stepNumber: 6 },
+    { label: "Contact information", stepNumber: 7 },
+    { label: "OutTheDoor Price", stepNumber: 8 },
+    { label: "Payment Method", stepNumber: 9 }
 ];
+
+const DEALER_STEPS: Step[] = [
+    { label: "Vehicle Details", stepNumber: 1 },
+    { label: "Vehicle Color & Options", stepNumber: 2 },
+    { label: "Vehicle History", stepNumber: 3 },
+    { label: "Vehicle Condition", stepNumber: 4 },
+    { label: "Additional Information", stepNumber: 5 },
+    { label: "Upload Photo", stepNumber: 6 },
+    { label: "OutTheDoor Price", stepNumber: 8 },
+];
+
 
 export default function ProgressSidebar({
     currentStep,
     vehicleInfo,
     onEdit,
-    isDealerFlow = false
+    isDealerFlow = false,
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-
+    useEffect(() => { setMounted(true); }, []);
     const isDark = mounted && resolvedTheme === "dark";
     const STEPS = isDealerFlow ? DEALER_STEPS : PRIVATE_STEPS;
 
+    const sidebarW = 260;
+    const sidebarH = 470;
+    const imgW = 160;
+    const imgH = 100;
+    const circleSize = 24;
+    const lineH = 20;
+
     return (
         <div
-            className={`flex flex-col items-start p-4 gap-4 w-full border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
-                }`}
+            className={`box-border flex flex-col items-start p-4 gap-4 rounded-lg border`}
+            style={{
+                width: sidebarW,
+                minHeight: sidebarH,
+                background: isDark ? "#191919" : "#fff",
+                borderColor: isDark ? "#3a3a3a" : "#e2e2e2",
+            }}
         >
-            {/* Vehicle Image */}
-            <div className="w-full h-20 bg-white rounded-lg overflow-hidden flex items-center justify-center">
+            {/* Titles */}
+            <div className="flex flex-col items-start w-full gap-0">
+                <h2
+                    style={{
+                        fontWeight: 700,
+                        fontSize: 18,
+                        lineHeight: "24px",
+                        color: isDark ? "#fafafa" : "#444",
+                        letterSpacing: -0.3,
+                        fontFamily: "'Satoshi Variable', sans-serif",
+                        marginBottom: 0,
+                    }}
+                >
+                    {vehicleInfo.year} {vehicleInfo.make}  {vehicleInfo.model}
+                </h2>
+              
+                <span style={{
+                    fontSize: 13,
+                    lineHeight: "18px",
+                    color: isDark ? "#ddd" : "#666",
+                    fontFamily: "inherit"
+                }}>
+                    {vehicleInfo.trim || "Limited 2.0L Sedan"}
+                </span>
+                <span style={{
+                    fontSize: 13,
+                    lineHeight: "18px",
+                    color: isDark ? "#ddd" : "#666",
+                    fontFamily: "inherit"
+                }}>
+                    {vehicleInfo.engine || "2.0L 14"}
+                </span>
+            </div>
+
+            {/* Car image */}
+            <div className="flex items-center justify-center w-full" style={{ minHeight: imgH }}>
                 <img
                     src="/assets/car-placeholder.png"
                     alt="Vehicle"
-                    className="w-full h-full object-contain"
+                    style={{
+                        width: imgW,
+                        height: imgH,
+                        objectFit: "contain",
+                        filter: isDark ? "brightness(0.8)" : undefined,
+                    }}
                 />
             </div>
 
-            {/* Vehicle Title */}
-            <h2
-                className={`font-bold text-base leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
-            >
-                {vehicleInfo.year} {vehicleInfo.make} {vehicleInfo.model}
-            </h2>
-
-            {/* Progress Steps */}
-            <div className="flex flex-col items-start w-full">
-                {STEPS.map((step, index) => {
+            {/* Stepper */}
+            <div className="flex flex-col items-start w-full gap-0">
+                {STEPS.map((step, idx) => {
                     const isActive = currentStep === step.stepNumber;
                     const isCompleted = currentStep > step.stepNumber;
+                    const isInactive = currentStep < step.stepNumber;
+
+                    const circleColor = isInactive
+                        ? (isDark ? "#6d6d6d" : "#bbb")
+                        : "#2196f3";
+                    const textColor = isInactive
+                        ? (isDark ? "#888" : "#bbb")
+                        : "#2196f3";
+                    const lineColor = isInactive
+                        ? (isDark ? "#555" : "#ddd")
+                        : "#2196f3";
 
                     return (
-                        <div key={step.label} className="w-full">
-                            {/* Step Item */}
-                            <div className="flex flex-row items-center gap-2 h-5">
-                                {/* Circle Indicator */}
+                        <div key={step.label} className="flex flex-col items-start w-full">
+                            {/* Circle and Label Row */}
+                            <div className="flex flex-row items-center gap-3 w-full">
+                                {/* Circle */}
                                 <div
-                                    className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 ${isActive || isCompleted
-                                            ? isDark
-                                                ? "bg-[#0A84FF]"
-                                                : "bg-[#008CFF]"
-                                            : isDark
-                                                ? "bg-[#636366]"
-                                                : "bg-[#B1B1B1]"
-                                        }`}
+                                    className="flex items-center justify-center flex-shrink-0"
+                                    style={{
+                                        width: circleSize,
+                                        height: circleSize,
+                                        borderRadius: "50%",
+                                        background: circleColor,
+                                    }}
                                 >
                                     {isCompleted && (
                                         <svg
-                                            width="8"
-                                            height="8"
-                                            viewBox="0 0 12 12"
+                                            width={12}
+                                            height={12}
+                                            viewBox="0 0 15 15"
                                             fill="none"
-                                            xmlns="http://www.w3.org/2000/svg"
                                         >
                                             <path
-                                                d="M2 6L5 9L10 3"
-                                                stroke="white"
-                                                strokeWidth="2"
+                                                d="M3 8L6 11L12 4"
+                                                stroke="#fff"
+                                                strokeWidth="2.5"
                                                 strokeLinecap="round"
                                                 strokeLinejoin="round"
                                             />
@@ -119,26 +173,31 @@ export default function ProgressSidebar({
                                 </div>
                                 {/* Label */}
                                 <span
-                                    className={`font-medium text-xs leading-4 tracking-tight ${isActive || isCompleted
-                                            ? isDark
-                                                ? "text-[#0A84FF]"
-                                                : "text-[#008CFF]"
-                                            : isDark
-                                                ? "text-[#636366]"
-                                                : "text-[#B1B1B1]"
-                                        }`}
+                                    style={{
+                                        fontFamily: "'Satoshi Variable', sans-serif",
+                                        fontWeight: 500,
+                                        fontSize: 15,
+                                        lineHeight: "24px",
+                                        color: textColor,
+                                        letterSpacing: -0.1,
+                                    }}
                                 >
                                     {step.label}
                                 </span>
                             </div>
-                            {/* Dashed Line */}
-                            {index < STEPS.length - 1 && (
-                                <div className="flex justify-start w-2 h-4 ml-2 my-1">
-                                    <div
-                                        className={`w-0 h-full border-l-2 border-dashed ${isDark ? "border-[#636366]" : "border-[#B1B1B1]"
-                                            }`}
-                                    />
-                                </div>
+
+                            {/* Dotted Line (centered below circle) */}
+                            {idx < STEPS.length - 1 && (
+                                <div
+                                    style={{
+                                        width: 2,
+                                        height: lineH,
+                                        borderLeft: `2px dashed ${lineColor}`,
+                                        marginLeft: (circleSize / 2) - 1,
+                                        marginTop: 2,
+                                        marginBottom: 2,
+                                    }}
+                                />
                             )}
                         </div>
                     );

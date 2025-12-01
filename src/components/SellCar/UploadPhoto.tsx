@@ -1,4 +1,3 @@
-// components/SellCar/UploadPhoto.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -28,8 +27,6 @@ export default function UploadPhoto({
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
-    const [agreedToTerms, setAgreedToTerms] = useState(false);
-
     const photos = formData.photos || [];
 
     useEffect(() => {
@@ -56,7 +53,6 @@ export default function UploadPhoto({
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
         if (!files || files.length === 0) return;
-
         try {
             const filesArray = Array.from(files);
             const base64Strings = await Promise.all(
@@ -64,7 +60,6 @@ export default function UploadPhoto({
             );
             const updatedPhotos = [...photos, ...base64Strings];
             updateFormData({ photos: updatedPhotos });
-            console.log(`Added ${base64Strings.length} photos. Total: ${updatedPhotos.length}`);
         } catch (error) {
             console.error("Error converting files to base64:", error);
         }
@@ -85,7 +80,7 @@ export default function UploadPhoto({
         <div className="min-h-screen flex items-start justify-center p-4">
             <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1400px]">
                 {/* Progress Sidebar */}
-                <div className="w-[280px] flex-shrink-0">
+                <div className="w-[250px] flex-shrink-0">
                     <ProgressSidebar
                         currentStep={currentProgressStep}
                         vehicleInfo={vehicleInfo}
@@ -96,7 +91,7 @@ export default function UploadPhoto({
 
                 {/* Main Form */}
                 <div
-                    className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-0 border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-[600px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
                     {/* Heading */}
@@ -111,8 +106,8 @@ export default function UploadPhoto({
                     <div className="flex flex-col items-start gap-4 w-full flex-1">
                         <div
                             className={`w-full flex-1 min-h-[280px] flex flex-col justify-center items-center gap-2 px-4 rounded-lg border border-dashed cursor-pointer transition-colors ${isDark
-                                    ? "bg-[#1C1C1E] border-[#636366] hover:border-[#8E8E93]"
-                                    : "bg-white border-[#B1B1B1] hover:border-[#737373]"
+                                ? "bg-[#1C1C1E] border-[#636366] hover:border-[#8E8E93]"
+                                : "bg-white border-[#B1B1B1] hover:border-[#737373]"
                                 }`}
                             onClick={() => document.getElementById("file-upload")?.click()}
                         >
@@ -124,13 +119,11 @@ export default function UploadPhoto({
                                 className="hidden"
                                 id="file-upload"
                             />
-
                             <img
                                 src="/assets/sellCar/uploadCloud.svg"
                                 alt="Upload Icon"
                                 className="w-12 h-12"
                             />
-
                             <div className="flex flex-col items-center">
                                 <p
                                     className={`text-sm leading-5 tracking-tight ${isDark ? "text-[#8E8E93]" : "text-[#B1B1B1]"
@@ -178,76 +171,22 @@ export default function UploadPhoto({
                         )}
                     </div>
 
-                    {/* Terms Checkbox */}
-                    <div className="flex flex-row items-start gap-2.5 w-full">
-                        <div className="relative w-5 h-5 flex-shrink-0 mt-0.5">
-                            <input
-                                type="checkbox"
-                                checked={agreedToTerms}
-                                onChange={(e) => setAgreedToTerms(e.target.checked)}
-                                className="sr-only peer"
-                                id="terms-checkbox"
-                            />
-                            <label
-                                htmlFor="terms-checkbox"
-                                className={`w-5 h-5 rounded-md border-2 flex items-center justify-center cursor-pointer transition-all ${agreedToTerms
-                                        ? "bg-[#008CFF] border-[#008CFF]"
-                                        : isDark
-                                            ? "border-[#636366] bg-transparent"
-                                            : "border-[#B1B1B1] bg-transparent"
-                                    }`}
-                            >
-                                {agreedToTerms && (
-                                    <svg
-                                        width="10"
-                                        height="10"
-                                        viewBox="0 0 12 12"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                        <path
-                                            d="M2 6L5 9L10 3"
-                                            stroke="white"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                )}
-                            </label>
-                        </div>
-                        <label
-                            htmlFor="terms-checkbox"
-                            className={`font-medium text-sm leading-5 tracking-tight cursor-pointer ${isDark ? "text-[#8E8E93]" : "text-[#737373]"
-                                }`}
-                        >
-                            {isDealerFlow
-                                ? "By proceeding, you agree to the platform's Terms of Service for dealer listings."
-                                : "By proceeding, you agree to the platform's Terms of Service and Payment Terms, including the use of Stripe for payment processing."}
-                        </label>
-                    </div>
-
                     {/* Buttons */}
                     <div className="flex flex-row justify-center items-start gap-4 w-full">
                         <button
                             onClick={onBack}
                             className={`${baseBtn} ${isDark
-                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
                                 }`}
                         >
                             Back
                         </button>
                         <button
                             onClick={handleSubmit}
-                            disabled={!agreedToTerms}
-                            className={`${baseBtn} text-white ${agreedToTerms
-                                    ? isDark
-                                        ? "bg-[#0A84FF] hover:bg-[#0077DD]"
-                                        : "bg-[#008CFF] hover:bg-[#0077DD]"
-                                    : isDark
-                                        ? "bg-[#636366] cursor-not-allowed"
-                                        : "bg-[#B1B1B1] cursor-not-allowed"
+                            className={`${baseBtn} text-white ${isDark
+                                ? "bg-[#0A84FF] hover:bg-[#0077DD]"
+                                : "bg-[#008CFF] hover:bg-[#0077DD]"
                                 }`}
                         >
                             {isDealerFlow ? "Next" : isLastStep ? "Submit" : "Next"}

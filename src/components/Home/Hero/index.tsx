@@ -1,3 +1,8 @@
+"use client"
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
 import Image from "next/image";
 import React from "react";
 import Header from "@/components/Header";
@@ -14,6 +19,18 @@ import { Card } from "@/components/ui/card";
 import { Search, Sparkles } from "lucide-react";
 
 const Hero = () => {
+
+  const [aiInput, setAiInput] = useState('');
+  const router = useRouter();
+
+  console.log("AI Input:", aiInput);
+
+  const handleAiSearch = () => {
+    console.log("Here")
+    if (!aiInput.trim()) return;
+    router.push(`/chat?initial=${encodeURIComponent(aiInput.trim())}`);
+  };
+
   return (
     <>
       <Header />
@@ -121,11 +138,14 @@ const Hero = () => {
                   <div className="relative flex-1">
                     <Sparkles className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-muted-foreground" />
                     <Input
+                      value={aiInput}
+                      onChange={(e) => setAiInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAiSearch())}
                       placeholder="Not sure what your looking for? Get Ai recommendations"
                       className="bg-gray-100 dark:bg-muted border-gray-300 dark:border-border pl-10 text-black dark:text-foreground placeholder:text-gray-500 dark:placeholder:text-muted-foreground"
                     />
                   </div>
-                  <Button className="bg-[#008CFF] hover:bg-[#0077d9] text-white md:w-auto shrink-0">
+                  <Button className="bg-[#008CFF] hover:bg-[#0077d9] text-white md:w-auto shrink-0" onClick={handleAiSearch}>
                     <Search className="mr-2 h-5 w-5" />
                     Search
                   </Button>

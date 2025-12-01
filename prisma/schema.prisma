@@ -193,6 +193,8 @@ model CarListing {
   Company   Company? @relation(fields: [companyId], references: [id])
 
   carDetails CarDetails? @relation("CarListingToDetails")
+
+  Leads Leads[]
 }
 
 
@@ -282,26 +284,69 @@ model CarLibrary {
 // Leads
 
 model Leads {
-  id             Int       @id @default(autoincrement()) // Primary key
-  createdAt      DateTime  @default(now()) // Automatically set creation time
-  updatedAt      DateTime  @updatedAt // Automatically update on modification
-  //
-  type           String // Type of inquiry
-  name           String // Name of the person
-  email          String // Email address
-  phone          String // Phone number
+  id             Int       @id @default(autoincrement())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // core lead info
+  type           LeadType           // e.g. CALL | MESSAGE | EMAIL | FAST_PASS
+  name           String
+  email          String
+  phone          String
+
+  // vehicle info (optional - populated from listing if available)
+  year           Int?
+  make           String?
+  model          String?
+
+  // workflow fields
   priority       String?
-  year           Int // Year of the car
-  make           String // Make of the car
-  model          String // Model of the car
-  note           String?
-  status         String? // Status of the inquiry
+  status         String?            // e.g. "NEW" | "CONTACTED" | "IN_PROGRESS"
   followupMethod String?
   followupDate   DateTime?
+  note           String?
 
-  // relation
-  Company   Company @relation(fields: [companyId], references: [id])
-  companyId Int
-  User      User?   @relation(fields: [userId], references: [id])
-  userId    String? // User handling the lead (optional)
+  listingId      Int?
+  CarListing     CarListing? @relation(fields: [listingId], references: [id])
+
+  // relations - at least one of companyId or userId should exist
+  Company        Company? @relation(fields: [companyId], references: [id])
+  companyId      Int?
+
+  User           User?    @relation(fields: [userId], references: [id])
+  userId         String?
+
+  FastPassLead   FastPassLead?
+}
+
+enum LeadType {
+  CALL
+  MESSAGE
+  EMAIL
+  FAST_PASS
+}
+
+
+model FastPassLead {
+  id                   Int      @id @default(autoincrement())
+  createdAt            DateTime @default(now())
+
+  // relation to Leads (1‑1)
+  lead                 Leads    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId               Int      @unique
+
+  address              String            // yourAddress
+  license              String            // S3 link (driver license or ID)
+  appointmentDateTime  DateTime
+  hopeToPurchase       Boolean
+  cashOrCheck          Boolean           // true = cash, false = finance
+  havePreapprovedCheck Boolean
+  coSigners            Boolean
+  cosignerName         String?
+  cosignerEmail        String?
+  cosignerPhone        String?
+  cosignerAddress      String?
+  cosignerLicense      String?          // optional S3 link if you add separate upload
+  addingToInsurance    Boolean
+  insuranceCardPicture String?          // S3 link
 }

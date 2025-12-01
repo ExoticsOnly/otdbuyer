@@ -139,7 +139,7 @@ export default function VehicleColorOptions({
                 <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={onBack} />
 
                 <div
-                    className={`flex flex-col items-start p-5 gap-6 flex-1 max-w-[450px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+                    className={`flex flex-col items-start p-5 gap-6 flex-1 max-w-[650px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
                         }`}
                 >
                     <div className="flex flex-col items-start gap-5 w-full">

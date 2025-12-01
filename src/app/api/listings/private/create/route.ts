@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // ✅ Retrieve Stripe checkout session and subscription details
+    // Retrieve Stripe checkout session and subscription details
     let subscriptionId: string | null = null;
     let subscriptionStatus: string | null = null;
     let subscriptionEndsAt: Date | null = null;
@@ -44,7 +44,6 @@ export async function POST(req: NextRequest) {
           subscriptionId = subscription.id;
           subscriptionStatus = subscription.status;
 
-          // ✅ Fix: Safely access current_period_end
           const periodEnd = (subscription as any).current_period_end;
           if (periodEnd && typeof periodEnd === "number") {
             subscriptionEndsAt = new Date(periodEnd * 1000);
@@ -53,7 +52,6 @@ export async function POST(req: NextRequest) {
             console.warn("Invalid current_period_end:", periodEnd);
           }
 
-          // ✅ Fix: Safely access price ID
           const items = (subscription as any).items;
           if (items?.data?.[0]?.price?.id) {
             stripePriceId = items.data[0].price.id;
@@ -111,49 +109,10 @@ export async function POST(req: NextRequest) {
         safetyFeatures.push("Auto High-Beam");
     }
 
-    // ✅ Predict OTD price using AI if not provided
-    let predictedOtdPrice = vehicleData.otdPrice
+    // ✅ Use OTD price provided from the client (OutTheDoorPrice component)
+    const finalOtdPrice = vehicleData.otdPrice
       ? parseFloat(vehicleData.otdPrice)
       : null;
-
-    if (!predictedOtdPrice) {
-      try {
-        console.log("Predicting OTD price using AI...");
-
-        const { origin } = new URL(req.url); 
-
-        const priceResponse = await fetch(
-          `${origin}/api/listings/private/predict-price`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              ...vehicleData,
-              safetyFeatures,
-              fuelType:
-                vehicleData.vinDecodedRaw?.find(
-                  (r: any) => r.Variable === "Fuel Type - Primary"
-                )?.Value || null,
-            }),
-          }
-        );
-
-        if (priceResponse.ok) {
-          const priceData = await priceResponse.json();
-          predictedOtdPrice = priceData.prediction.otdPrice;
-          console.log(
-            `AI predicted OTD price: $${predictedOtdPrice} (${priceData.prediction.confidence} confidence)`
-          );
-          console.log(`Justification: ${priceData.prediction.justification}`);
-        } else {
-          console.log("Price prediction failed:", priceResponse.status);
-        }
-      } catch (priceError) {
-        console.error("Error predicting price:", priceError);
-      }
-    }
 
     // Create listing with payment details
     const listing = await prisma.carListing.create({
@@ -175,7 +134,7 @@ export async function POST(req: NextRequest) {
         cylinders: vehicleData.engine?.match(/(\d+)-Cylinder/)?.[1] || null,
 
         exteriorColor: vehicleData.exteriorColor,
-        interiorColor: vehicleData.interiorColor,
+        interiorColor: vehicleData.interorColor,
 
         zipcode: vehicleData.zipCode,
         licensePlate: vehicleData.licensePlate,
@@ -198,13 +157,13 @@ export async function POST(req: NextRequest) {
 
         sellerType: user.companyId ? "dealer" : "private",
 
-        // ✅ Payment and subscription details
+        // Payment and subscription details
         stripeSessionId: stripeSessionId || null,
         stripePriceId: stripePriceId,
         paymentStatus: paymentStatus,
         subscriptionId: subscriptionId,
         subscriptionStatus: subscriptionStatus,
-        subscriptionEndsAt: subscriptionEndsAt, // Will be null if invalid
+        subscriptionEndsAt: subscriptionEndsAt,
 
         status:
           paymentStatus === "completed" ||
@@ -216,7 +175,7 @@ export async function POST(req: NextRequest) {
         listingPrice: vehicleData.listingPrice
           ? parseFloat(vehicleData.listingPrice)
           : null,
-        otdPrice: predictedOtdPrice,
+        otdPrice: finalOtdPrice,
 
         fuelType:
           vehicleData.vinDecodedRaw?.find(
@@ -286,7 +245,8 @@ export async function POST(req: NextRequest) {
       success: true,
       listingId: listing.id,
       photoUrls: photoUrls,
-      predictedPrice: predictedOtdPrice,
+      // Keep this field for backward compatibility, but it's now just the provided OTD price
+      predictedPrice: finalOtdPrice,
       paymentDetails: {
         stripeSessionId: listing.stripeSessionId,
         subscriptionId: listing.subscriptionId,
