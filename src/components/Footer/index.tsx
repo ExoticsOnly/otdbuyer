@@ -134,7 +134,7 @@ const Footer = () => {
           </div>
 
           {/* Social media icons */}
-          <div className="flex items-center gap-12">
+          <div className="flex items-center gap-12 mt-20">
             <a
               href={process.env.LINKEDIN_URL || "#"}
               target="_blank"
