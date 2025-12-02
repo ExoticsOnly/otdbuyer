@@ -586,8 +586,11 @@ function IndividualListing({ data }: { data: any }) {
         </Dialog>
       )}
 
-      <ChatbotWidget />
-
+      <ChatbotWidget
+        listing={data}
+        onConnectClick={() => setIsContactModalOpen(true)}
+      />
+      
       <ContactSellerModal
         isOpen={isContactModalOpen}
         onClose={() => setIsContactModalOpen(false)}
