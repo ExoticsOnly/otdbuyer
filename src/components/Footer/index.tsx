@@ -137,6 +137,7 @@ const Footer = () => {
           <div className="flex items-center gap-12">
             <a
               href={process.env.LINKEDIN_URL || "#"}
+              target="_blank"
               className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="LinkedIn"
             >
@@ -147,6 +148,7 @@ const Footer = () => {
 
             <a
               href={process.env.INSTAGRAM_URL || "#"}
+              target="_blank"
               className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="Instagram"
             >
@@ -157,6 +159,7 @@ const Footer = () => {
 
             <a
               href={process.env.FACEBOOK_URL || "#"}
+              target="_blank"
               className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="Facebook"
             >
@@ -167,6 +170,7 @@ const Footer = () => {
 
             <a
               href={process.env.TWITTER_URL || "#"}
+              target="_blank"
               className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="Twitter"
             >
@@ -179,6 +183,7 @@ const Footer = () => {
 
             <a
               href={process.env.TIKTOK_URL || "#"}
+              target="_blank"
               className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#008CFF] dark:bg-primary transition-all hover:bg-[#0077d9] dark:hover:bg-primary/90"
               aria-label="TikTok"
             >
