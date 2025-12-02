@@ -2,7 +2,7 @@ import { Price } from "@/types/priceItem";
 
 export const pricingData: Price[] = [
   {
-    priceId: process.env.DEALER_BASIC_PRICE_ID || "",
+    priceId: process.env.NEXT_PUBLIC_DEALER_BASIC_PRICE_ID || "",
     unit_amount: 90,
     nickname: "Basic",
     description:
@@ -18,7 +18,7 @@ export const pricingData: Price[] = [
     icon: `/images/pricing/pricing-icon-01.svg`,
   },
   {
-    priceId: process.env.DEALER_STANDARD_PRICE_ID || "",
+    priceId: process.env.NEXT_PUBLIC_DEALER_STANDARD_PRICE_ID || "",
     unit_amount: 299,
     nickname: "Standard",
     description:
@@ -37,7 +37,7 @@ export const pricingData: Price[] = [
     active: true,
   },
   {
-    priceId: process.env.DEALER_PROFESSIONAL_PRICE_ID || "",
+    priceId: process.env.NEXT_PUBLIC_DEALER_PROFESSIONAL_PRICE_ID || "",
     unit_amount: 599,
     nickname: "Professional",
     description:
