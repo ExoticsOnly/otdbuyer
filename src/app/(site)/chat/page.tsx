@@ -218,31 +218,18 @@ export default function ChatPage() {
         await sendToApi(JSON.stringify(payload));
     };
 
+ 
+
     const renderVehicleCard = (v: VehiclePayload, index: number) => {
         const titleParts = [v.year, v.make, v.model].filter(Boolean).join(" ");
 
         const specs: { label: string; value: string; icon: string }[] = [
-            {
-                label: "Body Style",
-                value: v.bodyType || "Sedan",
-                icon: "/assets/recommendations/bodyStyle.svg",
-            },
-            {
-                label: "Fuel Type",
-                value: v.fuelType || "Hybrid",
-                icon: "/assets/recommendations/fuelType.svg",
-            },
-            {
-                label: "Year",
-                value: v.year ? String(v.year) : "New",
-                icon: "/assets/recommendations/year.svg",
-            },
+            { label: "Body Style", value: v.bodyType || "Sedan", icon: "/assets/recommendations/bodyStyle.svg" },
+            { label: "Fuel Type", value: v.fuelType || "Hybrid", icon: "/assets/recommendations/fuelType.svg" },
+            { label: "Year", value: v.year ? String(v.year) : "New", icon: "/assets/recommendations/year.svg" },
             {
                 label: "Mileage",
-                value:
-                    v.mileage != null
-                        ? `${v.mileage.toLocaleString()} Miles`
-                        : "<10k Miles",
+                value: v.mileage != null ? `${v.mileage.toLocaleString()} Miles` : "<10k Miles",
                 icon: "/assets/recommendations/mileage.svg",
             },
             {
@@ -260,15 +247,14 @@ export default function ChatPage() {
         return (
             <div
                 key={v.id ?? index}
-                className="box-border flex flex-col items-start p-10 gap-6 w-[664px] h-[691px] bg-white dark:bg-card border border-[#E8E8E8] dark:border-border rounded-[35px]"
+                className="box-border flex flex-col items-start p-6 gap-4 w-full max-w-[420px] bg-white dark:bg-card border border-[#E8E8E8] dark:border-border rounded-[24px]"
             >
-                <div className="flex flex-col items-start gap-6 w-[584px] h-[589px]">
-                    <h3 className="w-full h-[28px] font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
-                        {`Recommendation ${index + 1}: ${titleParts || v.displayName || "Vehicle"
-                            }`}
+                <div className="flex flex-col items-start gap-4 w-full">
+                    <h3 className="w-full font-['Satoshi_Variable'] font-bold text-[16px] leading-[24px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
+                        {`Recommendation ${index + 1}: ${titleParts || v.displayName || "Vehicle"}`}
                     </h3>
 
-                    <div className="w-[584px] h-[687px] min-h-[287px] rounded-[17.1289px] overflow-hidden bg-[#F3F4F6] dark:bg-muted">
+                    <div className="w-full h-[200px] rounded-[14px] overflow-hidden bg-[#F3F4F6] dark:bg-muted">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {v.thumbnail ? (
                             <img
@@ -281,28 +267,24 @@ export default function ChatPage() {
                         )}
                     </div>
 
-                    <div className="flex flex-col items-start gap-2 py-3 w-[584px] h-[196px]">
+                    <div className="flex flex-col items-start gap-2 py-2 w-full">
                         {specs.map((spec) => (
                             <div
                                 key={spec.label}
-                                className="flex flex-row items-center gap-3 h-[28px] w-[256px]"
+                                className="flex flex-row items-center gap-3 h-[24px]"
                             >
-                                <div className="w-6 h-6 flex items-center justify-center rounded">
+                                <div className="w-5 h-5 flex items-center justify-center rounded">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        src={spec.icon}
-                                        alt={spec.label}
-                                        className="w-6 h-6"
-                                    />
+                                    <img src={spec.icon} alt={spec.label} className="w-5 h-5" />
                                 </div>
 
-                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
+                                <span className="font-['Satoshi_Variable'] text-[14px] leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
                                     {spec.label}
                                 </span>
-                                <span className="font-['Satoshi_Variable'] font-normal text-[18px] leading-[28px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
+                                <span className="font-['Satoshi_Variable'] text-[14px] leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
                                     :
                                 </span>
-                                <span className="font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#424242] dark:text-foreground flex items-center">
+                                <span className="font-['Satoshi_Variable'] font-bold text-[14px] leading-[22px] tracking-[-0.2px] text-[#424242] dark:text-foreground flex items-center">
                                     {spec.value}
                                 </span>
                             </div>
@@ -312,7 +294,7 @@ export default function ChatPage() {
                     <button
                         type="button"
                         onClick={handleViewListing}
-                        className="font-['Satoshi_Variable'] font-bold text-[18px] leading-[28px] tracking-[-0.2px] text-[#008CFF]"
+                        className="font-['Satoshi_Variable'] font-bold text-[14px] leading-[22px] tracking-[-0.2px] text-[#008CFF]"
                     >
                         [View Full Listing]
                     </button>
@@ -476,7 +458,7 @@ export default function ChatPage() {
                                                 <p className="font-satoshi font-medium text-sm text-[#111827] dark:text-[#B1B1B1]">
                                                     {payload.summary}
                                                 </p>
-                                                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-8 min-w-max">
+                                                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 min-w-max">
                                                     {payload.vehicles.map((v, idx) => renderVehicleCard(v, idx))}
                                                 </div>
 
