@@ -34,6 +34,10 @@ export type VehicleFormData = {
     licensePlate?: string;
     licenseState?: string;
 
+    listingPrice?: number;   // or string, but number is easier to use
+    otdPrice?: number;       // or string
+
+
     // Step 4: Color & Options
     exteriorColor?: string;
     interiorColor?: string;

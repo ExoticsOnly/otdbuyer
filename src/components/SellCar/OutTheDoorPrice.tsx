@@ -18,7 +18,7 @@ type Props = {
 };
 
 const baseBtn =
-    "flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
+    "flex justify-center items-center py-3 px-6 h-12 rounded-[30px] font-medium text-sm leading-5 tracking-[-0.2px] transition-colors";
 
 export default function OutTheDoorPrice({
     formData,
@@ -26,7 +26,7 @@ export default function OutTheDoorPrice({
     onNext,
     onBack,
     isDealerFlow = false,
-    currentProgressStep = 7,
+    currentProgressStep = 8,
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -47,62 +47,48 @@ export default function OutTheDoorPrice({
         formData.otdPrice?.toString() || ""
     );
 
-    // Calculate taxes and fees based on listing price
+    // Derived values
     const basePrice = listingPrice ? parseFloat(listingPrice) : 0;
     const salesTax = Math.round(basePrice * salesTaxRate);
     const calculatedOtd = basePrice + salesTax + registrationFee;
 
-    useEffect(() => {
-        const fetchPricing = async () => {
-            try {
-                setIsLoadingPricing(true);
-                const response = await fetch(
-                    "/api/listings/dealer/calculate-pricing",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify(formData),
-                    }
-                );
-                const data = await response.json();
-                if (data.success) {
-                    setRecommendedMin(data.pricing.listingPriceMin);
-                    setRecommendedMax(data.pricing.listingPriceMax);
-                    setSalesTaxRate(data.pricing.salesTaxRate);
-                    setRegistrationFee(data.pricing.registrationFee);
+    const fetchPricingOnce = async () => {
+        try {
+            setIsLoadingPricing(true);
+            const response = await fetch("/api/listings/dealer/calculate-pricing", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(formData),
+            });
+            const data = await response.json();
 
-                    if (!listingPrice) {
-                        const midPrice = Math.round(
-                            (data.pricing.listingPriceMin +
-                                data.pricing.listingPriceMax) /
-                            2
-                        );
-                        setListingPrice(midPrice.toString());
-                    }
-                    if (!otdPrice) {
-                        setOtdPrice(data.pricing.otdPrice.toString());
-                    }
-                } else {
-                    setRecommendedMin(basePrice * 0.9);
-                    setRecommendedMax(basePrice * 1.1);
+            if (data.success) {
+                const p = data.pricing;
+                setRecommendedMin(p.listingPriceMin);
+                setRecommendedMax(p.listingPriceMax);
+                setSalesTaxRate(p.salesTaxRate);
+                setRegistrationFee(p.registrationFee);
+
+                if (!listingPrice) {
+                    const mid = Math.round(
+                        (p.listingPriceMin + p.listingPriceMax) / 2
+                    );
+                    setListingPrice(mid.toString());
                 }
-            } catch (error) {
-                setRecommendedMin(basePrice * 0.9);
-                setRecommendedMax(basePrice * 1.1);
-            } finally {
-                setIsLoadingPricing(false);
+                setOtdPrice(p.otdPrice.toString());
             }
-        };
-        fetchPricing();
+        } finally {
+            setIsLoadingPricing(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchPricingOnce();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
-        if (listingPrice) {
-            setOtdPrice(calculatedOtd.toString());
-        }
+        if (listingPrice) setOtdPrice(calculatedOtd.toString());
     }, [listingPrice, salesTaxRate, registrationFee]);
 
     useEffect(() => {
@@ -119,37 +105,28 @@ export default function OutTheDoorPrice({
     };
 
     const handleSubmit = async () => {
-        // Persist prices into formData for both flows
         updateFormData({
             listingPrice: listingPrice ? parseFloat(listingPrice) : undefined,
             otdPrice: otdPrice ? parseFloat(otdPrice) : undefined,
         });
 
         if (!isDealerFlow) {
-            // 🔹 Private seller flow:
-            // Do NOT create listing here; just move to next step (PricingPayment).
-            // /api/listings/private/create will read listingPrice + otdPrice from formData.
             onNext();
             return;
         }
 
-        // 🔹 Dealer flow: create listing immediately
         try {
             setIsSubmitting(true);
             const response = await fetch("/api/listings/dealer/create", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     formData: {
                         ...formData,
                         listingPrice: listingPrice
                             ? parseFloat(listingPrice)
                             : undefined,
-                        otdPrice: otdPrice
-                            ? parseFloat(otdPrice)
-                            : undefined,
+                        otdPrice: otdPrice ? parseFloat(otdPrice) : undefined,
                     },
                 }),
             });
@@ -161,209 +138,213 @@ export default function OutTheDoorPrice({
             } else {
                 alert(`Failed to create listing: ${data.error}`);
             }
-        } catch (error) {
-            alert(
-                "An error occurred while creating the listing. Please try again."
-            );
+        } catch {
+            alert("An error occurred while creating the listing. Please try again.");
         } finally {
             setIsSubmitting(false);
         }
     };
 
-    // Style shortcuts
-    const cardBase = `w-full max-w-[700px] px-6 py-7 rounded-xl border transition-colors ${isDark ? "bg-[#191919] border-[#424242]" : "bg-white border-[#E2E2E2]"
-        }`;
+    // Figma-like helpers + dark mode
+    const cardOuter = `
+    w-[701px] rounded-[12px] flex flex-col justify-center items-start px-6 py-6
+    bg-white border border-[#E8E8E8]
+    dark:bg-[#191919] dark:border-[#424242]
+  `;
 
-    const inputBase = `w-full px-4 py-3 rounded-md transition-all outline-none text-sm font-medium ${isDark
-            ? "bg-[#232325] border-[#38383A] text-white placeholder:text-[#636366]"
-            : "bg-[#F9FAFB] border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
-        }`;
+    const labelSm = `
+    font-medium text-xs leading-[18px] tracking-[-0.1px]
+    text-[#060213] dark:text-[#E5E5EA]
+  `;
 
-    const labelBase = `block font-medium text-sm ${isDark ? "text-[#B1B1B1]" : "text-[#B1B1B1]"
-        } mb-1`;
+    const labelMdMuted = `
+    font-medium text-sm leading-5 tracking-[-0.2px]
+    text-[#B1B1B1] dark:text-[#8E8E93]
+  `;
 
-    const valueText = isDark ? "text-white" : "text-[#060213]";
+    const mutedText = `
+    text-xs leading-[18px] tracking-[-0.1px]
+    text-[#737373] dark:text-[#B1B1B1]
+  `;
+
+    const inputFilled = `
+    w-full box-border flex items-center px-[22px] py-3 h-12 rounded-[8px]
+    bg-[#F9FAFB] border border-[#E2E2E2] text-sm text-[#424242] placeholder:text-[#B1B1B1]
+    dark:bg-[#1C1C1E] dark:border-[#3A3A3C] dark:text-white dark:placeholder:text-[#636366]
+    outline-none
+  `;
+
+    const inputPlain = `
+    w-full box-border flex items-center px-[22px] py-3 h-[46px] rounded-[8px]
+    bg-[#F9FAFB] border border-[#E2E2E2] text-sm text-[#424242] placeholder:text-[#B1B1B1]
+    dark:bg-[#1C1C1E] dark:border-[#3A3A3C] dark:text-white dark:placeholder:text-[#636366]
+    outline-none
+  `;
 
     return (
-        <div className="min-h-screen flex items-start justify-center p-4 bg-[#F7F8FA] dark:bg-[#070708]">
+        <div className="min-h-screen flex items-start justify-center p-4 bg-[#F7F8FA] dark:bg-[#070708] min-w-max">
             <div className="flex flex-row justify-start items-start gap-8 w-full max-w-[1400px] mx-auto">
-                {/* Progress Sidebar */}
+                {/* Sidebar */}
                 <div className="w-[280px] flex-shrink-0">
                     <ProgressSidebar
-                        currentStep={8}
+                        currentStep={currentProgressStep}
                         vehicleInfo={vehicleInfo}
                         onEdit={onBack}
                         isDealerFlow={isDealerFlow}
                     />
                 </div>
 
-                {/* Main Section */}
-                <div className="flex flex-col items-start gap-6 flex-1 min-w-0">
-                    {/* Recommended Listing Price */}
-                    <div className={cardBase}>
-                        <div className={`font-bold text-sm mb-2 ${valueText}`}>
+                {/* Main column from Figma */}
+                <div className="flex flex-col justify-center items-start gap-6 w-[701px]">
+                    {/* Recommended Listing Price card */}
+                    <div className={cardOuter + " h-[182px] gap-6"}>
+                        <div className="text-[18px] leading-[28px] font-medium tracking-[-0.2px] text-[#060213] dark:text-white">
                             Recommended Listing Price
                         </div>
-                        <label className={labelBase}>Price Range</label>
-                        <input
-                            type="text"
-                            readOnly
-                            className={inputBase + " cursor-not-allowed mb-2"}
-                            value={
-                                isLoadingPricing
-                                    ? ""
-                                    : `$${Math.round(
-                                        recommendedMin
-                                    ).toLocaleString()}-$${Math.round(
-                                        recommendedMax
-                                    ).toLocaleString()}`
-                            }
-                            placeholder="Loading..."
-                        />
-                    </div>
 
-                    {/* OutTheDoor Price */}
-                    <div className={cardBase}>
-                        <div className="font-bold text-sm mb-2 text-[#060213] dark:text-white">
-                            OutTheDoor Price
-                        </div>
-                        <p className="text-xs mb-2 text-[#737373] dark:text-[#B1B1B1]">
-                            We estimate the OutTheDoor price based on local
-                            taxes and registration costs.
-                        </p>
-
-                        <label className={labelBase}>Listing Price</label>
-                        <input
-                            type="number"
-                            value={listingPrice}
-                            onChange={(e) => setListingPrice(e.target.value)}
-                            placeholder="Listing Price"
-                            disabled={isLoadingPricing}
-                            className={inputBase + " mb-2"}
-                        />
-
-                        <label className={labelBase}>
-                            Out the door price
-                        </label>
-                        <input
-                            type="number"
-                            value={otdPrice}
-                            onChange={(e) => setOtdPrice(e.target.value)}
-                            placeholder="Out The Door Price"
-                            disabled={isLoadingPricing}
-                            className={inputBase}
-                        />
-
-                        <div className="flex flex-row justify-center gap-4 mt-5 w-full">
-                            <button
-                                onClick={onBack}
-                                className={`${baseBtn} ${isDark
-                                        ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                                        : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-                                    }`}
-                            >
-                                Back
-                            </button>
-                            <button
-                                onClick={handleSubmit}
-                                disabled={
-                                    !isValid ||
-                                    isSubmitting ||
-                                    isLoadingPricing
-                                }
-                                className={`${baseBtn} text-white ${isValid &&
-                                        !isSubmitting &&
-                                        !isLoadingPricing
-                                        ? isDark
-                                            ? "bg-[#0A84FF] hover:bg-[#0077DD]"
-                                            : "bg-[#008CFF] hover:bg-[#0077DD]"
-                                        : isDark
-                                            ? "bg-[#636366] cursor-not-allowed"
-                                            : "bg-[#B1B1B1] cursor-not-allowed"
-                                    }`}
-                            >
-                                {isDealerFlow
-                                    ? isSubmitting
-                                        ? "Publishing..."
-                                        : "Publish"
-                                    : "Next"}
-                            </button>
+                        <div className="flex flex-col gap-[5px] w-full">
+                            <span className={labelMdMuted}>Listing price</span>
+                            <div className="flex flex-col gap-[10px] w-full">
+                                <input
+                                    type="text"
+                                    readOnly
+                                    className={inputFilled}
+                                    value={
+                                        isLoadingPricing
+                                            ? ""
+                                            : `$${Math.round(
+                                                recommendedMin
+                                            ).toLocaleString()}-$${Math.round(
+                                                recommendedMax
+                                            ).toLocaleString()}`
+                                    }
+                                    placeholder="$3000-$5000"
+                                />
+                            </div>
                         </div>
                     </div>
 
-                    {/* Price Breakdown */}
-                    <div className={cardBase}>
-                        <div>
-                            <span
-                                className={`font-medium text-sm ${valueText}`}
-                            >
-                                Vehicle Price
-                            </span>
-                            <div
-                                className={`font-bold text-sm mt-2 ${valueText}`}
-                            >
-                                {basePrice
-                                    ? `$${basePrice.toLocaleString()}`
-                                    : "—"}
-                            </div>
-                        </div>
-
-                        <div
-                            className={`${isDark ? "bg-[#15181F]" : "bg-[#F2F9FF]"
-                                } rounded-lg p-4 mt-2 mb-2`}
-                        >
-                            <span className="text-[#4c4b4b] dark:text-white text-sm font-medium">
-                                Estimated OutTheDoor Price
-                            </span>
-                            <div
-                                className={`text-md font-bold ${valueText}`}
-                            >
-                                {isLoadingPricing
-                                    ? "—"
-                                    : `$${Math.round(
-                                        Number(otdPrice)
-                                    ).toLocaleString()}`}
-                            </div>
-                            <span className="text-xs text-[#424242] dark:text-[#B1B1B1]">
-                                This is estimated final price you will pay when
-                                purchasing the vehicle.
+                    {/* Vehicle price card (no button now) */}
+                    <div className={cardOuter + " h-[164px] gap-6"}>
+                        <div className="flex flex-col gap-1">
+                            <span className={labelSm}>Vehicle Price</span>
+                            <span className={mutedText}>
+                                We estimate the OutTheDoor price based on local taxes and
+                                registration costs.
                             </span>
                         </div>
 
-                        <div
-                            className={`${isDark ? "bg-[#15181F]" : "bg-[#F9FAFB]"
-                                } rounded-lg p-4 mt-2`}
-                        >
-                            <div className="flex justify-between items font-bold text-md text-[#424242] dark:text-[#E2E2E2]">
-                                <span>Taxes</span>
-                                <span>
-                                    {salesTax
-                                        ? `$${salesTax.toLocaleString()}`
-                                        : "—"}
+                        <div className="flex flex-col gap-[5px] w-full">
+                            <input
+                                type="number"
+                                value={listingPrice}
+                                onChange={(e) => setListingPrice(e.target.value)}
+                                disabled={isLoadingPricing}
+                                placeholder="$3000"
+                                className={inputPlain}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Estimated OTD + breakdown card */}
+                    <div className={cardOuter + " h-[360px] gap-4"}>
+                        {/* Estimated OTD strip */}
+                        <div className="w-full flex flex-col gap-[10px]">
+                            <div className="flex flex-col justify-center items-start px-[22px] py-3 gap-[10px] w-full h-[116px] bg-[#F2F9FF] dark:bg-[#15181F] rounded-[8px]">
+                                <span className="text-[16px] font-medium text-[#B1B1B1] dark:text-[#E5E5EA] leading-6 tracking-[-0.2px]">
+                                    Estimated OutTheDoor Price
+                                </span>
+                                <span className="text-[20px] font-bold text-[#424242] dark:text-white leading-6 tracking-[-0.16px]">
+                                    {isLoadingPricing || !otdPrice
+                                        ? "$30,000-$50,000"
+                                        : `$${Math.round(
+                                            Number(otdPrice)
+                                        ).toLocaleString()}`}
+                                </span>
+                                <span className="text-[16px] text-[#424242] dark:text-[#D1D1D6] leading-6 tracking-[-0.16px]">
+                                    This is estimated final price you will pay when purchasing the
+                                    vehicle.
                                 </span>
                             </div>
-                            <span className="text-xs text-[#424242] dark:text-[#B1B1B1]">
-                                Includes state & local vehicle taxes
-                            </span>
                         </div>
 
-                        <div
-                            className={`${isDark ? "bg-[#15181F]" : "bg-[#F9FAFB]"
-                                } rounded-lg p-4 mt-2`}
-                        >
-                            <div className="flex justify-between font-bold text-md text-[#424242] dark:text-[#E2E2E2]">
-                                <span>Registration Fees</span>
-                                <span>
+                        {/* Taxes */}
+                        <div className="w-full flex flex-col gap-[10px]">
+                            <div className="w-full h-[82px] box-border flex flex-row justify-between items-center px-[22px] py-3 border border-[#E2E2E2] dark:border-[#3A3A3C] rounded-[8px] bg-white dark:bg-[#15181F]">
+                                {/* Left: label + description */}
+                                <div className="flex flex-col">
+                                    <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
+                                        Taxes
+                                    </span>
+                                    <span className="text-[16px] text-[#424242] dark:text-[#D1D1D6] leading-6 tracking-[-0.16px]">
+                                        Includes state & local vehicle taxes.
+                                    </span>
+                                </div>
+
+                                {/* Right: price, vertically centered via items-center on parent */}
+                                <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
+                                    {salesTax ? `$${salesTax.toLocaleString()}` : "$1850"}
+                                </span>
+                            </div>
+                        </div>
+
+
+                        {/* Registration fees */}
+                        <div className="w-full flex flex-col gap-[10px]">
+                            <div className="w-full h-[82px] box-border flex flex-row justify-between items-center px-[22px] py-3 border border-[#E2E2E2] dark:border-[#3A3A3C] rounded-[8px] bg-white dark:bg-[#15181F]">
+                                {/* Left: label + description */}
+                                <div className="flex flex-col">
+                                    <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
+                                        Registration Fees
+                                    </span>
+                                    <span className="text-[16px] text-[#424242] dark:text-[#D1D1D6] leading-6 tracking-[-0.16px]">
+                                        DMV / title / Documentation fees.
+                                    </span>
+                                </div>
+
+                                {/* Right: price, vertically centered */}
+                                <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
                                     {registrationFee
                                         ? `$${registrationFee.toLocaleString()}`
-                                        : "—"}
+                                        : "$774"}
                                 </span>
                             </div>
-                            <span className="text-xs text-[#424242] dark:text-[#B1B1B1]">
-                                DMV / title / Documentation fees
-                            </span>
                         </div>
+
+
+
                     </div>
+
+                    {/* Bottom buttons row */}
+                    <div className="flex flex-row items-start gap-6 w-[701px] h-12">
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className={`${baseBtn} flex-1 ${isDark
+                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                }`}
+                        >
+                            Back
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={!isValid || isSubmitting || isLoadingPricing}
+                            className={`${baseBtn} flex-1 ${!isValid || isSubmitting || isLoadingPricing
+                                    ? "bg-[#B1B1B1] text-white cursor-not-allowed dark:bg-[#3A3A3C]"
+                                    : "bg-[#008CFF] text-white hover:bg-[#0077DD]"
+                                }`}
+                        >
+                            {isDealerFlow
+                                ? isSubmitting
+                                    ? "Publishing..."
+                                    : "Publish"
+                                : "Next"}
+                        </button>
+                    </div>
+
                 </div>
             </div>
         </div>
