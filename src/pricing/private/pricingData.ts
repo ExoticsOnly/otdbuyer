@@ -2,7 +2,7 @@ import { Price } from "@/types/priceItem";
 
 export const pricingData: Price[] = [
   {
-    priceId: "price_1STKzzGW6x5Hh7nD9eVp4ByF",
+    priceId: "price_1SZnW5GY01HSYeehYlZzbZXU",
     unit_amount: 10,
     nickname: "",
     description: "Make your listing visible to buyers for a month.",

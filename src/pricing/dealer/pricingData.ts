@@ -2,7 +2,7 @@ import { Price } from "@/types/priceItem";
 
 export const pricingData: Price[] = [
   {
-    priceId: "price_1SQ3oQGW6x5Hh7nDxLCXyIZA",
+    priceId: "price_1SZnUyGY01HSYeehvza3KrKL",
     unit_amount: 90,
     nickname: "Basic",
     description:
@@ -18,7 +18,7 @@ export const pricingData: Price[] = [
     icon: `/images/pricing/pricing-icon-01.svg`,
   },
   {
-    priceId: "price_1SQ3p5GW6x5Hh7nDgdM6cDqp",
+    priceId: "price_1SZnVOGY01HSYeehTWfNozeg",
     unit_amount: 299,
     nickname: "Standard",
     description:
@@ -28,7 +28,7 @@ export const pricingData: Price[] = [
       "Access to analytics dashboard",
       "Enhanced OutTheDoor pricing",
       "Priority lead generation",
-	  "Basic customer support",
+      "Basic customer support",
       "21-50 active listing",
     ],
     link: "https://buy.stripe.com/test_14AcN58dC5Vu1xM1jgasg01",
@@ -37,7 +37,7 @@ export const pricingData: Price[] = [
     active: true,
   },
   {
-    priceId: "price_1SQ3pWGW6x5Hh7nDEn7OpON8",
+    priceId: "price_1SZnVqGY01HSYeeh6itlegwx",
     unit_amount: 599,
     nickname: "Professional",
     description:
