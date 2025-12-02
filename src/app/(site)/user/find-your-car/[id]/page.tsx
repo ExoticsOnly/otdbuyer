@@ -230,7 +230,7 @@ export default async function IndividualListing({ params }: { params: { id: stri
     </div>
 
       {/* Chatbot Widget */}
-      <ChatbotWidget />
+      {/* <ChatbotWidget /> */}
     </>
   );
 }
