@@ -1,6 +1,4 @@
-"use client";
-
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 
 type ChatMessage = {
     text: string;
@@ -10,7 +8,7 @@ type ChatMessage = {
 };
 
 type ChatbotWidgetProps = {
-    listing: any; // you can replace any with a proper type for transformedListing
+    listing: any;
     onConnectClick: () => void;
 };
 
@@ -27,6 +25,17 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
     const [inputValue, setInputValue] = useState("");
     const [isTyping, setIsTyping] = useState(false);
 
+    // ref to the last message bubble
+    const lastMessageRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        if (!isOpen || !lastMessageRef.current) return;
+        lastMessageRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "start", // align the start (top) of the element with the top of the scroll area
+        });
+    }, [messages, isTyping, isOpen]);
+
     const toggleChat = () => setIsOpen((prev) => !prev);
 
     const handleSend = async () => {
@@ -38,7 +47,6 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
             minute: "2-digit",
         });
 
-        // add user message
         setMessages((prev) => [...prev, { text: trimmed, sender: "user", time: now }]);
         setInputValue("");
         setIsTyping(true);
@@ -51,15 +59,11 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                 })
             );
 
-            console.log("Listing sent to chatbot API:", listing);   
-            console.log("Message history sent to chatbot API:", history);   
-
             const res = await fetch("/api/car-chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ messages: history, listing }),
             });
-
 
             const data: { text: string; showConnectCTA?: boolean } = await res.json();
 
@@ -110,9 +114,10 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                 />
             </button>
 
-            {/* Chat Panel */}
             {isOpen && (
                 <div className="fixed bottom-24 right-6 z-50 flex h-[600px] w-[380px] flex-col rounded-3xl border border-gray-200 bg-[#F5F5F7] shadow-2xl transition-all duration-300 dark:border-gray-700 dark:bg-slate-900 md:w-[400px]">
+                    {/* Header omitted for brevity... */}
+
                     {/* Header */}
                     <div className="flex items-center justify-between rounded-t-3xl bg-white p-4 dark:bg-slate-800">
                         <div className="flex items-center gap-3">
@@ -152,48 +157,53 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
 
                     {/* Body */}
                     <div className="flex-1 space-y-4 overflow-y-auto p-4">
-                        {messages.map((message, index) => (
-                            <div
-                                key={index}
-                                className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"
-                                    }`}
-                            >
+                        {messages.map((message, index) => {
+                            const isLast = index === messages.length - 1;
+                            return (
                                 <div
-                                    className={`max-w-[80%] ${message.sender === "user" ? "order-2" : "order-1"
+                                    key={index}
+                                    ref={isLast ? lastMessageRef : null}
+                                    className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"
                                         }`}
                                 >
                                     <div
-                                        className={`rounded-2xl px-4 py-2 ${message.sender === "user"
-                                                ? "bg-[#008CFF] text-white rounded-br-sm"
-                                                : "bg-white text-gray-900 rounded-bl-sm dark:bg-slate-800 dark:text-white"
+                                        className={`max-w-[80%] ${message.sender === "user" ? "order-2" : "order-1"
                                             }`}
                                     >
-                                        <p className="text-sm whitespace-pre-line">
-                                            {message.text}
-                                        </p>
+                                        <div
+                                            className={`rounded-2xl px-4 py-2 ${message.sender === "user"
+                                                    ? "bg-[#008CFF] text-white rounded-br-sm"
+                                                    : "bg-white text-gray-900 rounded-bl-sm dark:bg-slate-800 dark:text-white"
+                                                }`}
+                                        >
+                                            <p className="text-sm whitespace-pre-line">{message.text}</p>
 
-                                        {message.sender === "bot" && message.showConnectCTA && (
-                                            <button
-                                                type="button"
-                                                onClick={onConnectClick}
-                                                className="mt-3 w-full h-10 px-4 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] flex items-center justify-center transition-colors text-sm font-medium"
-                                            >
-                                                Connect
-                                            </button>
-                                        )}
+                                            {message.sender === "bot" && message.showConnectCTA && (
+                                                <button
+                                                    type="button"
+                                                    onClick={onConnectClick}
+                                                    className="mt-3 w-full h-10 px-4 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] flex items-center justify-center transition-colors text-sm font-medium"
+                                                >
+                                                    Connect
+                                                </button>
+                                            )}
+                                        </div>
+                                        <p
+                                            className={`mt-1 text-xs text-gray-500 ${message.sender === "user" ? "text-right" : "text-left"
+                                                }`}
+                                        >
+                                            {message.time}
+                                        </p>
                                     </div>
-                                    <p
-                                        className={`mt-1 text-xs text-gray-500 ${message.sender === "user" ? "text-right" : "text-left"
-                                            }`}
-                                    >
-                                        {message.time}
-                                    </p>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
 
                         {isTyping && (
-                            <div className="flex justify-start">
+                            <div
+                                ref={!messages.length ? lastMessageRef : null}
+                                className="flex justify-start"
+                            >
                                 <div className="rounded-2xl rounded-bl-sm bg-white px-4 py-3 dark:bg-slate-800">
                                     <div className="flex gap-1">
                                         <div
@@ -217,30 +227,13 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                     {/* Footer */}
                     <div className="rounded-b-3xl bg-white p-4 dark:bg-slate-800">
                         <div className="flex items-center gap-2 rounded-full bg-gray-100 px-2 py-2 dark:bg-slate-700">
-                            <button className="text-gray-500 hover:text-gray-700 dark:text-gray-400">
-                                <svg
-                                    width="20"
-                                    height="21"
-                                    viewBox="0 0 20 21"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                >
-                                    <path
-                                        d="M18.9779 9.44975L9.96231 18.4654C7.91206 20.5156 4.58794 20.5156 2.53769 18.4654C0.487437 16.4151 0.487437 13.091 2.53769 11.0407L11.5533 2.02513C12.9201 0.658291 15.1362 0.658291 16.503 2.02513C17.8699 3.39196 17.8699 5.60804 16.503 6.97487L7.84099 15.6369C7.15757 16.3203 6.04953 16.3203 5.36612 15.6369C4.6827 14.9535 4.6827 13.8455 5.36612 13.1621L12.9675 5.56066"
-                                        stroke="#667085"
-                                        strokeWidth="2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
-                            </button>
                             <input
                                 type="text"
                                 value={inputValue}
                                 onChange={(e) => setInputValue(e.target.value)}
                                 onKeyDown={(e) => e.key === "Enter" && handleSend()}
                                 placeholder="Ask about this car..."
-                                className="flex-1 bg-transparent text-sm text-gray-900 placeholder-gray-500 focus:outline-none dark:text-white dark:placeholder-gray-400"
+                                className="flex-1 bg-transparent pl-4 text-sm text-gray-900 placeholder-gray-500 focus:outline-none dark:text-white dark:placeholder-gray-400"
                             />
                             <button
                                 onClick={handleSend}
