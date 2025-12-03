@@ -74,12 +74,9 @@ async function estimateTaxByZip(zipCode: string): Promise<{
 export async function POST(req: Request) {
   try {
     const data = await req.json();
-    console.log("Received:", data);
 
     const dealerZipCode = data.dealerZipCode;
     const vehicleData = data; // or pick fields manually
-
-    console.log("THE VEHICLE DATA", vehicleData, dealerZipCode);
 
     // Get ZIP code from seller information
     let zipCode: string =
