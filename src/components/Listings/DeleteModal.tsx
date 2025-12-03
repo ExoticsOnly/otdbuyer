@@ -9,54 +9,60 @@ import {
 } from "@/components/ui/dialog";
 import { dispatchNotification } from "@/app/(site)/api";
 import { IListing } from "@/types/listings";
-import { setListings } from "@/app/redux/listingsSlice";
-import { useAppDispatch, useAppSelector } from "@/app/redux/hooks";
 
 interface DeleteModalProps {
-  row: IListing;
-  setActiveRow: (value: IListing | undefined) => void;
+  rows: IListing[];
   setShowDeleteModal: (value: boolean) => void;
   getAndSetListings?: (params: any) => Promise<void>;
   currentPage?: number;
   search?: string;
   searchKeys?: string[];
   sortBy?: Record<string, any>;
+  setSelectedRows: (value: Set<string>) => void;
 }
 
 const DeleteModal = ({
-  row,
-  setActiveRow,
+  rows,
   setShowDeleteModal,
   getAndSetListings,
   currentPage,
   search,
   searchKeys,
   sortBy,
+  setSelectedRows,
 }: DeleteModalProps) => {
-  const dispatch = useAppDispatch();
-  const listings = useAppSelector((state: any) => state.listings);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const onClick = async () => {
-    if (!row.id) {
-      dispatchNotification({
-        message: "Invalid listing ID",
-        type: "ERROR",
-      });
-      return;
-    }
-
     setIsDeleting(true);
 
     try {
-      const response = await fetch(`/api/v1/listing?id=${row.id}`, {
-        method: "DELETE",
-      });
+      let successCount = 0;
+      let failureCount = 0;
 
-      if (!response.ok) {
-        throw new Error("Failed to delete listing");
+      // Process each listing
+      for (const row of rows) {
+        try {
+          if (!row.id) {
+            throw new Error("Invalid listing ID");
+          }
+
+          const response = await fetch(`/api/v1/listing?id=${row.id}`, {
+            method: "DELETE",
+          });
+
+          if (!response.ok) {
+            throw new Error("Failed to delete listing");
+          }
+
+          successCount++;
+        } catch (error) {
+          console.error(`Error deleting listing ${row.id}:`, error);
+          failureCount++;
+        }
       }
 
+      // Refresh listings
       if (getAndSetListings) {
         await getAndSetListings({
           page: currentPage,
@@ -64,24 +70,26 @@ const DeleteModal = ({
           searchKeys,
           sortBy,
         });
-      } else {
-        const updatedListings = listings.filter(
-          (listing: IListing) => listing.id !== row.id
-        );
-        dispatch(setListings(updatedListings));
       }
 
-      setActiveRow(undefined);
+      setSelectedRows(new Set());
       setShowDeleteModal(false);
 
-      dispatchNotification({
-        message: "Listing deleted successfully!",
-        type: "SUCCESS",
-      });
+      if (failureCount === 0) {
+        dispatchNotification({
+          message: `${successCount} listing${successCount > 1 ? 's' : ''} deleted successfully!`,
+          type: "SUCCESS",
+        });
+      } else {
+        dispatchNotification({
+          message: `${successCount} listing${successCount > 1 ? 's' : ''} deleted, ${failureCount} failed`,
+          type: "WARNING",
+        });
+      }
     } catch (error) {
-      console.error("Error deleting listing:", error);
+      console.error("Error deleting listings:", error);
       dispatchNotification({
-        message: "Failed to delete listing. Please try again.",
+        message: "Failed to delete listings. Please try again.",
         type: "ERROR",
       });
     } finally {
@@ -102,13 +110,31 @@ const DeleteModal = ({
         }}
       >
         <DialogHeader className="text-center">
-          <DialogTitle className="dark:text-white">Remove Listing</DialogTitle>
+          <DialogTitle className="dark:text-white">
+            Remove {rows.length} Listing{rows.length > 1 ? 's' : ''}
+          </DialogTitle>
           <DialogDescription className="dark:text-[#B1B1B1]">
-            Are you sure you want to remove this listing? This action cannot be undone.
+            Are you sure you want to remove {rows.length} listing{rows.length > 1 ? 's' : ''}? This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Replaced DialogFooter with custom vertical layout */}
+        <div className="py-2">
+          <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-lg max-h-48 overflow-y-auto">
+            {rows.map((row, index) => (
+              <div key={row.id} className={index > 0 ? "mt-2 pt-2 border-t border-slate-300 dark:border-slate-600" : ""}>
+                <p className="text-sm font-medium dark:text-slate-200">
+                  {row.year} {row.make} {row.model}
+                </p>
+                {row.vin && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    VIN: {row.vin}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-col gap-3 w-full mt-4">
           <Button
             variant="destructive"
@@ -116,7 +142,7 @@ const DeleteModal = ({
             disabled={isDeleting}
             className="w-full h-12 rounded-full"
           >
-            {isDeleting ? "Removing..." : "Yes, Remove"}
+            {isDeleting ? `Removing ${rows.length}...` : `Yes, Remove ${rows.length}`}
           </Button>
 
           <Button
