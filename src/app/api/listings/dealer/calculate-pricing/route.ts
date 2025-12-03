@@ -73,11 +73,22 @@ async function estimateTaxByZip(zipCode: string): Promise<{
 
 export async function POST(req: Request) {
   try {
-    const vehicleData = await req.json();
+    const data = await req.json();
+    console.log("Received:", data);
+
+    const dealerZipCode = data.dealerZipCode;
+    const vehicleData = data; // or pick fields manually
+
+    console.log("THE VEHICLE DATA", vehicleData, dealerZipCode);
 
     // Get ZIP code from seller information
-    const zipCode: string =
+    let zipCode: string =
       vehicleData.zipCode || vehicleData.contactZipCode || "";
+
+    if(!zipCode || zipCode.length < 5) {
+      zipCode = dealerZipCode.toString() || "";
+    }
+
 
     // Default values
     let taxData = { salesTaxRate: 0.07, registrationFee: 400, state: "Unknown" };

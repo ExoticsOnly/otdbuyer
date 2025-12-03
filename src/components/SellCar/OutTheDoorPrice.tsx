@@ -44,6 +44,7 @@ export default function OutTheDoorPrice({
     const [registrationFee, setRegistrationFee] = useState(0);
     const [dealerFee, setDealerFee] = useState(0);
 
+
     // Local state for form inputs
     const [listingPrice, setListingPrice] = useState(
         formData.listingPrice?.toString() || ""
@@ -71,7 +72,7 @@ export default function OutTheDoorPrice({
             const response = await fetch("/api/listings/dealer/calculate-pricing", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(formData),
+                body: JSON.stringify({ ...formData, dealerZipCode: session?.user?.company?.zipcode || "" }),
             });
             const data = await response.json();
 
