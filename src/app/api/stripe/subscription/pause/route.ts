@@ -37,11 +37,46 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 });
     }
 
+    // If no subscription found, skip Stripe operations but still return success
     if (!listing.subscriptionId) {
-      return NextResponse.json(
-        { error: "No subscription found for this listing" },
-        { status: 400 }
-      );
+      console.log(`No subscription found for listing ${listingId}, skipping Stripe operation`);
+      
+      // Still update listing status in database
+      if (action === "pause") {
+        await prisma.carListing.update({
+          where: { id: listingId },
+          data: {
+            status: "paused",
+            subscriptionStatus: "paused",
+          },
+        });
+
+        return NextResponse.json(
+          {
+            success: true,
+            message: "Listing paused successfully (no subscription found)",
+            skippedStripe: true,
+          },
+          { status: 200 }
+        );
+      } else {
+        await prisma.carListing.update({
+          where: { id: listingId },
+          data: {
+            status: "published",
+            subscriptionStatus: "active",
+          },
+        });
+
+        return NextResponse.json(
+          {
+            success: true,
+            message: "Listing resumed successfully (no subscription found)",
+            skippedStripe: true,
+          },
+          { status: 200 }
+        );
+      }
     }
 
     // Pause or resume subscription based on action

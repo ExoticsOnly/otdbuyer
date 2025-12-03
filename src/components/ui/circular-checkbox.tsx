@@ -26,12 +26,12 @@ export const CircularCheckbox = React.forwardRef<
             disabled={disabled}
             onClick={() => onCheckedChange?.(!checked)}
             className={cn(
-                "border-2 flex items-center justify-center transition-all shrink-0",
+                "flex items-center justify-center transition-all shrink-0",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500",
                 "disabled:cursor-not-allowed disabled:opacity-50",
                 checked
-                    ? "bg-[#008CFF] border-[#008CFF]"
-                    : "bg-white dark:bg-slate-800 border-[#D1D5DB]",
+                    ? "bg-[#008CFF] border-[#008CFF] border-2"
+                    : "bg-white dark:bg-[#282828] border-2 border-[#D1D5DB] dark:border-[#424242]",
                 "hover:border-[#008CFF]",
                 className
             )}
@@ -43,7 +43,7 @@ export const CircularCheckbox = React.forwardRef<
                 maxWidth: "24px",
                 maxHeight: "24px",
                 padding: 0,
-                borderRadius: "6px", // Inline style for square with rounded corners
+                borderRadius: "6px",
             }}
         >
             {checked && (
