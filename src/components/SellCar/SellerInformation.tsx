@@ -13,6 +13,7 @@ type Props = {
     onBack: () => void;
     isFirstStep: boolean;
     isLastStep: boolean;
+    isDealerFlow?: boolean;
 };
 
 
@@ -29,6 +30,7 @@ export default function SellerInformation({
     onBack,
     isFirstStep,
     isLastStep,
+    isDealerFlow
 }: Props) {
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -195,7 +197,7 @@ export default function SellerInformation({
                                     type="text"
                                     value={contactName}
                                     onChange={handleNameChange}
-                                    placeholder="Hasyim Hisyam"
+                                    placeholder="John Doe"
                                     className={inputClass(errors.contactName, true)}
                                 />
                                 {errors.contactName && (
@@ -230,7 +232,7 @@ export default function SellerInformation({
                                     type="email"
                                     value={contactEmail}
                                     onChange={handleEmailChange}
-                                    placeholder="hasyim112@gmail.com"
+                                    placeholder="john.do@company.com"
                                     className={inputClass(errors.contactEmail, true)}
                                 />
                                 {errors.contactEmail && (

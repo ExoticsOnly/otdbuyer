@@ -13,6 +13,7 @@ type Props = {
     onBack: () => void;
     isFirstStep: boolean;
     isLastStep: boolean;
+    isDealerFlow?: boolean;
 };
 
 export default function VehicleHistory({
@@ -20,6 +21,7 @@ export default function VehicleHistory({
     updateFormData,
     onNext,
     onBack,
+    isDealerFlow = false
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -85,7 +87,7 @@ export default function VehicleHistory({
             <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1400px]">
                 {/* Progress Sidebar */}
                 <div className="w-[280px] flex-shrink-0">
-                    <ProgressSidebar currentStep={3} vehicleInfo={vehicleInfo} onEdit={onBack} />
+                    <ProgressSidebar currentStep={3} vehicleInfo={vehicleInfo} onEdit={onBack} isDealerFlow={isDealerFlow} />
                 </div>
 
                 {/* Main Form - Wider to fit single-line text */}

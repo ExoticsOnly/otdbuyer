@@ -13,6 +13,7 @@ type Props = {
     onBack: () => void;
     isFirstStep: boolean;
     isLastStep: boolean;
+    isDealerFlow?: boolean;
 };
 
 type ConditionTab = "exterior" | "mechanical" | "interior";
@@ -22,6 +23,7 @@ export default function VehicleCondition({
     updateFormData,
     onNext,
     onBack,
+    isDealerFlow = false,
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -199,7 +201,7 @@ export default function VehicleCondition({
             <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1400px]">
                 {/* Progress Sidebar */}
                 <div className="w-[280px] flex-shrink-0">
-                    <ProgressSidebar currentStep={4} vehicleInfo={vehicleInfo} onEdit={onBack} />
+                    <ProgressSidebar currentStep={4} vehicleInfo={vehicleInfo} onEdit={onBack} isDealerFlow={isDealerFlow} />
                 </div>
 
                 {/* Main Form */}

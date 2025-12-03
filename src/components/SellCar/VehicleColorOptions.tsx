@@ -13,6 +13,7 @@ type Props = {
     onBack: () => void;
     isFirstStep: boolean;
     isLastStep: boolean;
+    isDealerFlow?: boolean;
 };
 
 const EXTERIOR_COLORS = [
@@ -97,6 +98,7 @@ export default function VehicleColorOptions({
     updateFormData,
     onNext,
     onBack,
+    isDealerFlow = false
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);

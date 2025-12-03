@@ -19,6 +19,7 @@ import ChatbotWidget from "@/components/ChatbotWidget/widget";
 import ContactSellerModal from "@/components/FindCar/ContactSellerModal";
 
 import FastPassModalManager from "@/components/FastPass/FastPassModalManager";
+import { useSession } from "next-auth/react";
 
 export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
   const [data, setData] = useState<any>(null);
@@ -615,7 +616,6 @@ function IndividualListing({ data }: { data: any }) {
     </>
   );
 }
-// Add this component at the bottom of your file, replacing the previous FinanceSection
 
 // Finance Section Component with Tabs
 function FinanceSection({ listingPrice, otdPrice, data }: { listingPrice: number; otdPrice: number; data: any }) {
@@ -849,8 +849,6 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
   );
 }
 
-
-// Payment Breakdown Tab - Matches Figma Design
 function PaymentBreakdownTab({ data }: { data: any }) {
   const [downPayment, setDownPayment] = useState(2000);
   const [tradeIn, setTradeIn] = useState(3000);
@@ -959,7 +957,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
                 letterSpacing: '-0.2px',
                 lineHeight: '28px'
               }}>
-                ${data?.dealerFees?.toLocaleString() || "1,000"}
+                {/* ${session?.user?.company?.fees.toLocaleString() || "0"} */}
               </span>
             </div>
           </div>

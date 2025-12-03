@@ -36,6 +36,9 @@ export type VehicleFormData = {
 
     listingPrice?: number;   // or string, but number is easier to use
     otdPrice?: number;       // or string
+    taxes?: number;
+    registrationFees?: number;
+    dealerFees?: number;
 
 
     // Step 4: Color & Options
@@ -122,8 +125,7 @@ const STEPS = [
     { id: 9, name: "upload-photos", component: UploadPhoto },
     { id: 10, name: "seller-information", component: SellerInformation },
     { id: 11, name: "set-price", component: OutTheDoorPrice },
-    { id: 12, name: "pricing-payment", component: PricingPayment },
-    { id: 13, name: "payment-success", component: PaymentSuccess },
+    { id: 12, name: "payment-success", component: PaymentSuccess },
 ];
 
 export default function SellYouCarClient() {

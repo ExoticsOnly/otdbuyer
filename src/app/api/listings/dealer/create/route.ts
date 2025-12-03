@@ -60,6 +60,47 @@ export async function POST(req: NextRequest) {
         safetyFeatures.push("Auto High-Beam");
     }
 
+    // ✅ Parse pricing data
+    const listingPrice = vehicleData.listingPrice
+      ? parseFloat(vehicleData.listingPrice)
+      : null;
+
+    const otdPrice = vehicleData.otdPrice
+      ? parseFloat(vehicleData.otdPrice)
+      : null;
+
+    // ✅ Calculate taxes and registration fees
+    let taxes: number | null = null;
+    let registrationFees: number | null = null;
+
+    if (listingPrice && otdPrice) {
+      // Check for both possible field names
+      const salesTaxRate = vehicleData.salesTaxRate || vehicleData.taxes || 0;
+      const regFee = vehicleData.registrationFee || vehicleData.registrationFees || 0;
+
+      // If salesTaxRate is > 1, it's already a dollar amount
+      if (salesTaxRate > 1) {
+        taxes = Math.round(salesTaxRate);
+      } else {
+        // It's a rate, calculate the tax
+        taxes = Math.round(listingPrice * salesTaxRate);
+      }
+
+      registrationFees = Math.round(regFee);
+
+      console.log("Calculated dealer taxes and fees:", {
+        listingPrice,
+        salesTaxRateInput: vehicleData.salesTaxRate,
+        taxesInput: vehicleData.taxes,
+        registrationFeeInput: vehicleData.registrationFee,
+        registrationFeesInput: vehicleData.registrationFees,
+        dealerFeesInput: vehicleData.dealerFees,
+        calculatedTaxes: taxes,
+        calculatedRegistrationFees: registrationFees,
+        otdPrice,
+      });
+    }
+
     // Create listing for dealer (no payment required)
     const listing = await prisma.carListing.create({
       data: {
@@ -81,21 +122,17 @@ export async function POST(req: NextRequest) {
 
         licensePlate: vehicleData.licensePlate,
 
-        // ✅ Add exterior and interior colors
         exteriorColor: vehicleData.exteriorColor,
         interiorColor: vehicleData.interiorColor,
 
-        // ✅ Add package options as exterior features
         exteriorFeatures: vehicleData.packageOptions || [],
 
         safetyFeatures: safetyFeatures,
 
-        // ✅ Add title and ownership information
         titleType: vehicleData.titleType,
         ownershipType: vehicleData.ownershipType,
         hasAccident: vehicleData.hasAccident || false,
 
-        // ✅ Add additional information
         numberOfKeys: vehicleData.numberOfKeys
           ? parseInt(vehicleData.numberOfKeys)
           : null,
@@ -114,13 +151,13 @@ export async function POST(req: NextRequest) {
 
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
 
-        // ✅ Add listing price and OTD price
-        listingPrice: vehicleData.listingPrice
-          ? parseFloat(vehicleData.listingPrice)
-          : null,
-        otdPrice: vehicleData.otdPrice
-          ? parseFloat(vehicleData.otdPrice)
-          : null,
+        // Pricing information
+        listingPrice: listingPrice,
+        otdPrice: otdPrice,
+
+        // ✅ Save taxes and registration fees
+        taxes: taxes,
+        registrationFees: registrationFees,
 
         daysListed: 0,
         inquiries: 0,
@@ -134,6 +171,8 @@ export async function POST(req: NextRequest) {
       status: listing.status,
       listingPrice: listing.listingPrice,
       otdPrice: listing.otdPrice,
+      taxes: listing.taxes,
+      registrationFees: listing.registrationFees,
     });
 
     // Upload photos to S3
@@ -185,6 +224,8 @@ export async function POST(req: NextRequest) {
       photoUrls: photoUrls,
       listingPrice: listing.listingPrice,
       otdPrice: listing.otdPrice,
+      taxes: taxes,
+      registrationFees: registrationFees,
       message: "Dealer listing created successfully",
     });
   } catch (err) {

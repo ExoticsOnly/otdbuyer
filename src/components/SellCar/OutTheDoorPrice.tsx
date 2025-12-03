@@ -2,9 +2,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
-import { VehicleFormData } from "@/app/(site)/dealer/listings/add/page";
+import { VehicleFormData } from "@/app/(site)/sell-your-car/page";
 import ProgressSidebar from "./ProgressSidebar";
+import { cn } from "@/lib/utils";
 
 type Props = {
     formData: VehicleFormData;
@@ -29,28 +31,39 @@ export default function OutTheDoorPrice({
     currentProgressStep = 8,
 }: Props) {
     const { resolvedTheme } = useTheme();
+    const { data: session } = useSession();
     const [mounted, setMounted] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoadingPricing, setIsLoadingPricing] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     // Pricing data
     const [recommendedMin, setRecommendedMin] = useState(0);
     const [recommendedMax, setRecommendedMax] = useState(0);
-    const [salesTaxRate, setSalesTaxRate] = useState(0.0725);
-    const [registrationFee, setRegistrationFee] = useState(450);
+    const [salesTaxRate, setSalesTaxRate] = useState(0.0);
+    const [registrationFee, setRegistrationFee] = useState(0);
+    const [dealerFee, setDealerFee] = useState(0);
 
     // Local state for form inputs
     const [listingPrice, setListingPrice] = useState(
         formData.listingPrice?.toString() || ""
     );
-    const [otdPrice, setOtdPrice] = useState(
-        formData.otdPrice?.toString() || ""
-    );
+    const [otdPrice, setOtdPrice] = useState(formData.otdPrice?.toString() || "");
 
-    // Derived values
+    // Get dealer fees from session
+    useEffect(() => {
+        console.log("dealer company", session?.user?.company)
+        if (isDealerFlow && session?.user?.company?.fees) {
+            setDealerFee(session.user.company.fees);
+        }
+    }, [isDealerFlow, session]);
+
+    // Derived values - include dealer fee if dealer flow
     const basePrice = listingPrice ? parseFloat(listingPrice) : 0;
     const salesTax = Math.round(basePrice * salesTaxRate);
-    const calculatedOtd = basePrice + salesTax + registrationFee;
+    const calculatedOtd = isDealerFlow
+        ? basePrice + salesTax + registrationFee + dealerFee
+        : basePrice + salesTax + registrationFee;
 
     const fetchPricingOnce = async () => {
         try {
@@ -89,7 +102,7 @@ export default function OutTheDoorPrice({
 
     useEffect(() => {
         if (listingPrice) setOtdPrice(calculatedOtd.toString());
-    }, [listingPrice, salesTaxRate, registrationFee]);
+    }, [listingPrice, salesTaxRate, registrationFee, dealerFee]);
 
     useEffect(() => {
         setMounted(true);
@@ -104,44 +117,96 @@ export default function OutTheDoorPrice({
         model: formData.model || "Elantra",
     };
 
-    const handleSubmit = async () => {
-        updateFormData({
-            listingPrice: listingPrice ? parseFloat(listingPrice) : undefined,
-            otdPrice: otdPrice ? parseFloat(otdPrice) : undefined,
-        });
+    const userEmail = session?.user?.email || formData.contactEmail || "";
 
-        if (!isDealerFlow) {
-            onNext();
+    const handlePayNow = async () => {
+        if (!userEmail) {
+            setError("Email is required. Please sign in or provide contact information.");
             return;
         }
 
-        try {
-            setIsSubmitting(true);
-            const response = await fetch("/api/listings/dealer/create", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    formData: {
-                        ...formData,
-                        listingPrice: listingPrice
-                            ? parseFloat(listingPrice)
-                            : undefined,
-                        otdPrice: otdPrice ? parseFloat(otdPrice) : undefined,
-                    },
-                }),
-            });
-            const data = await response.json();
+        // ✅ Calculate actual tax amount in dollars (not rate)
+        const taxAmount = Math.round(parseFloat(listingPrice) * salesTaxRate);
 
-            if (data.success) {
-                sessionStorage.removeItem("dealer_vehicle_form_data");
-                window.location.href = `/dealer/listings`;
-            } else {
-                alert(`Failed to create listing: ${data.error}`);
+        // ✅ Update form data with correct field names
+        updateFormData({
+            listingPrice: listingPrice ? parseFloat(listingPrice) : undefined,
+            otdPrice: otdPrice ? parseFloat(otdPrice) : undefined,
+            registrationFees: registrationFee,      // Singular form
+            taxes: taxAmount,                      // ✅ Tax amount in dollars 
+            dealerFees: isDealerFlow ? dealerFee : undefined,
+        });
+
+        if (isDealerFlow) {
+            // Dealer flow - create listing directly
+            try {
+                setIsSubmitting(true);
+                const response = await fetch("/api/listings/dealer/create", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        formData: {
+                            ...formData,
+                            listingPrice: listingPrice
+                                ? parseFloat(listingPrice)
+                                : undefined,
+                            otdPrice: otdPrice ? parseFloat(otdPrice) : undefined,
+                            salesTaxRate: salesTaxRate,
+                            registrationFee: registrationFee,
+                            taxes: taxAmount,
+                            registrationFees: registrationFee,
+                            dealerFees: dealerFee,
+                        },
+                    }),
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    sessionStorage.removeItem("dealer_vehicle_form_data");
+                    window.location.href = `/dealer/listings`;
+                } else {
+                    setError(`Failed to create listing: ${data.error}`);
+                }
+            } catch {
+                setError("An error occurred while creating the listing. Please try again.");
+            } finally {
+                setIsSubmitting(false);
             }
-        } catch {
-            alert("An error occurred while creating the listing. Please try again.");
-        } finally {
-            setIsSubmitting(false);
+        } else {
+            // Private seller flow - redirect to Stripe checkout
+            setIsSubmitting(true);
+            setError(null);
+
+            try {
+                const response = await fetch("/api/stripe/payment", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        priceId: process.env.NEXT_PUBLIC_HOST_PRIVATE_LISTINGS_PRICE_ID,
+                        email: userEmail,
+                        successUrl: `/sell-your-car?step=12&session_id={CHECKOUT_SESSION_ID}`,
+                        cancelUrl: `/sell-your-car?step=11`,
+                        listingData: {
+                            vin: formData.vin,
+                            year: formData.year,
+                            make: formData.make,
+                            model: formData.model,
+                        },
+                    }),
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.url) {
+                    throw new Error(data.error || "Failed to create checkout session");
+                }
+
+                window.location.href = data.url;
+            } catch (err) {
+                setError(
+                    err instanceof Error ? err.message : "Payment failed, please try again."
+                );
+                setIsSubmitting(false);
+            }
         }
     };
 
@@ -180,6 +245,9 @@ export default function OutTheDoorPrice({
     dark:bg-[#1C1C1E] dark:border-[#3A3A3C] dark:text-white dark:placeholder:text-[#636366]
     outline-none
   `;
+
+    // ✅ Calculate dynamic card height based on dealer flow
+    const cardHeight = isDealerFlow ? "h-[442px]" : "h-[360px]";
 
     return (
         <div className="min-h-screen flex items-start justify-center p-4 bg-[#F7F8FA] dark:bg-[#070708] min-w-max">
@@ -224,7 +292,7 @@ export default function OutTheDoorPrice({
                         </div>
                     </div>
 
-                    {/* Vehicle price card (no button now) */}
+                    {/* Vehicle price card */}
                     <div className={cardOuter + " h-[164px] gap-6"}>
                         <div className="flex flex-col gap-1">
                             <span className={labelSm}>Vehicle Price</span>
@@ -247,7 +315,7 @@ export default function OutTheDoorPrice({
                     </div>
 
                     {/* Estimated OTD + breakdown card */}
-                    <div className={cardOuter + " h-[360px] gap-4"}>
+                    <div className={cn(cardOuter, cardHeight, "gap-4")}>
                         {/* Estimated OTD strip */}
                         <div className="w-full flex flex-col gap-[10px]">
                             <div className="flex flex-col justify-center items-start px-[22px] py-3 gap-[10px] w-full h-[116px] bg-[#F2F9FF] dark:bg-[#15181F] rounded-[8px]">
@@ -256,7 +324,7 @@ export default function OutTheDoorPrice({
                                 </span>
                                 <span className="text-[20px] font-bold text-[#424242] dark:text-white leading-6 tracking-[-0.16px]">
                                     {isLoadingPricing || !otdPrice
-                                        ? "$30,000-$50,000"
+                                        ? "$XXXX-$XXXX"
                                         : `$${Math.round(
                                             Number(otdPrice)
                                         ).toLocaleString()}`}
@@ -271,7 +339,6 @@ export default function OutTheDoorPrice({
                         {/* Taxes */}
                         <div className="w-full flex flex-col gap-[10px]">
                             <div className="w-full h-[82px] box-border flex flex-row justify-between items-center px-[22px] py-3 border border-[#E2E2E2] dark:border-[#3A3A3C] rounded-[8px] bg-white dark:bg-[#15181F]">
-                                {/* Left: label + description */}
                                 <div className="flex flex-col">
                                     <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
                                         Taxes
@@ -280,19 +347,15 @@ export default function OutTheDoorPrice({
                                         Includes state & local vehicle taxes.
                                     </span>
                                 </div>
-
-                                {/* Right: price, vertically centered via items-center on parent */}
                                 <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
-                                    {salesTax ? `$${salesTax.toLocaleString()}` : "$1850"}
+                                    {salesTax ? `$${salesTax.toLocaleString()}` : "$0"}
                                 </span>
                             </div>
                         </div>
 
-
                         {/* Registration fees */}
                         <div className="w-full flex flex-col gap-[10px]">
                             <div className="w-full h-[82px] box-border flex flex-row justify-between items-center px-[22px] py-3 border border-[#E2E2E2] dark:border-[#3A3A3C] rounded-[8px] bg-white dark:bg-[#15181F]">
-                                {/* Left: label + description */}
                                 <div className="flex flex-col">
                                     <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
                                         Registration Fees
@@ -301,50 +364,79 @@ export default function OutTheDoorPrice({
                                         DMV / title / Documentation fees.
                                     </span>
                                 </div>
-
-                                {/* Right: price, vertically centered */}
                                 <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
                                     {registrationFee
                                         ? `$${registrationFee.toLocaleString()}`
-                                        : "$774"}
+                                        : "$0"}
                                 </span>
                             </div>
                         </div>
 
-
-
+                        {/* ✅ Dealer Fees - Only show for dealer flow */}
+                        {isDealerFlow && (
+                            <div className="w-full flex flex-col gap-[10px]">
+                                <div className="w-full h-[82px] box-border flex flex-row justify-between items-center px-[22px] py-3 border border-[#E2E2E2] dark:border-[#3A3A3C] rounded-[8px] bg-white dark:bg-[#15181F]">
+                                    <div className="flex flex-col">
+                                        <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
+                                            Dealer Fees
+                                        </span>
+                                        <span className="text-[16px] text-[#424242] dark:text-[#D1D1D6] leading-6 tracking-[-0.16px]">
+                                            Processing & handling fees.
+                                        </span>
+                                    </div>
+                                    <span className="text-[20px] font-bold text-[#424242] dark:text-[#E5E5EA]">
+                                        {dealerFee ? `$${dealerFee.toLocaleString()}` : "$0"}
+                                    </span>
+                                </div>
+                            </div>
+                        )}
                     </div>
+
+                    {error && (
+                        <div className="w-full px-4 py-2 rounded-md bg-red-100 text-red-700 text-sm">
+                            {error}
+                        </div>
+                    )}
 
                     {/* Bottom buttons row */}
                     <div className="flex flex-row items-start gap-6 w-[701px] h-12">
                         <button
                             type="button"
                             onClick={onBack}
-                            className={`${baseBtn} flex-1 ${isDark
+                            disabled={isSubmitting}
+                            className={cn(
+                                baseBtn,
+                                "flex-1",
+                                isDark
                                     ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-                                }`}
+                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5",
+                                isSubmitting && "opacity-50 cursor-not-allowed"
+                            )}
                         >
                             Back
                         </button>
 
                         <button
                             type="button"
-                            onClick={handleSubmit}
+                            onClick={handlePayNow}
                             disabled={!isValid || isSubmitting || isLoadingPricing}
-                            className={`${baseBtn} flex-1 ${!isValid || isSubmitting || isLoadingPricing
+                            className={cn(
+                                baseBtn,
+                                "flex-1",
+                                !isValid || isSubmitting || isLoadingPricing
                                     ? "bg-[#B1B1B1] text-white cursor-not-allowed dark:bg-[#3A3A3C]"
                                     : "bg-[#008CFF] text-white hover:bg-[#0077DD]"
-                                }`}
+                            )}
                         >
                             {isDealerFlow
                                 ? isSubmitting
                                     ? "Publishing..."
                                     : "Publish"
-                                : "Next"}
+                                : isSubmitting
+                                    ? "Processing..."
+                                    : "Pay Now"}
                         </button>
                     </div>
-
                 </div>
             </div>
         </div>

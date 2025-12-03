@@ -28,6 +28,8 @@ const getListings = async ({
       sortBy: JSON.stringify(sortBy),
     });
 
+    console.log("Listings response:", res);
+
     if (res.data && res.data.data) {
       console.log("First listing thumbnail:", res.data.data[0]?.thumbnail);
       console.log("First listing thumbnailS3:", res.data.data[0]?.thumbnailS3);

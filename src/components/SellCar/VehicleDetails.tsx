@@ -13,6 +13,7 @@ type Props = {
     onBack: () => void;
     isFirstStep: boolean;
     isLastStep: boolean;
+    isDealerFlow?: boolean;
 };
 
 export default function VehicleDetails({
@@ -20,6 +21,7 @@ export default function VehicleDetails({
     updateFormData,
     onNext,
     onBack,
+    isDealerFlow = false
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -69,7 +71,7 @@ export default function VehicleDetails({
             <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1400px]">
                 {/* Fixed width sidebar */}
                 <div className="w-[280px] flex-shrink-0">
-                    <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} />
+                    <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} isDealerFlow={isDealerFlow} />
                 </div>
 
                 {/* Expanded form panel */}

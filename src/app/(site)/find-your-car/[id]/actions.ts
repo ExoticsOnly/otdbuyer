@@ -6,11 +6,14 @@ const prisma = new PrismaClient();
 
 export async function getIndividualListing({ id }: { id: string }) {
   try {
-    // Fetch individual listing from database
+    // Fetch individual listing from database with company relation
     const listing: any = await prisma.carListing.findUnique({
       where: {
         id: parseInt(id),
         status: "published",
+      },
+      include: {
+        Company: true, // ✅ Include company to get dealer fees
       },
     });
 
@@ -20,6 +23,9 @@ export async function getIndividualListing({ id }: { id: string }) {
         data: null,
       };
     }
+
+    // ✅ Get dealer fees from company, default to 0 if no company
+    const dealerFees = listing.Company?.fees || 0;
 
     // Transform the data to match the expected format
     const transformedListing = {
@@ -41,17 +47,17 @@ export async function getIndividualListing({ id }: { id: string }) {
       cylinders: listing.cylinders,
       seats: listing.seats,
 
-      // Engine specifications (you might need to add these fields to your schema)
+      // ✅ Pricing breakdown with dynamic dealer fees
+      taxes: listing.taxes || 0,
+      registrationFees: listing.registrationFees || 0,
+      dealerFees: dealerFees,
+
+      // Engine specifications
       engine: listing.engine || `${listing.cylinders || "4"} Cylinder`,
       horsepower: listing.horsepower || null,
       torque: listing.torque || null,
 
-      // Pricing breakdown
-      taxes: listing.taxes || Math.floor(listing.listingPrice * 0.085),
-      registrationFees: listing.registrationFees || 400,
-      dealerFees: listing.dealerFees || 500,
-
-      // Vehicle history (add these to your schema if needed)
+      // Vehicle history
       owners: listing.owners || 1,
       previousAccidents: listing.previousAccidents || 0,
       serviceHistory: listing.serviceHistory !== false,
@@ -63,33 +69,39 @@ export async function getIndividualListing({ id }: { id: string }) {
 
       // Features
       features: [
-        ...listing.exteriorFeatures,
-        ...listing.interiorFeatures,
-        ...listing.technologyFeatures,
-        ...listing.safetyFeatures,
-        ...listing.otherFeatures,
+        ...(listing.exteriorFeatures || []),
+        ...(listing.interiorFeatures || []),
+        ...(listing.technologyFeatures || []),
+        ...(listing.safetyFeatures || []),
+        ...(listing.otherFeatures || []),
       ],
-      exteriorFeatures: listing.exteriorFeatures,
-      interiorFeatures: listing.interiorFeatures,
-      technologyFeatures: listing.technologyFeatures,
-      safetyFeatures: listing.safetyFeatures,
-      otherFeatures: listing.otherFeatures,
+      exteriorFeatures: listing.exteriorFeatures || [],
+      interiorFeatures: listing.interiorFeatures || [],
+      technologyFeatures: listing.technologyFeatures || [],
+      safetyFeatures: listing.safetyFeatures || [],
+      otherFeatures: listing.otherFeatures || [],
 
       // Images
-      images: listing.images,
-      thumbnail: listing.images[0] || "/placeholder.jpg",
+      images: listing.images || [],
+      thumbnail: listing.images?.[0] || "/placeholder.jpg",
 
-      // Dealer information (add these to your schema if needed)
-      dealerName: listing.dealerName || "Authorized Dealer",
-      dealerPhone: listing.dealerPhone || "(555) 123-4567",
-      dealerEmail: listing.dealerEmail || "contact@dealer.com",
-      dealerAddress:
-        listing.dealerAddress || "123 Auto Lane, City, State 12345",
+      // ✅ Dealer information from company
+      dealerName: listing.Company?.name || "Private Seller",
+      dealerPhone: listing.Company?.phone || listing.contactPhone || "(555) 123-4567",
+      dealerEmail: listing.Company?.email || listing.contactEmail || "contact@dealer.com",
+      dealerAddress: listing.Company
+        ? `${listing.Company.street || ""}, ${listing.Company.state || ""} ${listing.Company.zipcode || ""}`.trim()
+        : "Private Seller",
+
+      // Contact information (fallback to listing contact info)
+      contactName: listing.contactName || null,
+      contactPhone: listing.contactPhone || null,
+      contactEmail: listing.contactEmail || null,
 
       // Description and warranty
       description:
         listing.description ||
-        `Beautiful ${listing.year} ${listing.make} ${listing.model} with ${listing.mileage.toLocaleString()} miles.`,
+        `Beautiful ${listing.year} ${listing.make} ${listing.model} with ${listing.mileage?.toLocaleString() || "0"} miles.`,
       warranty: listing.warranty || null,
 
       // Timestamps
@@ -102,6 +114,10 @@ export async function getIndividualListing({ id }: { id: string }) {
 
       // Seller type
       sellerType: listing.sellerType,
+
+      // ✅ Company information
+      companyId: listing.companyId || null,
+      companyName: listing.Company?.name || null,
     };
 
     return {

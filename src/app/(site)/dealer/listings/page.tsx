@@ -131,7 +131,7 @@ const Listings = () => {
           ? row.subscriptionEndsAt.toISOString()
           : row.subscriptionEndsAt,
         thumbnailS3: row.thumbnailS3 ?? row.thumbnail ?? "",
-        thumbnail: row.thumbnail ?? row.thumbnailS3 ?? "",
+        thumbnail: row.thumbnail ?? row.thumbnailS3 ?? row.images?.[0] ?? "",
       }));
 
       dispatch(setListings(normalizedData));
@@ -257,7 +257,7 @@ const Listings = () => {
                             <div className="flex items-center gap-3">
                               {row.thumbnail && (
                                 <img
-                                  src={row.thumbnail}
+                                  src={row.thumbnail || row.images[0] || ""}
                                   alt={row.make || "Car"}
                                   className="h-20 w-20 rounded object-cover"
                                 />

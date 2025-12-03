@@ -1,120 +1,223 @@
+// app/api/listings/dealer/calculate-pricing/route.ts
 import { Groq } from "groq-sdk";
 
 const groq = new Groq();
 
-export async function POST(req: any) {
+// Helper to clean markdown code blocks from LLM response
+function cleanJsonResponse(content: string): string {
+  let cleaned = content.trim();
+
+  // Remove opening ``` or ```json
+  if (cleaned.startsWith("```")) {
+    cleaned = cleaned.replace(/^```(?:json)?[\r\n]*/, "");
+  }
+
+  // Remove closing ```
+  if (cleaned.endsWith("```")) {
+    cleaned = cleaned.replace(/[\r\n]*```$/, "");
+  }
+
+  return cleaned.trim();
+}
+
+// Use LLM to estimate tax and registration fees by ZIP code
+async function estimateTaxByZip(zipCode: string): Promise<{
+  salesTaxRate: number;
+  registrationFee: number;
+  state: string;
+}> {
+  try {
+    const response = await groq.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are a US tax expert. Return only valid JSON without any markdown formatting or explanation.",
+        },
+        {
+          role: "user",
+          content:
+            "For US ZIP code " +
+            zipCode +
+            ", provide the estimated combined sales tax rate (state + local) for vehicle purchases and typical DMV/registration fees.\n\n" +
+            "Return ONLY this JSON format:\n" +
+            "{\n" +
+            '  "state": "<state name>",\n' +
+            '  "salesTaxRate": <number between 0 and 1>,\n' +
+            '  "registrationFee": <number in dollars>\n' +
+            "}",
+        },
+      ],
+      model: "llama-3.3-70b-versatile",
+      temperature: 0.2,
+      max_tokens: 256,
+    });
+
+    // FIXED: correct Groq response extraction
+    const content = response.choices?.[0]?.message?.content?.trim();
+    if (!content) throw new Error("No response");
+
+    const jsonStr = cleanJsonResponse(content);
+    const data = JSON.parse(jsonStr);
+
+    return {
+      salesTaxRate: data.salesTaxRate || 0.07,
+      registrationFee: data.registrationFee || 400,
+      state: data.state || "Unknown",
+    };
+  } catch (error) {
+    console.error("Error estimating tax:", error);
+    return { salesTaxRate: 0.07, registrationFee: 400, state: "Unknown" };
+  }
+}
+
+export async function POST(req: Request) {
   try {
     const vehicleData = await req.json();
 
-    // Build prompt
-    const prompt = `You are an expert automotive pricing analyst specializing in dealer pricing strategies. Based on the following vehicle details, provide:
-1. A recommended listing price range (min and max) for a dealer to list this vehicle
-2. A fair "Out The Door" (OTD) price estimate including taxes, fees, and registration costs
+    // Get ZIP code from seller information
+    const zipCode: string =
+      vehicleData.zipCode || vehicleData.contactZipCode || "";
 
-Vehicle Details:
-- Year: ${vehicleData.year || "Unknown"}
-- Make: ${vehicleData.make || "Unknown"}
-- Model: ${vehicleData.model || "Unknown"}
-- Trim: ${vehicleData.trim || "Unknown"}
-- Mileage: ${vehicleData.mileage || "Unknown"} miles
-- VIN: ${vehicleData.vin || "Not provided"}
+    // Default values
+    let taxData = { salesTaxRate: 0.07, registrationFee: 400, state: "Unknown" };
 
-Specifications:
-- Engine: ${vehicleData.engine || "Unknown"}
-- Transmission: ${vehicleData.transmission || "Unknown"}
-- Drive Type: ${vehicleData.driveType || "Unknown"}
-- Body Style: ${vehicleData.style || "Unknown"}
-- Fuel Type: ${vehicleData.fuelType || "Unknown"}
-- Exterior Color: ${vehicleData.exteriorColor || "Unknown"}
-- Interior Color: ${vehicleData.interiorColor || "Unknown"}
+    // Validate ZIP and estimate tax
+    const zipRegex = /^\d{5}(-\d{4})?$/;
+    if (zipCode && zipRegex.test(zipCode)) {
+      taxData = await estimateTaxByZip(zipCode.substring(0, 5));
+    }
 
-Condition:
-- Title Type: ${vehicleData.titleType || "Unknown"}
-- Ownership Type: ${vehicleData.ownershipType || "Unknown"}
-- Has Accident History: ${vehicleData.hasAccident ? "Yes" : "No"}
-- Number of Keys: ${vehicleData.numberOfKeys || "Unknown"}
-- Tires Condition: ${vehicleData.tiresLastReplaced || "Unknown"}
-
-Safety Features:
-${vehicleData.safetyFeatures?.length > 0 ? vehicleData.safetyFeatures.join(", ") : "None specified"}
-
-Package Options:
-${vehicleData.packageOptions?.length > 0 ? vehicleData.packageOptions.join(", ") : "None specified"}
-
-Additional Information:
-${vehicleData.exteriorCondition ? `- Exterior Condition: ${JSON.stringify(vehicleData.exteriorCondition)}` : ""}
-${vehicleData.mechanicalCondition ? `- Mechanical Condition: ${JSON.stringify(vehicleData.mechanicalCondition)}` : ""}
-${vehicleData.interiorCondition ? `- Interior Condition: ${JSON.stringify(vehicleData.interiorCondition)}` : ""}
-
-Please provide:
-1. A recommended listing price range (min and max) - this is the price the dealer should list the vehicle at
-2. An estimated Out The Door (OTD) price - this includes the listing price plus taxes, fees, and registration
-3. Estimated sales tax percentage (based on typical rates)
-4. Estimated registration fee
-5. Brief justification for the pricing
-
-Return your response in the following JSON format:
-{
-  "listingPriceMin": <number>,
-  "listingPriceMax": <number>,
-  "otdPrice": <number>,
-  "salesTaxRate": <number between 0 and 1, e.g., 0.0725 for 7.25%>,
-  "registrationFee": <number>,
-  "confidence": "<high|medium|low>",
-  "justification": "<your explanation in 2-3 sentences>"
-}`;
+    // Build pricing prompt
+    const prompt =
+      "You are an automotive pricing expert. Based on the following vehicle details, provide a recommended listing price range.\n\n" +
+      "Vehicle Details:\n" +
+      "- Year: " +
+      (vehicleData.year || "Unknown") +
+      "\n" +
+      "- Make: " +
+      (vehicleData.make || "Unknown") +
+      "\n" +
+      "- Model: " +
+      (vehicleData.model || "Unknown") +
+      "\n" +
+      "- Trim: " +
+      (vehicleData.trim || "Unknown") +
+      "\n" +
+      "- Mileage: " +
+      (vehicleData.mileage || "Unknown") +
+      " miles\n" +
+      "- VIN: " +
+      (vehicleData.vin || "Not provided") +
+      "\n\n" +
+      "Specifications:\n" +
+      "- Engine: " +
+      (vehicleData.engine || "Unknown") +
+      "\n" +
+      "- Transmission: " +
+      (vehicleData.transmission || "Unknown") +
+      "\n" +
+      "- Drive Type: " +
+      (vehicleData.driveType || "Unknown") +
+      "\n" +
+      "- Body Style: " +
+      (vehicleData.style || "Unknown") +
+      "\n" +
+      "- Fuel Type: " +
+      (vehicleData.fuelType || "Unknown") +
+      "\n" +
+      "- Exterior Color: " +
+      (vehicleData.exteriorColor || "Unknown") +
+      "\n" +
+      "- Interior Color: " +
+      (vehicleData.interiorColor || "Unknown") +
+      "\n\n" +
+      "Condition:\n" +
+      "- Title Type: " +
+      (vehicleData.titleType || "Unknown") +
+      "\n" +
+      "- Ownership Type: " +
+      (vehicleData.ownershipType || "Unknown") +
+      "\n" +
+      "- Has Accident History: " +
+      (vehicleData.hasAccident ? "Yes" : "No") +
+      "\n" +
+      "- Number of Keys: " +
+      (vehicleData.numberOfKeys || "Unknown") +
+      "\n" +
+      "- Tires Condition: " +
+      (vehicleData.tiresLastReplaced || "Unknown") +
+      "\n\n" +
+      "Safety Features:\n" +
+      (vehicleData.safetyFeatures?.length > 0
+        ? vehicleData.safetyFeatures.join(", ")
+        : "None specified") +
+      "\n\n" +
+      "Package Options:\n" +
+      (vehicleData.packageOptions?.length > 0
+        ? vehicleData.packageOptions.join(", ")
+        : "None specified") +
+      "\n\n" +
+      "Return ONLY a JSON object:\n" +
+      "{\n" +
+      '  "listingPriceMin": <number>,\n' +
+      '  "listingPriceMax": <number>,\n' +
+      '  "confidence": "<high|medium|low>",\n' +
+      '  "justification": "<2-3 sentences>"\n' +
+      "}";
 
     const chatCompletion = await groq.chat.completions.create({
       messages: [
         {
           role: "system",
           content:
-            "You are an expert automotive pricing analyst with deep knowledge of dealer pricing strategies, used car markets, depreciation, regional pricing variations, and typical taxes and fees. Provide accurate, competitive pricing recommendations.",
+            "You are an automotive pricing expert. Return only valid JSON without markdown formatting.",
         },
-        {
-          role: "user",
-          content: prompt,
-        },
+        { role: "user", content: prompt },
       ],
-      model: "openai/gpt-oss-120b",
+      model: "llama-3.3-70b-versatile",
       temperature: 0.3,
-      max_completion_tokens: 8192,
-      top_p: 1,
-      stream: false,
-      reasoning_effort: "medium",
-      stop: null,
+      max_tokens: 1024,
     });
 
-    const responseContent = chatCompletion.choices[0]?.message?.content;
+    const responseContent = chatCompletion.choices?.[0]?.message?.content;
 
     if (!responseContent) {
       throw new Error("No response from Groq");
     }
 
-    const pricing = JSON.parse(responseContent);
+    const jsonStr = cleanJsonResponse(responseContent);
+    const pricing = JSON.parse(jsonStr);
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        pricing: {
-          listingPriceMin: pricing.listingPriceMin,
-          listingPriceMax: pricing.listingPriceMax,
-          otdPrice: pricing.otdPrice,
-          salesTaxRate: pricing.salesTaxRate,
-          registrationFee: pricing.registrationFee,
-          confidence: pricing.confidence,
-          justification: pricing.justification,
-        },
-      }),
-      { status: 200 }
+    // Calculate OTD using LLM-estimated tax data
+    const midPrice = Math.round(
+      (pricing.listingPriceMin + pricing.listingPriceMax) / 2
     );
+
+    const salesTax = Math.round(midPrice * taxData.salesTaxRate);
+    const otdPrice = midPrice + salesTax + taxData.registrationFee;
+
+    return Response.json({
+      success: true,
+      pricing: {
+        listingPriceMin: pricing.listingPriceMin,
+        listingPriceMax: pricing.listingPriceMax,
+        otdPrice,
+        salesTaxRate: taxData.salesTaxRate,
+        registrationFee: taxData.registrationFee,
+        state: taxData.state,
+        confidence: pricing.confidence,
+        justification: pricing.justification,
+      },
+    });
   } catch (error) {
     console.error("Error calculating pricing:", error);
-    return new Response(
-      JSON.stringify({
+    return Response.json(
+      {
+        success: false,
         error: "Failed to calculate pricing",
         details: error instanceof Error ? error.message : String(error),
-      }),
+      },
       { status: 500 }
     );
   }

@@ -109,10 +109,34 @@ export async function POST(req: NextRequest) {
         safetyFeatures.push("Auto High-Beam");
     }
 
-    // ✅ Use OTD price provided from the client (OutTheDoorPrice component)
+    // Parse pricing data
     const finalOtdPrice = vehicleData.otdPrice
       ? parseFloat(vehicleData.otdPrice)
       : null;
+
+    const listingPrice = vehicleData.listingPrice
+      ? parseFloat(vehicleData.listingPrice)
+      : null;
+
+    // Calculate taxes and registration fees
+    let taxes: number | null = null;
+    let registrationFees: number | null = null;
+
+    if (finalOtdPrice && listingPrice) {
+      const salesTaxRate = vehicleData.taxes || 0.00;
+      const regFee = vehicleData.registrationFees || 0;
+
+      taxes = Math.round(listingPrice * salesTaxRate);
+      registrationFees = regFee;
+
+      console.log("Calculated taxes and fees:", {
+        listingPrice,
+        salesTaxRate,
+        taxes,
+        registrationFees,
+        otdPrice: finalOtdPrice,
+      });
+    }
 
     // Create listing with payment details
     const listing = await prisma.carListing.create({
@@ -172,10 +196,12 @@ export async function POST(req: NextRequest) {
             ? "published"
             : "pending",
 
-        listingPrice: vehicleData.listingPrice
-          ? parseFloat(vehicleData.listingPrice)
-          : null,
+        listingPrice: listingPrice,
         otdPrice: finalOtdPrice,
+        
+        // Save taxes and registration fees
+        taxes: taxes,
+        registrationFees: registrationFees,
 
         fuelType:
           vehicleData.vinDecodedRaw?.find(
@@ -196,6 +222,8 @@ export async function POST(req: NextRequest) {
       subscriptionId: listing.subscriptionId,
       paymentStatus: listing.paymentStatus,
       status: listing.status,
+      taxes: listing.taxes,
+      registrationFees: listing.registrationFees,
     });
 
     // Upload photos to S3
@@ -245,8 +273,9 @@ export async function POST(req: NextRequest) {
       success: true,
       listingId: listing.id,
       photoUrls: photoUrls,
-      // Keep this field for backward compatibility, but it's now just the provided OTD price
       predictedPrice: finalOtdPrice,
+      taxes: taxes,
+      registrationFees: registrationFees,
       paymentDetails: {
         stripeSessionId: listing.stripeSessionId,
         subscriptionId: listing.subscriptionId,

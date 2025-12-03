@@ -31,7 +31,6 @@ const PRIVATE_STEPS: Step[] = [
     { label: "Upload Photo", stepNumber: 6 },
     { label: "Contact information", stepNumber: 7 },
     { label: "OutTheDoor Price", stepNumber: 8 },
-    { label: "Payment Method", stepNumber: 9 }
 ];
 
 const DEALER_STEPS: Step[] = [
@@ -41,7 +40,7 @@ const DEALER_STEPS: Step[] = [
     { label: "Vehicle Condition", stepNumber: 4 },
     { label: "Additional Information", stepNumber: 5 },
     { label: "Upload Photo", stepNumber: 6 },
-    { label: "OutTheDoor Price", stepNumber: 8 },
+    { label: "OutTheDoor Price", stepNumber: 7 },
 ];
 
 

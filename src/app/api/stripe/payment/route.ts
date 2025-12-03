@@ -10,8 +10,8 @@ export async function POST(request: Request) {
     const {
       priceId,
       email,
-      successUrl = `/sell-your-car?step=13&session_id={CHECKOUT_SESSION_ID}`,
-      listingData, // Important: pass listing metadata to track which listing this subscription is for
+      successUrl = `/sell-your-car?step=12&session_id={CHECKOUT_SESSION_ID}`,
+      listingData, 
     } = data;
 
     // Validate required fields
@@ -80,8 +80,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // ✅ Create checkout session for RECURRING SUBSCRIPTION
-    // Each listing will have its own separate subscription
     const sessionConfig: Stripe.Checkout.SessionCreateParams = {
       customer: stripeCustomerId,
       payment_method_types: ["card", "amazon_pay"],
