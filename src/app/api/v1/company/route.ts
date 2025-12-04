@@ -1,135 +1,160 @@
-// app/api/listings/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { uploadToS3 } from "@/lib/s3";
 import { getAuthContext } from "@/lib/auth";
+import jwt from "jsonwebtoken";
 
-export async function POST(req: NextRequest) {
+const SECRET = process.env.SECRET || "your-secret-key";
+
+export async function GET(req: NextRequest) {
   try {
     const context = getAuthContext(req);
-    const formData = await req.formData();
 
-    // Extract all form fields
-    const vin = formData.get("vin") as string;
-    const zipCode = formData.get("zipCode") as string;
-    const year = formData.get("year") as string;
-    const make = formData.get("make") as string;
-    const model = formData.get("model") as string;
-    const trim = formData.get("trim") as string;
-    const style = formData.get("style") as string;
-    const engine = formData.get("engine") as string;
-    const transmission = formData.get("transmission") as string;
-    const driveType = formData.get("driveType") as string;
-    const doors = formData.get("doors") as string;
-    const mileage = formData.get("mileage") as string;
-    const exteriorColor = formData.get("exteriorColor") as string;
-    const licensePlate = formData.get("licensePlate") as string;
-    const plantCity = formData.get("plantCity") as string;
-    const plantCountry = formData.get("plantCountry") as string;
-    const steering = formData.get("steering") as string;
-
-    // Get all photo files from formData
-    const photoFiles: File[] = [];
-    formData.forEach((value, key) => {
-      if (key.startsWith("photo") && value instanceof File) {
-        photoFiles.push(value);
-      }
+    const company = await prisma.company.findUnique({
+      where: { id: context.companyId },
     });
 
-    // Create the listing first to get the listing ID
-    const listing = await prisma.carListing.create({
-      data: {
-        userId: context.id,
-        companyId: context.companyId,
-        vin,
-        zipcode: String(zipCode),
-        make,
-        model,
-        trim,
-        style,
-        engine,
-        transmission,
-        driveType,
-        mileage : mileage ? Number(mileage) : null,
-        year: year ? Number(year) : null,
-        exteriorColor,
-        licensePlate,
-        images: [],
-      },
-    });
-
-    // Upload photos to S3
-    const photoUrls: string[] = [];
-
-    if (photoFiles.length > 0) {
-      for (let i = 0; i < photoFiles.length; i++) {
-        const file = photoFiles[i];
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const fileExtension = file.name.split(".").pop() || "jpg";
-
-        const uploadParams = {
-          Body: buffer,
-          Bucket: "uploads-otd",
-          ContentType: file.type || "image/jpeg",
-          Key: `users/${context.id}/listings/${listing.id}/images/${i}.${fileExtension}`,
-        };
-
-        const uploadResponse = await uploadToS3(uploadParams);
-        photoUrls.push(uploadResponse.Location);
-      }
-
-      // Update listing with S3 photo URLs
-      await prisma.carListing.update({
-        where: { id: listing.id },
-        data: { images: photoUrls },
-      });
-    }
-
-    // Fetch updated listing
-    const updatedListing = await prisma.carListing.findUnique({
-      where: { id: listing.id },
-    });
-
-    return NextResponse.json(updatedListing);
+    return NextResponse.json(company);
   } catch (err) {
-    console.error("Error creating listing:", err);
+    console.error(err);
     return NextResponse.json(
-      {
-        message:
-          err instanceof Error ? err.message : "Failed to create listing",
-      },
+      { message: err instanceof Error ? err.message : err },
       { status: 500 }
     );
   }
 }
 
-export async function GET(req: NextRequest) {
+export async function POST(req: NextRequest) {
   try {
     const context = getAuthContext(req);
-    const { searchParams } = new URL(req.url);
-    const listingId = searchParams.get("id");
+    console.log("Context:", context);
 
-    if (listingId) {
-      const listing = await prisma.carListing.findUnique({
-        where: { id: Number(listingId) },
-      });
-      return NextResponse.json(listing);
-    }
-
-
-    // Get all listings for the user's company
-    const listings = await prisma.carListing.findMany({
-      where: { companyId: context.companyId },
+    // Verify user exists before proceeding
+    const existingUser = await prisma.user.findUnique({
+      where: { email: context.email },
     });
 
-    return NextResponse.json(listings);
-  } catch (err) {
-    console.error("Error fetching listings:", err);
-    return NextResponse.json(
+    if (!existingUser) {
+      return NextResponse.json(
+        { message: "User not found. Please sign up first." },
+        { status: 404 }
+      );
+    }
+
+    const contentType = req.headers.get("content-type") || "";
+
+    if (contentType.includes("application/json")) {
+      const body = await req.json();
+
+      const company = await prisma.company.create({
+        data: {
+          name: body.name,
+          phone: body.phone,
+          email: body.email,
+          street: body.street,
+          state: body.state,
+          zipcode: parseInt(body.zipcode) || 0,
+          license: body.license,
+          fees: parseFloat(body.fees) || 0,
+          type: body.type,
+          brands: body.brands,
+        },
+      });
+
+      const user = await prisma.user.update({
+        where: { email: context.email },
+        data: { companyId: company.id, status: "Email Verified" },
+      });
+
+      const token = jwt.sign(
+        {
+          companyId: company.id,
+          email: user.email,
+          id: user.id,
+          role: user.role,
+        },
+        SECRET,
+        { expiresIn: "24h" }
+      );
+
+      const response = NextResponse.json(company);
+      response.cookies.set("otdjwt", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 86400000,
+      });
+
+      return response;
+    }
+
+    // Handle multipart form data with file upload
+    const formData = await req.formData();
+    const file = formData.get("file") as File;
+
+    const fields: any = {
+      name: formData.get("name") as string,
+      phone: formData.get("phone") as string,
+      email: formData.get("email") as string,
+      street: formData.get("street") as string,
+      state: formData.get("state") as string,
+      zipcode: parseInt(formData.get("zipcode") as string) || 0,
+      license: formData.get("license") as string,
+      fees: parseFloat(formData.get("fees") as string) || 0,
+      type: formData.get("type") as string,
+      brands: JSON.parse((formData.get("brands") as string) || "[]"),
+    };
+
+    const company = await prisma.company.create({
+      data: fields,
+    });
+
+    if (file) {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const fileExtension = file.name.split(".").pop();
+
+      const uploadParams = {
+        Body: buffer,
+        Bucket: "uploads-otd",
+        ContentType: file.type,
+        Key: `${company.id}/license.${fileExtension}`,
+      };
+
+      const uploadResponse = await uploadToS3(uploadParams);
+
+      await prisma.company.update({
+        where: { id: company.id },
+        data: { licenseS3: uploadResponse.Location },
+      });
+    }
+
+    const user = await prisma.user.update({
+      where: { email: context.email },
+      data: { companyId: company.id, status: "Email Verified" },
+    });
+
+    const token = jwt.sign(
       {
-        message:
-          err instanceof Error ? err.message : "Failed to fetch listings",
+        companyId: company.id,
+        email: user.email,
+        id: user.id,
+        role: user.role,
       },
+      SECRET,
+      { expiresIn: "24h" }
+    );
+
+    const response = NextResponse.json(company);
+    response.cookies.set("otdjwt", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 86400000,
+    });
+
+    return response;
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { message: err instanceof Error ? err.message : err },
       { status: 500 }
     );
   }
@@ -138,129 +163,55 @@ export async function GET(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const context = getAuthContext(req);
-    const { searchParams } = new URL(req.url);
-    const listingId = searchParams.get("id");
+    const contentType = req.headers.get("content-type") || "";
 
-    if (!listingId) {
-      return NextResponse.json(
-        { message: "Listing ID is required" },
-        { status: 400 }
-      );
-    }
+    if (contentType.includes("application/json")) {
+      const body = await req.json();
 
-    const formData = await req.formData();
-
-    // Build update data object
-    const updateData: any = {};
-    const fieldKeys = [
-      "vin",
-      "zipCode",
-      "year",
-      "make",
-      "model",
-      "trim",
-      "style",
-      "engine",
-      "transmission",
-      "driveType",
-      "doors",
-      "mileage",
-      "exteriorColor",
-      "licensePlate",
-      "plantCity",
-      "plantCountry",
-      "steering",
-    ];
-
-    fieldKeys.forEach((key) => {
-      const value = formData.get(key);
-      if (value !== null) {
-        updateData[key] = value as string;
-      }
-    });
-
-    // Handle new photo uploads
-    const photoFiles: File[] = [];
-    formData.forEach((value, key) => {
-      if (key.startsWith("photo") && value instanceof File) {
-        photoFiles.push(value);
-      }
-    });
-
-    if (photoFiles.length > 0) {
-      const photoUrls: string[] = [];
-
-      for (let i = 0; i < photoFiles.length; i++) {
-        const file = photoFiles[i];
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const fileExtension = file.name.split(".").pop() || "jpg";
-        const timestamp = Date.now();
-
-        const uploadParams = {
-          Body: buffer,
-          Bucket: "uploads-otd",
-          ContentType: file.type || "image/jpeg",
-          Key: `users/${context.id}/listings/${listingId}/images/${timestamp}_${i}.${fileExtension}`,
-        };
-
-        const uploadResponse = await uploadToS3(uploadParams);
-        photoUrls.push(uploadResponse.Location);
-      }
-
-      // Get existing photos and append new ones
-      const existingListing = await prisma.carListing.findUnique({
-        where: { id: Number(listingId) },
+      const company = await prisma.company.update({
+        where: { id: context.companyId },
+        data: body,
       });
 
-      updateData.photos = [...(existingListing?.images || []), ...photoUrls];
+      return NextResponse.json(company);
     }
 
-    const listing = await prisma.carListing.update({
-      where: { id: Number(listingId) },
+    // Handle multipart form data
+    const formData = await req.formData();
+    const file = formData.get("file") as File;
+
+    const updateData: any = {};
+    formData.forEach((value, key) => {
+      if (key !== "file") {
+        updateData[key] = value;
+      }
+    });
+
+    if (file) {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const fileExtension = file.name.split(".").pop();
+
+      const uploadParams = {
+        Body: buffer,
+        Bucket: "uploads-otd",
+        ContentType: file.type,
+        Key: `${context.companyId}/license.${fileExtension}`,
+      };
+
+      const uploadResponse = await uploadToS3(uploadParams);
+      updateData.licenseS3 = uploadResponse.Location;
+    }
+
+    const company = await prisma.company.update({
+      where: { id: context.companyId },
       data: updateData,
     });
 
-    return NextResponse.json(listing);
+    return NextResponse.json(company);
   } catch (err) {
-    console.error("Error updating listing:", err);
+    console.error(err);
     return NextResponse.json(
-      {
-        message:
-          err instanceof Error ? err.message : "Failed to update listing",
-      },
-      { status: 500 }
-    );
-  }
-}
-
-export async function DELETE(req: NextRequest) {
-  try {
-    const context = getAuthContext(req);
-    const { searchParams } = new URL(req.url);
-    const listingId = searchParams.get("id");
-
-    if (!listingId) {
-      return NextResponse.json(
-        { message: "Listing ID is required" },
-        { status: 400 }
-      );
-    }
-
-    await prisma.carListing.delete({
-      where: {
-        id: Number(listingId),
-        userId: context.id, // Ensure user owns the listing
-      },
-    });
-
-    return NextResponse.json({ message: "Listing deleted successfully" });
-  } catch (err) {
-    console.error("Error deleting listing:", err);
-    return NextResponse.json(
-      {
-        message:
-          err instanceof Error ? err.message : "Failed to delete listing",
-      },
+      { message: err instanceof Error ? err.message : err },
       { status: 500 }
     );
   }

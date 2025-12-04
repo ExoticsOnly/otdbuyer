@@ -25,8 +25,10 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
 
   const submit = async () => {
     const company = await postCompanyCreate({ formData });
+
+    console.log("Company created:", company);
     if (company) {
-      setStep(3);
+      setStep(4);
     }
   };
 

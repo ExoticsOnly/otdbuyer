@@ -4,18 +4,23 @@ import { NextResponse } from "next/server";
 export default withAuth(
   function middleware(req: NextRequestWithAuth) {
     const pathname = req.nextUrl?.pathname;
+    const token = req.nextauth.token;
     const role =
-      typeof req.nextauth.token?.role === "string"
-        ? req.nextauth.token.role.toUpperCase()
-        : undefined; // Convert to uppercase if role is a string
+      typeof token?.role === "string"
+        ? token.role.toUpperCase()
+        : undefined;
 
-    // If no role assigned yet, redirect to home
-    if (!role) {
-      return NextResponse.redirect(new URL("/", req.url));
+    console.log("Middleware Role:", role);
+    console.log("Middleware Pathname:", pathname);
+
+    // If signed up but no role, redirect to signup step 2
+    if (token && !role && !pathname.startsWith("/auth")) {
+      return NextResponse.redirect(new URL("/auth/signup/dealer?step=1", req.url));
     }
 
     const isAdmin = role === "ADMIN";
     const isUser = role === "USER";
+    const isDealer = role === "DEALER";
 
     // Block non-admins from admin routes
     if (pathname.startsWith("/admin") && !isAdmin) {
@@ -23,8 +28,13 @@ export default withAuth(
     }
 
     // Block non-users from user routes
-    if (pathname.startsWith("/user") && !isUser) {
+    if (pathname.startsWith("/user") && !isUser && !isDealer) {
       return NextResponse.redirect(new URL("/admin", req.url));
+    }
+
+    // Block non-dealers from dealer routes (if you have any)
+    if (pathname.startsWith("/dashboard") && !isDealer && !isAdmin) {
+      return NextResponse.redirect(new URL("/find-your-car?page=1", req.url));
     }
 
     return NextResponse.next();
@@ -32,7 +42,19 @@ export default withAuth(
   {
     secret: process.env.SECRET,
     callbacks: {
-      authorized: ({ token }) => {
+      authorized: ({ req, token }) => {
+        const pathname = req.nextUrl.pathname;
+        
+        // Allow unauthenticated access to find-your-car and sell-your-car
+        if (
+          pathname.startsWith("/find-your-car") ||
+          pathname.startsWith("/sell-your-car") ||
+          pathname === "/" // Allow access to root path
+        ) {
+          return true;
+        }
+
+        // For all other routes, require authentication
         return !!token;
       },
     },
@@ -43,5 +65,12 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/user/:path*", "/admin/:path*"],
+  matcher: [
+    "/",  // Add root path to matcher
+    "/user/:path*",
+    "/admin/:path*",
+    "/find-your-car/:path*",
+    "/sell-your-car/:path*",
+    "/dashboard/:path*",
+  ],
 };

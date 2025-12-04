@@ -191,9 +191,9 @@ export const authOptions: NextAuthOptions = {
       const { token, trigger, session, user, account } = payload;
 
       // Assign default role for new OAuth users
-      if (account && user && !user.role) {
-        token.role = "USER";
-      }
+      // if (account && user && !user.role) {
+      //   token.role = "USER";
+      // }
 
       // Handle session updates (e.g., when company is created)
       if (trigger === "update") {
@@ -238,7 +238,7 @@ export const authOptions: NextAuthOptions = {
           priceId: user.priceId,
           currentPeriodEnd: user.currentPeriodEnd,
           subscriptionId: user.subscriptionId,
-          role: user.role || "USER",
+          role: user.role || null,
           picture: user.image,
           image: user.image,
           companyId: user.companyId || null,
@@ -259,7 +259,7 @@ export const authOptions: NextAuthOptions = {
             priceId: token.priceId,
             currentPeriodEnd: token.currentPeriodEnd,
             subscriptionId: token.subscriptionId,
-            role: token.role || "USER",
+            role: token.role || null,
             image: token.picture,
             companyId: token.companyId || null,
             company: token.company || null,

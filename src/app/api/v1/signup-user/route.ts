@@ -35,11 +35,11 @@ export async function POST(req: NextRequest) {
       create: {
         email,
         password: hashedPassword,
-        role: "DEALER",
+        // role: "DEALER",
       },
       update: {
         password: hashedPassword,
-        role: "DEALER",
+        // role: "DEALER",
       },
     });
 
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json({
       id: user.id,
       email: user.email,
-      role: user.role,
+      // role: user.role,
       status: user.status,
     });
 

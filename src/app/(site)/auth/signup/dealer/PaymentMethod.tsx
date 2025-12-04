@@ -6,10 +6,11 @@ import { Price } from "@/types/priceItem";
 import { useSession } from "next-auth/react";
 
 
-const PaymentMethod = ({ plan, email }: { plan?: Price; email?: string }) => {
+const PaymentMethod = ({ plan }: { plan?: Price }) => {
   const { theme } = useTheme();
   const { data: session } = useSession();
 
+  console.log("The session: ", session);
   const handlePayNow = async () => {
     if (!plan?.priceId) {
       console.log("No pricing plan selected");
@@ -17,14 +18,14 @@ const PaymentMethod = ({ plan, email }: { plan?: Price; email?: string }) => {
     }
 
     try {
-      const response = await fetch('/api/stripe/payment', {
+      const response = await fetch('/api/stripe/dealer-payment', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           priceId: plan.priceId,
-          email: email, 
+          email: session?.user?.email, 
         }),
       });
 
@@ -88,7 +89,7 @@ const PaymentMethod = ({ plan, email }: { plan?: Price; email?: string }) => {
         <div className="space-y-4 pt-4">
           <Button
             onClick={handlePayNow}
-            disabled={!plan?.link}
+            disabled={!plan?.priceId}
             className="w-full bg-[#008CFF] hover:bg-[#0077d9] disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-full py-3 h-12 text-base font-medium"
           >
             Pay Now
