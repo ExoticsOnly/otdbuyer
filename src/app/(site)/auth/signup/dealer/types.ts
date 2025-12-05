@@ -16,10 +16,10 @@ export interface ILayout {
 }
 
 export interface ILogin {
-    email: string,
-    password: string
+  email: string;
+  password: string;
+  name?: string; // Make it optional for backward compatibility
 }
-
 export interface IPackages {
     setPlan: Dispatch<SetStateAction<object | undefined>>;
     setStep: Dispatch<SetStateAction<number>>;

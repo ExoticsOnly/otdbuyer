@@ -46,7 +46,7 @@ export default function Signin() {
             {/* Title and Description */}
             <div className="flex flex-col items-center gap-2 text-center">
               <h1 className="font-satoshi text-[35px] font-bold leading-[45px] tracking-[-0.5px] text-black dark:text-foreground">
-                Login
+                Sign In
               </h1>
               <p className="font-satoshi text-base font-normal leading-6 tracking-[-0.2px] text-gray-600 dark:text-muted-foreground">
                 Please enter your email address and password to Login

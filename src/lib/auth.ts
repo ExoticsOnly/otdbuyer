@@ -1,5 +1,7 @@
 import { NextRequest } from "next/server";
 import jwt from "jsonwebtoken";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/libs/auth";
 
 const SECRET = process.env.SECRET || "your-secret-key";
 
@@ -10,30 +12,34 @@ export interface AuthContext {
   role?: string;
 }
 
-export function getAuthContext(req: NextRequest): AuthContext {
-  // Read JWT directly from cookies
-  const token = req.cookies.get("otdjwt")?.value;
-
-  if (!token) {
-    return {
-      id: "",
-      email: "",
-      companyId: 0,
-      role: "",
-    };
-  }
-
+export async function getAuthContext(req: NextRequest): Promise<AuthContext> {
   try {
-    const decoded = jwt.verify(token, SECRET) as any;
+    // App Router: pass only authOptions; NextAuth gets cookies from the request context
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return {
+        id: "",
+        email: "",
+        companyId: 0,
+        role: "",
+      };
+    }
+
+    // These fields come from your jwt/session callbacks
+    const id = (session.user as any).id || "";
+    const email = session.user.email || "";
+    const companyId = ((session.user as any).companyId as number) || 0;
+    const role = ((session.user as any).role as string) || "";
 
     return {
-      id: decoded.id || "",
-      email: decoded.email || "",
-      companyId: decoded.companyId || 0,
-      role: decoded.role || "",
+      id,
+      email,
+      companyId,
+      role,
     };
   } catch (err) {
-    console.error("JWT verification failed:", err);
+    console.error("getAuthContext (NextAuth) failed:", err);
     return {
       id: "",
       email: "",

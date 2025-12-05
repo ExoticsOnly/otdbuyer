@@ -8,31 +8,30 @@ import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
 import { pricingData } from "@/pricing/dealer/pricingData";
 
-
 const Packages = ({ setPlan, setStep }: any) => {
   return (
     <>
       <Header />
-      <div className="mt-20 flex min-h-screen items-center justify-center bg-[#F7F7F7] dark:bg-background p-8">
-        <Card className="w-full max-w-[1280px] rounded-2xl bg-white dark:bg-card p-10 shadow-lg">
+      <div className="mt-20 flex min-h-screen items-center justify-center bg-[#F7F7F7] dark:bg-background p-6">
+        <Card className="w-full max-w-[1100px] rounded-2xl bg-white dark:bg-card p-8 shadow-lg">
           {/* Header */}
-          <div className="mb-10">
-            <h1 className="mb-2 font-satoshi text-[35px] font-bold leading-[45px] tracking-[-0.5px] text-[#424242] dark:text-foreground">
+          <div className="mb-8">
+            <h1 className="mb-1.5 font-satoshi text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-[#424242] dark:text-foreground">
               Become a Dealer
             </h1>
-            <p className="font-satoshi text-base leading-6 tracking-[-0.2px] text-[#696D8C] dark:text-muted-foreground">
+            <p className="font-satoshi text-sm leading-5 tracking-[-0.2px] text-[#696D8C] dark:text-muted-foreground">
               You will be charged at the end of the period based on the maximum
               number of listings you had active at once.
             </p>
           </div>
 
           {/* Pricing Cards */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {pricingData.map((p) => (
               <Card
                 key={p.priceId}
                 className={cn(
-                  "relative flex flex-col justify-between rounded-[20px] p-8 shadow-md transition-all hover:shadow-xl",
+                  "relative flex flex-col justify-between rounded-[16px] p-6 shadow-md transition-all hover:shadow-xl",
                   p.active
                     ? "bg-[#008CFF] text-white"
                     : "bg-white dark:bg-card border border-gray-100 dark:border-border"
@@ -40,20 +39,20 @@ const Packages = ({ setPlan, setStep }: any) => {
               >
                 {/* Popular Badge */}
                 {p.active && (
-                  <div className="absolute right-[17px] top-[18px] rounded-[5px] bg-white/10 px-3 py-1">
-                    <span className="font-satoshi text-base font-medium text-white">
+                  <div className="absolute right-[14px] top-[14px] rounded-[5px] bg-white/10 px-2.5 py-0.5">
+                    <span className="font-satoshi text-sm font-medium text-white">
                       Popular
                     </span>
                   </div>
                 )}
 
                 {/* Top Section */}
-                <div className="space-y-6">
+                <div className="space-y-5">
                   {/* Icon and Title */}
-                  <div className="flex items-center gap-5">
+                  <div className="flex items-center gap-4">
                     <div
                       className={cn(
-                        "flex h-[72px] w-[72px] items-center justify-center rounded-2xl",
+                        "flex h-[56px] w-[56px] items-center justify-center rounded-xl",
                         p.active ? "bg-white/25" : "bg-[#008CFF]/10"
                       )}
                     >
@@ -62,7 +61,7 @@ const Packages = ({ setPlan, setStep }: any) => {
                     <div>
                       <p
                         className={cn(
-                          "font-satoshi text-lg font-medium leading-7 tracking-[-0.2px]",
+                          "font-satoshi text-sm font-medium leading-5 tracking-[-0.2px]",
                           p.active ? "text-[#E5E7EB]" : "text-[#737373]"
                         )}
                       >
@@ -70,7 +69,7 @@ const Packages = ({ setPlan, setStep }: any) => {
                       </p>
                       <p
                         className={cn(
-                          "font-satoshi text-[22px] font-bold leading-[30px] tracking-[-0.3px]",
+                          "font-satoshi text-lg font-bold leading-6 tracking-[-0.3px]",
                           p.active ? "text-white" : "text-[#424242] dark:text-foreground"
                         )}
                       >
@@ -88,11 +87,11 @@ const Packages = ({ setPlan, setStep }: any) => {
                   />
 
                   {/* Pricing */}
-                  <div className="space-y-[18px]">
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-1.5">
                       <span
                         className={cn(
-                          "font-satoshi text-5xl font-bold leading-[58px] tracking-[-0.5px]",
+                          "font-satoshi text-4xl font-bold leading-[44px] tracking-[-0.5px]",
                           p.active ? "text-white" : "text-[#191919] dark:text-foreground"
                         )}
                       >
@@ -100,7 +99,7 @@ const Packages = ({ setPlan, setStep }: any) => {
                       </span>
                       <span
                         className={cn(
-                          "font-satoshi text-xl font-medium leading-7 tracking-[-0.3px]",
+                          "font-satoshi text-base font-medium leading-6 tracking-[-0.3px]",
                           p.active ? "text-[#E5E7EB]" : "text-[#737373] dark:text-muted-foreground"
                         )}
                       >
@@ -109,7 +108,7 @@ const Packages = ({ setPlan, setStep }: any) => {
                     </div>
                     <p
                       className={cn(
-                        "font-satoshi text-base font-bold leading-6 tracking-[-0.2px]",
+                        "font-satoshi text-sm font-bold leading-5 tracking-[-0.2px]",
                         p.active ? "text-white" : "text-[#424242] dark:text-foreground"
                       )}
                     >
@@ -118,13 +117,13 @@ const Packages = ({ setPlan, setStep }: any) => {
                   </div>
 
                   {/* Features */}
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {p.includes.map((feature, idx) => (
-                      <div key={idx} className="flex items-center gap-3">
+                      <div key={idx} className="flex items-center gap-2.5">
                         <div className="flex-shrink-0">
                           <Check
                             className={cn(
-                              "h-5.5 w-5.5",
+                              "h-4.5 w-4.5",
                               p.active ? "text-white" : "text-[#008CFF]"
                             )}
                             strokeWidth={2.5}
@@ -132,7 +131,7 @@ const Packages = ({ setPlan, setStep }: any) => {
                         </div>
                         <span
                           className={cn(
-                            "font-satoshi text-base leading-6 tracking-[-0.2px]",
+                            "font-satoshi text-sm leading-5 tracking-[-0.2px]",
                             p.active ? "text-white" : "text-[#424242] dark:text-foreground"
                           )}
                         >
@@ -147,18 +146,22 @@ const Packages = ({ setPlan, setStep }: any) => {
                 <Button
                   variant={p.active ? "secondary" : "default"}
                   className={cn(
-                    "mt-6 h-[52px] w-full rounded-[30px] font-satoshi text-base font-medium leading-6 tracking-[-0.2px]",
+                    "mt-5 h-[46px] w-full rounded-[30px] font-satoshi text-sm font-medium leading-5 tracking-[-0.2px]",
                     p.active
                       ? "bg-white text-[#424242] hover:bg-white/90"
                       : "bg-[#008CFF] text-white hover:bg-[#0077d9]"
                   )}
                   onClick={() => {
                     setPlan(p);
-                    setStep(1);
+                    // Use setTimeout to ensure setPlan completes before setStep
+                    setTimeout(() => {
+                      setStep(3);
+                    }, 0);
                   }}
                 >
                   Get Started
                 </Button>
+
               </Card>
             ))}
           </div>

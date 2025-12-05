@@ -19,7 +19,7 @@ const getUserCheck = async () => {
 };
 
 const postCompanyCreate = async ({
-  formData
+  formData,
 }: {
   formData: IDealerFormData;
 }) => {
@@ -44,7 +44,6 @@ const postCompanyCreate = async ({
     dispatchNotification({ message: err?.message, type: "ERROR" });
   }
 };
-
 
 const postFacebookIntegration = async ({
   userAccessToken,

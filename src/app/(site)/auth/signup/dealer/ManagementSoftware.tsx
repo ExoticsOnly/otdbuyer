@@ -24,7 +24,7 @@ const ManagementSoftware = ({
   const submit = async () => {
     const update = await putCompany({ integrationDealer });
     if (update) {
-      setStep(4);
+      setStep(5);
     }
   };
 

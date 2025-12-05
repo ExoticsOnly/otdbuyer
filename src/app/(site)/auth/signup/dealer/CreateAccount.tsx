@@ -10,6 +10,9 @@ import { ICode } from "./types";
 import { cn } from "@/lib/utils";
 import ThemeToggler from "@/components/Common/Dashboard/Header/ThemeToggler";
 import { useTheme } from "next-themes";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import GoogleSigninButton from "@/components/Auth/GoogleSigninButton";
 
 const codeInitialState = {
   "0": "",
@@ -20,24 +23,90 @@ const codeInitialState = {
   "5": "",
 };
 
-const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) => void; email: string; setEmail: (value: string) => void }) => {
+const CreateAccount = ({
+  setStep,
+  password,
+  setPassword,
+  firstName,
+  setFirstName,
+  lastName,
+  setLastName
+}: {
+  setStep: (value: number) => void;
+  password: string;
+  setPassword: (value: string) => void;
+  firstName: string;
+  setFirstName: (value: string) => void;
+  lastName: string;
+  setLastName: (value: string) => void;
+}) => {
   const [code, setCode] = useState<ICode>(codeInitialState);
   const [codeSent, setCodeSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [serverCode, setServerCode] = useState();
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
 
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
+
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
 
   const { theme } = useTheme();
+  const router = useRouter();
 
   const confirmEmail = async () => {
     if (code && Object.values(code).join("") === String(serverCode)) {
-      const created = await postSignUpCreateUser({ email, password });
-      if (created) {
-        setEmailVerified(true);
+      setIsCreatingUser(true);
+
+      try {
+        // Create user immediately after email verification
+        const fullName = `${firstName.trim()} ${lastName.trim()}`;
+        const created = await postSignUpCreateUser({
+          email,
+          password,
+          name: fullName
+        });
+
+        console.log("IsCreated:", created);
+        if (created) {
+          // // Auto-login the user after successful account creation
+          const result = await signIn("credentials", {
+            email,
+            password,
+            redirect: false,
+          });
+
+          if (result?.error) {
+            dispatchNotification({
+              message: "Account created but login failed. Please sign in manually.",
+              type: "ERROR"
+            });
+            setEmailVerified(true);
+          } else if (result?.ok) {
+            dispatchNotification({
+              message: "Account created successfully!",
+              type: "SUCCESS"
+            });
+
+            // setStep(2)
+            // Redirect to dashboard
+            router.push("/");
+          }
+        } else {
+          dispatchNotification({
+            message: "Failed to create account. Please try again.",
+            type: "ERROR"
+          });
+        }
+      } catch (error) {
+        console.error("Account creation error:", error);
+        dispatchNotification({
+          message: "An error occurred during account creation.",
+          type: "ERROR"
+        });
+      } finally {
+        setIsCreatingUser(false);
       }
     } else {
       dispatchNotification({ message: "Code did not match", type: "ERROR" });
@@ -50,68 +119,55 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
     setCode(codeCopy);
   };
 
-  // Email Verified Success Screen
+  // Email Verified Success Screen (shown only if auto-login fails)
   if (emailVerified) {
     return (
-      <div className="flex h-screen w-full overflow-hidden">
-        {/* Left Side - Car Image (No Theme Applied) */}
-        <div className="hidden h-full w-1/2 overflow-hidden lg:block bg-cover bg-center" style={{
+      <div className="flex min-h-screen w-full bg-white dark:bg-background">
+        {/* Left Side - Car Image */}
+        <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0 bg-cover bg-center" style={{
           backgroundImage: "url(/images/signin/car.png)",
           mixBlendMode: "multiply"
         }}>
         </div>
 
         {/* Right Side - Success Message */}
-        <div className={cn(
-          "flex w-full flex-col justify-between px-12 py-16 lg:w-1/2",
-          theme === "dark" ? "bg-[#191919]" : "bg-white"
-        )}>
+        <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-8 py-10 lg:w-1/2 lg:ml-auto min-h-screen">
           {/* Header - Logo & Theme */}
-          <div className="flex w-full justify-between items-center mb-4">
+          <div className="flex w-full justify-between items-center mb-3">
             <img
               src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
               alt="Logo"
-              className="h-[30px]"
+              className="h-[26px]"
             />
             <ThemeToggler />
           </div>
 
           {/* Main Content - Centered */}
-          <div className="flex flex-col items-center justify-center gap-16 flex-1">
+          <div className="flex flex-col items-center justify-center gap-10 flex-1">
             {/* Title and Description */}
-            <div className="flex flex-col items-center gap-8 text-center max-w-[496px]">
-              <div className="flex flex-col items-center gap-2">
-                <h1 className={cn(
-                  "font-satoshi text-[35px] font-bold leading-[45px] tracking-[-0.5px]",
-                  theme === "dark" ? "text-white" : "text-[#424242]"
-                )}>
-                  Email Verified
+            <div className="flex flex-col items-center gap-6 text-center max-w-[440px]">
+              <div className="flex flex-col items-center gap-1.5">
+                <h1 className="font-satoshi text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
+                  Account Created Successfully
                 </h1>
-                <p className={cn(
-                  "font-satoshi text-base leading-6 tracking-[-0.2px]",
-                  theme === "dark" ? "text-[#B1B1B1]" : "text-[#696D8C]"
-                )}>
-                  Your Email has been verified successfully, please click the button below to
-                  access your dashboard
+                <p className="font-satoshi text-sm leading-5 tracking-[-0.2px] text-gray-600 dark:text-muted-foreground">
+                  Your account has been created. Please click the button below to sign in.
                 </p>
               </div>
 
-              {/* Proceed Button */}
+              {/* Sign In Button */}
               <Button
-                onClick={() => setStep(2)}
-                className="h-12 w-full max-w-[496px] rounded-[30px] bg-[#008CFF] px-7 font-satoshi text-base font-medium leading-6 tracking-[-0.2px] text-white hover:bg-[#0077d9]"
+                onClick={() => router.push("/auth/signin")}
+                className="h-11 w-full max-w-[440px] rounded-[30px] bg-[#008CFF] px-6 font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-white hover:bg-[#0077d9]"
                 size="lg"
               >
-                Proceed
+                Go to Sign In
               </Button>
             </div>
           </div>
 
           {/* Footer */}
-          <p className={cn(
-            "text-center font-satoshi text-sm font-normal leading-5 tracking-[-0.1px]",
-            theme === "dark" ? "text-[#B1B1B1]" : "text-[#596780]"
-          )}>
+          <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground">
             Copyright © 2024 OutTheDoor- All Rights Reserved
           </p>
         </div>
@@ -122,71 +178,53 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
   // Email Confirmation Code Entry Screen
   if (codeSent) {
     return (
-      <div className="flex h-screen w-full overflow-hidden">
-        {/* Left Side - Car Image (No Theme Applied) */}
-        <div className="hidden h-full w-1/2 overflow-hidden lg:block bg-cover bg-center" style={{
+      <div className="flex min-h-screen w-full bg-white dark:bg-background">
+        {/* Left Side - Car Image */}
+        <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0 bg-cover bg-center" style={{
           backgroundImage: "url(/images/signin/car.png)",
           mixBlendMode: "multiply"
         }}>
         </div>
 
-        {/* Right Side - Form (Theme Applied) */}
-        <div className={cn(
-          "flex w-full flex-col justify-between px-12 py-16 lg:w-1/2",
-          theme === "dark" ? "bg-[#191919]" : "bg-white"
-        )}>
+        {/* Right Side - Form */}
+        <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-8 py-10 lg:w-1/2 lg:ml-auto min-h-screen">
           {/* Header - Logo & Theme */}
-          <div className="flex w-full justify-between items-center mb-4">
+          <div className="flex w-full justify-between items-center mb-3">
             <img
               src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
               alt="Logo"
-              className="h-[30px]"
+              className="h-[26px]"
             />
             <ThemeToggler />
           </div>
 
           {/* Main Content - Centered */}
-          <div className="flex flex-col items-center justify-center gap-16 flex-1">
+          <div className="flex flex-col items-center justify-center gap-10 flex-1">
             {/* Title and Description */}
-            <div className="flex flex-col items-center gap-2 text-center max-w-[496px]">
-              <h1 className={cn(
-                "font-satoshi text-[35px] font-bold leading-[45px] tracking-[-0.5px]",
-                theme === "dark" ? "text-white" : "text-[#424242]"
-              )}>
+            <div className="flex flex-col items-center gap-1.5 text-center max-w-[440px]">
+              <h1 className="font-satoshi text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
                 Confirm Your Email
               </h1>
-              <p className={cn(
-                "font-satoshi text-base leading-6 tracking-[-0.2px]",
-                theme === "dark" ? "text-[#B1B1B1]" : "text-[#696D8C]"
-              )}>
+              <p className="font-satoshi text-sm leading-5 tracking-[-0.2px] text-gray-600 dark:text-muted-foreground">
                 We need to verify that this email address is actually yours. Enter
                 the 6-digits confirmation code sent to your email address
               </p>
             </div>
 
             {/* Code Inputs Container */}
-            <div className="flex flex-col items-center gap-12 w-full max-w-[496px]">
+            <div className="flex flex-col items-center gap-8 w-full max-w-[440px]">
               {/* Code Input Boxes */}
-              <div className="flex justify-center gap-2.5 w-full">
+              <div className="flex justify-center gap-2 w-full">
                 {[0, 1, 2, 3, 4, 5].map((idx) => (
                   <Input
                     key={idx}
                     className={cn(
-                      "h-[74px] w-[74px] rounded-[10px] text-center text-xl font-bold",
+                      "h-[60px] w-[60px] rounded-[8px] text-center text-lg font-bold",
                       "border-2 transition-all",
-                      theme === "dark"
-                        ? cn(
-                          code[`${idx}` as keyof ICode]
-                            ? "bg-[#424242] border-[#008CFF] text-white"
-                            : "bg-[#424242] border-[#737373] text-white",
-                          "placeholder:text-[#737373] focus:outline-none focus:ring-0 focus:border-[#008CFF]"
-                        )
-                        : cn(
-                          code[`${idx}` as keyof ICode]
-                            ? "bg-white border-[#008CFF] text-[#424242]"
-                            : "bg-[#F9FAFB] border-[#E2E2E2] text-[#424242]",
-                          "placeholder:text-[#B1B1B1] focus:outline-none focus:ring-2 focus:ring-[#008CFF]"
-                        )
+                      code[`${idx}` as keyof ICode]
+                        ? "border-[#008CFF] bg-white dark:bg-card text-black dark:text-foreground"
+                        : "border-border bg-white dark:bg-card text-black dark:text-foreground",
+                      "placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-[#008CFF]"
                     )}
                     maxLength={1}
                     type="text"
@@ -199,7 +237,6 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
                           idx,
                           val: value,
                         });
-                        // Auto-focus next input
                         if (value.length === 1 && idx < 5) {
                           const nextInput = document.querySelector(
                             `input[data-code-index="${idx + 1}"]`
@@ -209,7 +246,6 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
                       }
                     }}
                     onKeyDown={(e) => {
-                      // Backspace - focus previous
                       if (e.key === "Backspace" && !code[`${idx}` as keyof ICode] && idx > 0) {
                         const prevInput = document.querySelector(
                           `input[data-code-index="${idx - 1}"]`
@@ -234,6 +270,7 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
                       }
                     }}
                     data-code-index={idx}
+                    disabled={isCreatingUser}
                   />
                 ))}
               </div>
@@ -241,22 +278,20 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
               {/* Submit Button */}
               <Button
                 onClick={confirmEmail}
-                disabled={Object.values(code).some(v => v === "")}
-                className="h-12 w-full rounded-[30px] bg-[#008CFF] px-7 font-satoshi text-base font-medium leading-6 tracking-[-0.2px] text-white hover:bg-[#0077d9] disabled:opacity-50"
+                disabled={Object.values(code).some(v => v === "") || isCreatingUser}
+                className="h-11 w-full rounded-[30px] bg-[#008CFF] px-6 font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-white hover:bg-[#0077d9] disabled:opacity-50"
                 size="lg"
               >
-                Submit
+                {isCreatingUser ? "Creating Account..." : "Submit"}
               </Button>
 
               {/* Resend Code Link */}
-              <p className={cn(
-                "font-outfit text-sm font-medium leading-[19px]",
-                theme === "dark" ? "text-white" : "text-[#424242]"
-              )}>
+              <p className="font-outfit text-xs font-medium leading-4 text-black dark:text-foreground">
                 Didn't receive code?{" "}
                 <button
                   onClick={() => setCodeSent(false)}
                   className="text-[#008CFF] hover:underline"
+                  disabled={isCreatingUser}
                 >
                   Resend Code
                 </button>
@@ -265,10 +300,7 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
           </div>
 
           {/* Footer */}
-          <p className={cn(
-            "text-center font-satoshi text-sm font-normal leading-5 tracking-[-0.1px]",
-            theme === "dark" ? "text-[#B1B1B1]" : "text-[#596780]"
-          )}>
+          <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground">
             Copyright © 2024 OutTheDoor- All Rights Reserved
           </p>
         </div>
@@ -278,9 +310,9 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
 
   // Initial Sign Up Form
   return (
-    <div className="flex h-screen w-full overflow-hidden">
-      {/* Left Side - Car Image (No Theme Applied) */}
-      <div className="hidden h-full w-1/2 overflow-hidden lg:block">
+    <div className="flex min-h-screen w-full bg-white dark:bg-background">
+      {/* Left Side - Car Image */}
+      <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0">
         <img
           src="/images/signin/car.png"
           alt="Car"
@@ -288,48 +320,81 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
         />
       </div>
 
-      {/* Right Side - Form (Theme Applied) */}
-      <div className={cn(
-        "flex w-full flex-col justify-between px-12 py-16 lg:w-1/2",
-        theme === "dark" ? "bg-card" : "bg-white"
-      )}>
+      {/* Right Side - Form */}
+      <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-8 py-10 lg:w-1/2 lg:ml-auto min-h-screen">
         {/* Header - Logo & Theme */}
         <div className="flex justify-between">
           <img
             src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
             alt="Logo"
+            className="h-[26px]"
           />
           <ThemeToggler />
         </div>
 
         {/* Main Content - Centered */}
-        <div className="flex flex-col items-center justify-center gap-16">
+        <div className="flex flex-col items-center justify-center gap-10">
           {/* Title and Description */}
-          <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className={cn(
-              "font-satoshi text-[35px] font-bold leading-[45px] tracking-[-0.5px]",
-              theme === "dark" ? "text-white" : "text-[#424242]"
-            )}>
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <h1 className="font-satoshi text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
               Sign Up
             </h1>
-            <p className={cn(
-              "font-satoshi text-base leading-6 tracking-[-0.2px]",
-              theme === "dark" ? "text-[#B1B1B1]" : "text-[#696D8C]"
-            )}>
-              Please enter your email address and create password to Sign Up
+            <p className="font-satoshi text-sm leading-5 tracking-[-0.2px] text-gray-600 dark:text-muted-foreground">
+              Please enter your information to create your account
             </p>
           </div>
 
+          <div className="space-y-3 min-w-[500px]">
+            <GoogleSigninButton text="Sign up" />
+          </div>
+
+          {/* Divider */}
+          <div className="flex items-center justify-center gap-3 min-w-[500px]">
+            <span className="block h-px flex-1 bg-border dark:bg-border border-1"></span>
+            <div className="inline-block bg-white px-3 text-base text-muted-foreground dark:bg-background dark:text-muted-foreground">
+              OR
+            </div>
+            <span className="block h-px flex-1 bg-border dark:bg-border border-1"></span>
+          </div>
+
+
           {/* Form */}
-          <form className="w-full max-w-[496px] space-y-12">
+          <form className="w-full max-w-[440px] space-y-8">
             {/* Input Fields */}
-            <div className="space-y-4">
+            <div className="space-y-3.5">
+              {/* First Name and Last Name */}
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="space-y-2">
+                  <Label className="font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-black dark:text-foreground">
+                    First Name
+                  </Label>
+                  <Input
+                    type="text"
+                    placeholder="First name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    className="h-[42px] rounded-lg border border-border bg-white dark:bg-card px-4 py-2.5 font-satoshi text-sm text-black dark:text-foreground tracking-[-0.16px] placeholder:text-muted-foreground"
+                    maxLength={20}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-black dark:text-foreground">
+                    Last Name
+                  </Label>
+                  <Input
+                    type="text"
+                    placeholder="Last name"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    className="h-[42px] rounded-lg border border-border bg-white dark:bg-card px-4 py-2.5 font-satoshi text-sm text-black dark:text-foreground tracking-[-0.16px] placeholder:text-muted-foreground"
+                    maxLength={20}
+                  />
+                </div>
+              </div>
+
               {/* Email Input */}
-              <div className="space-y-2.5">
-                <Label className={cn(
-                  "font-satoshi text-base font-medium leading-6 tracking-[-0.2px]",
-                  theme === "dark" ? "text-white" : "text-[#424242]"
-                )}>
+              <div className="space-y-2">
+                <Label className="font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-black dark:text-foreground">
                   Email
                 </Label>
                 <Input
@@ -337,21 +402,13 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
                   placeholder="Enter Your Email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={cn(
-                    "h-[46px] rounded-lg border px-5.5 py-3 font-satoshi text-base tracking-[-0.16px] placeholder:text-[#B1B1B1] focus:outline-none focus:ring-2 focus:ring-[#008CFF]",
-                    theme === "dark"
-                      ? "border-slate-700 bg-slate-800 text-white"
-                      : "border-[#E2E2E2] bg-[#F9FAFB] text-[#424242]"
-                  )}
+                  className="h-[42px] rounded-lg border border-border bg-white dark:bg-card px-4 py-2.5 font-satoshi text-sm text-black dark:text-foreground tracking-[-0.16px] placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
 
               {/* Password Input */}
-              <div className="space-y-2.5">
-                <Label className={cn(
-                  "font-satoshi text-base font-medium leading-6 tracking-[-0.2px]",
-                  theme === "dark" ? "text-white" : "text-[#424242]"
-                )}>
+              <div className="space-y-2">
+                <Label className="font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-black dark:text-foreground">
                   Password
                 </Label>
                 <div className="relative">
@@ -360,33 +417,25 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
                     placeholder="Enter Password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={cn(
-                      "h-[46px] w-full rounded-lg border px-5.5 py-3 pr-12 font-satoshi text-base tracking-[-0.16px] placeholder:text-[#B1B1B1] focus:outline-none focus:ring-2 focus:ring-[#008CFF]",
-                      theme === "dark"
-                        ? "border-slate-700 bg-slate-800 text-white"
-                        : "border-[#E2E2E2] bg-[#F9FAFB] text-[#424242]"
-                    )}
+                    className="h-[42px] w-full rounded-lg border border-border bg-white dark:bg-card px-4 py-2.5 pr-11 font-satoshi text-sm text-black dark:text-foreground tracking-[-0.16px] placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#B1B1B1]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
+                      <EyeOff className="h-4.5 w-4.5" />
                     ) : (
-                      <Eye className="h-5 w-5" />
+                      <Eye className="h-4.5 w-4.5" />
                     )}
                   </button>
                 </div>
               </div>
 
               {/* Password Confirmation Input */}
-              <div className="space-y-2.5">
-                <Label className={cn(
-                  "font-satoshi text-base font-medium leading-6 tracking-[-0.2px]",
-                  theme === "dark" ? "text-white" : "text-[#424242]"
-                )}>
+              <div className="space-y-2">
+                <Label className="font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-black dark:text-foreground">
                   Password Confirmation
                 </Label>
                 <div className="relative">
@@ -395,22 +444,17 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
                     placeholder="Re-Enter Password"
                     value={passwordConfirmation}
                     onChange={(e) => setPasswordConfirmation(e.target.value)}
-                    className={cn(
-                      "h-[46px] w-full rounded-lg border px-5.5 py-3 pr-12 font-satoshi text-base tracking-[-0.16px] placeholder:text-[#B1B1B1] focus:outline-none focus:ring-2 focus:ring-[#008CFF]",
-                      theme === "dark"
-                        ? "border-slate-700 bg-slate-800 text-white"
-                        : "border-[#E2E2E2] bg-[#F9FAFB] text-[#424242]"
-                    )}
+                    className="h-[42px] w-full rounded-lg border border-border bg-white dark:bg-card px-4 py-2.5 pr-11 font-satoshi text-sm text-black dark:text-foreground tracking-[-0.16px] placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#B1B1B1]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                   >
                     {showPasswordConfirmation ? (
-                      <EyeOff className="h-5 w-5" />
+                      <EyeOff className="h-4.5 w-4.5" />
                     ) : (
-                      <Eye className="h-5 w-5" />
+                      <Eye className="h-4.5 w-4.5" />
                     )}
                   </button>
                 </div>
@@ -421,19 +465,11 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
                 <input
                   type="checkbox"
                   id="remember"
-                  className={cn(
-                    "h-3.5 w-3.5 rounded border accent-[#008CFF]",
-                    theme === "dark"
-                      ? "border-slate-600 bg-slate-800"
-                      : "border-[#E2E2E2]"
-                  )}
+                  className="h-3.5 w-3.5 rounded border border-border accent-[#008CFF]"
                 />
                 <label
                   htmlFor="remember"
-                  className={cn(
-                    "font-satoshi text-sm font-bold leading-5",
-                    theme === "dark" ? "text-white" : "text-[#424242]"
-                  )}
+                  className="font-satoshi text-xs font-bold leading-4 text-black dark:text-foreground"
                 >
                   Remember me
                 </label>
@@ -444,34 +480,46 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
             <Button
               type="button"
               disabled={
+                !firstName.trim() ||
+                !lastName.trim() ||
                 !email ||
                 !password ||
                 !passwordConfirmation ||
                 password !== passwordConfirmation
               }
-              onClick={() => {
-                const data = postSignUp({ email, password });
-                data.then((res) => {
-                  if (res.code) {
-                    setServerCode(res.code);
-                    setCodeSent(true);
-                    dispatchNotification({ message: "Email sent", type: "SUCCESS" });
-                  }
+
+              onClick={async () => {
+                const result = await postSignUp({ email, password });
+                console.log("postSignUp result", result);
+
+                // result is { code: 253469 } based on your log
+                if (!result || !result.code) {
+                  dispatchNotification({
+                    message: "Failed to send code",
+                    type: "ERROR",
+                  });
+                  return;
+                }
+
+                setServerCode(result.code);
+                setCodeSent(true);
+                dispatchNotification({
+                  message: "Email sent",
+                  type: "SUCCESS",
                 });
               }}
-              className="h-12 w-full rounded-[30px] bg-[#008CFF] px-7 font-satoshi text-base font-medium leading-6 tracking-[-0.2px] text-white hover:bg-[#0077d9] disabled:opacity-50"
+
+
+              className="h-11 w-full rounded-[30px] bg-[#008CFF] px-6 font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-white hover:bg-[#0077d9] disabled:opacity-50"
               size="lg"
             >
               Sign Up
             </Button>
 
             {/* Sign In Link */}
-            <p className={cn(
-              "font-outfit text-sm font-medium leading-[19px]",
-              theme === "dark" ? "text-white" : "text-[#424242]"
-            )}>
+            <p className="font-outfit text-xs font-medium leading-4 text-black dark:text-foreground">
               Already have an account?{" "}
-              <a href="/login" className="text-[#008CFF] hover:underline">
+              <a href="/auth/signin" className="text-[#008CFF] hover:underline">
                 Sign in
               </a>
             </p>
@@ -479,10 +527,7 @@ const CreateAccount = ({ setStep, email, setEmail }: { setStep: (value: number) 
         </div>
 
         {/* Footer */}
-        <p className={cn(
-          "text-center font-satoshi text-sm font-normal leading-5 tracking-[-0.1px]",
-          theme === "dark" ? "text-[#B1B1B1]" : "text-[#596780]"
-        )}>
+        <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground">
           Copyright © 2024 OutTheDoor- All Rights Reserved
         </p>
       </div>

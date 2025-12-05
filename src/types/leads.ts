@@ -12,6 +12,7 @@ export interface IGetLeads {
   search?: string;
   searchKeys?: string[];
   sortBy?: object;
+  companyId?: number;
 }
 
 export interface IGetAndSetLeads {

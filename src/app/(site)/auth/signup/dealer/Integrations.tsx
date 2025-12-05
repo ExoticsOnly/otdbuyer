@@ -9,7 +9,7 @@ const Integrations = ({ setStep }: any) => {
 
   const handleClick = () => {
     console.log("clicked");
-    setStep(5);
+    setStep(6);
   }
 
   return (

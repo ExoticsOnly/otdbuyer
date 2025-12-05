@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     }
 
     const absoluteSuccessUrl = absoluteUrl(successUrl);
-    const cancelUrl = absoluteUrl("/sell-your-car?step=11");
+    const cancelUrl = absoluteUrl("/sell-your-car?step=1");
 
     // Check if user exists in database
     let user = await prisma.user.findUnique({
