@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Check, Circle } from "lucide-react";
@@ -324,4 +324,17 @@ const Signup = () => {
   );
 };
 
-export default Signup;
+// export default Signup;
+
+
+// // app/auth/signup/page.tsx
+// import { Suspense } from "react";
+// import Signup from "./Signup";
+
+export default function SignupPage() {
+	return (
+		<Suspense fallback={null}>
+			<Signup />
+		</Suspense>
+	);
+}

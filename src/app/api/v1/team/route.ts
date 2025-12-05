@@ -4,7 +4,7 @@ import { getAuthContext, checkRole, ROLES } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
     const { searchParams } = new URL(req.url);
 
     const page = parseInt(searchParams.get("page") || "1");
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
 
     if (!checkRole(context, [ROLES.ADMIN])) {
       return NextResponse.json(
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
     const body = await req.json();
 
     if (
@@ -159,7 +159,7 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
 
     if (!checkRole(context, [ROLES.ADMIN])) {
       return NextResponse.json(

@@ -8,7 +8,7 @@ const SECRET = process.env.SECRET || "your-secret-key";
 
 export async function GET(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
 
     const company = await prisma.company.findUnique({
       where: { id: context.companyId },
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
     console.log("Context:", context);
 
     // Verify user exists before proceeding
@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
     const contentType = req.headers.get("content-type") || "";
 
     if (contentType.includes("application/json")) {

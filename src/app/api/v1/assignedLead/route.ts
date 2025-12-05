@@ -4,7 +4,7 @@ import { getAuthContext, checkRole, ROLES } from "@/lib/auth";
 
 export async function PUT(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
 
     if (!checkRole(context, [ROLES.ADMIN, ROLES.MANAGER])) {
       return NextResponse.json(

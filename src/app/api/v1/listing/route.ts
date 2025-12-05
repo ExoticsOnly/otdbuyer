@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
 
     // if (!checkRole(context, [ROLES.ADMIN, ROLES.MANAGER])) {
     //   return NextResponse.json(
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
 
     const contentType = req.headers.get("content-type") || "";
     let carListingData: any;
