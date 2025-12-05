@@ -22,7 +22,7 @@ export default function ChooseYourPurpose({ onChoose, setSteps }: ChooseYourPurp
           router.push("/sell-your-car");
           break;
         case "buy":
-          router.push("/marketplace");
+          router.push("/find-your-car");
           break;
         case "dealer":
           router.push("/auth/signup/dealer");

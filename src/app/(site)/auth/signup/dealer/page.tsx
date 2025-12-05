@@ -287,7 +287,11 @@ const Signup = () => {
         await new Promise(resolve => setTimeout(resolve, 500));
 
         // Now redirect
+        if(purpose === "sell") {
+          window.location.href = "/sell-your-car?page=1";
+        } else {
         window.location.href = "/find-your-car?page=1";
+        }
       }
     } catch (error) {
       console.error("Error updating role:", error);
