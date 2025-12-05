@@ -1,16 +1,11 @@
+
 "use client";
 import { useEffect, useState } from "react";
-import { MoreHorizontal, Search, SortAsc } from "lucide-react";
+import { Search, SortAsc } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -36,6 +31,7 @@ import { setUsers } from "../../../redux/usersSlice";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import AssignModal from "./components/AssignModal";
 import ScheduleModal from "./components/ScheduleModal";
+import { CircularCheckbox } from "@/components/ui/circular-checkbox";
 
 /* Icons from provided SVGs */
 const ContactIcon = () => (
@@ -132,6 +128,12 @@ const Leads = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
+  // selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const hasSelection = selectedIds.size > 0;
+  const isSingleSelection = selectedIds.size === 1;
+
   // debounce search
   useEffect(() => {
     const t = setTimeout(() => {
@@ -221,9 +223,54 @@ const Leads = () => {
     } else if (label === "IN PROGRESS") {
       classes += " bg-[#E7EBFF] text-[#1F3BB3]";
     } else {
-      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+      classes +=
+        " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
     }
     return <span className={classes}>{label}</span>;
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allIds = new Set(displayData.map((row: any) => row.id));
+      setSelectedIds(allIds);
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleSelectRow = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelectedIds(next);
+  };
+
+  const isAllSelected =
+    displayData.length > 0 && selectedIds.size === displayData.length;
+
+  const getFirstSelectedRow = () => {
+    const firstId = Array.from(selectedIds)[0];
+    return displayData.find((row: any) => row.id === firstId);
+  };
+
+  const handleContact = () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+    console.log("Contact lead", row.id);
+  };
+
+  const handleFollowUp = () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+    setActiveRow(row);
+    setShowScheduleModal(true);
+  };
+
+  const handleAssign = () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+    setActiveRow(row);
+    setShowAssignModal(true);
   };
 
   return (
@@ -242,56 +289,92 @@ const Leads = () => {
             />
           </div>
 
-          {/* Sort By */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
-              >
-                <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
-                Sort By
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
-              <div className="space-y-4">
-                <h4 className="font-medium text-sm text-[#111827] dark:text-white">
-                  Sort by
-                </h4>
-                <div className="space-y-2">
-                  {sortByOptions.map(({ type, value }) => (
-                    <div key={value} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={value}
-                        checked={
-                          sortBy[Object.keys(type)[0]] ===
-                          Object.values(type)[0]
-                        }
-                        onCheckedChange={(checked: any) => {
-                          if (checked) {
-                            setSortBy({
-                              ...sortBy,
-                              ...type,
-                            });
-                          } else {
-                            const sortByCopy = { ...sortBy };
-                            delete sortByCopy[Object.keys(type)[0]];
-                            setSortBy(sortByCopy);
+          {/* Actions + Sort */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!isSingleSelection}
+              onClick={handleContact}
+              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ContactIcon />
+              Contact
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!isSingleSelection}
+              onClick={handleFollowUp}
+              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <FollowUpIcon />
+              Follow Up
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!isSingleSelection}
+              onClick={handleAssign}
+              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <AssignIcon />
+              Assign Leads
+            </Button>
+
+            {/* Sort By */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                >
+                  <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
+                  Sort By
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
+                <div className="space-y-4">
+                  <h4 className="font-medium text-sm text-[#111827] dark:text-white">
+                    Sort by
+                  </h4>
+                  <div className="space-y-2">
+                    {sortByOptions.map(({ type, value }) => (
+                      <div key={value} className="flex items-center space-x-2">
+                        <CircularCheckbox
+                          id={value}
+                          checked={
+                            sortBy[Object.keys(type)[0]] ===
+                            Object.values(type)[0]
                           }
-                        }}
-                      />
-                      <label
-                        htmlFor={value}
-                        className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
-                      >
-                        {value}
-                      </label>
-                    </div>
-                  ))}
+                          onCheckedChange={(checked: any) => {
+                            if (checked) {
+                              setSortBy({
+                                ...sortBy,
+                                ...type,
+                              });
+                            } else {
+                              const sortByCopy = { ...sortBy };
+                              delete sortByCopy[Object.keys(type)[0]];
+                              setSortBy(sortByCopy);
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor={value}
+                          className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
+                        >
+                          {value}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+              </PopoverContent>
+            </Popover>
+          </div>
         </CardContent>
       </Card>
 
@@ -302,6 +385,12 @@ const Leads = () => {
             <Table>
               <TableHeader>
                 <TableRow className="border-b border-[#E5E7EB] bg-[#F9FAFB] dark:bg-[#333333] dark:border-[#424242]">
+                  <TableHead className="w-10 px-6">
+                    <CircularCheckbox
+                      checked={isAllSelected}
+                      onCheckedChange={handleSelectAll}
+                    />
+                  </TableHead>
                   {columnOrder.map((key) => (
                     <TableHead
                       key={key}
@@ -310,88 +399,37 @@ const Leads = () => {
                       {columnMap[key]}
                     </TableHead>
                   ))}
-                  <TableHead className="text-right text-xs font-medium text-[#6B7280] py-3 px-6 dark:text-[#737373]">
-                    {/* actions */}
-                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {displayData.map((row: any, index: number) => (
-                  <TableRow
-                    key={row.id || index}
-                    className="border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e]"
-                  >
-                    {columnOrder.map((key) => (
-                      <TableCell
-                        key={key}
-                        className="whitespace-nowrap text-sm text-[#111827] py-3 px-6 dark:text-white"
-                      >
-                        {key === "status"
-                          ? renderStatusPill(row[key])
-                          : row[key] ?? "—"}
+                {displayData.map((row: any, index: number) => {
+                  const isSelected = selectedIds.has(row.id);
+                  return (
+                    <TableRow
+                      key={row.id || index}
+                      className="border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e]"
+                    >
+                      <TableCell className="px-6">
+                        <CircularCheckbox
+                          checked={isSelected}
+                          onCheckedChange={(checked: any) =>
+                            handleSelectRow(row.id, checked)
+                          }
+                        />
                       </TableCell>
-                    ))}
-                    <TableCell className="text-right py-3 px-6">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 rounded-full hover:bg-[#E5E7EB] dark:hover:bg-[#424242] dark:text-white"
-                          >
-                            <MoreHorizontal className="h-4 w-4 text-[#6B7280]" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="end"
-                          className="rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242] dark:text-white"
+                      {columnOrder.map((key) => (
+                        <TableCell
+                          key={key}
+                          className="whitespace-nowrap text-sm text-[#111827] py-3 px-6 dark:text-white"
                         >
-                          {/* Contact */}
-                          <DropdownMenuItem
-                            onClick={() => {
-                              // TODO: open contact UI
-                              console.log("Contact lead", row.id);
-                            }}
-                            className="text-sm text-[#111827] dark:text-white dark:hover:bg-[#424242] flex items-center"
-                          >
-                            <div className="flex items-center">
-                            <ContactIcon />
-                            Contact
-                            </div>
-                          </DropdownMenuItem>
-
-                          {/* Follow Up */}
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowScheduleModal(true);
-                            }}
-                            className="text-sm text-[#111827] dark:text-white dark:hover:bg-[#424242] flex items-center"
-                          >
-                            <div className="flex items-center">
-                            <FollowUpIcon />
-                            Follow Up
-                            </div>
-                          </DropdownMenuItem>
-
-                          {/* Assign Leads */}
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowAssignModal(true);
-                            }}
-                            className="text-sm text-[#111827] dark:text-white dark:hover:bg-[#424242] flex items-center"
-                          >
-                            <div className="flex items-center">
-                            <AssignIcon />
-                            Assign Leads
-                            </div>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                          {key === "status"
+                            ? renderStatusPill(row[key])
+                            : row[key] ?? "—"}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
 
