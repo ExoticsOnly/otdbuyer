@@ -46,6 +46,7 @@ const columnMap = {
   otdPrice: "OTD Price",
   status: "Status",
   stock: "Stock No.",
+  daysListed: "Days Listed",
   vin: "Vin No.",
   year: "Year",
 };
@@ -53,15 +54,24 @@ const columnMap = {
 const columnOrder: Array<keyof typeof columnMap> = [
   "make",
   "vin",
-  "stock",
-  "model",
   "year",
+  "model",
   "listingPrice",
   "otdPrice",
   "dateAdded",
-  "status",
+  "stock",
+  "daysListed", // new column right after Stock No.
   "inquiries",
+  "status",
 ];
+
+// helper: difference in days (UTC)
+const getDaysBetween = (from: Date, to: Date) => {
+  const utc1 = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+  const utc2 = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+  const msPerDay = 1000 * 60 * 60 * 24;
+  return Math.floor((utc2 - utc1) / msPerDay);
+};
 
 const Listings = () => {
   // Modal state
@@ -155,6 +165,13 @@ const Listings = () => {
       return opt.value === row.make;
     });
 
+    const dateAddedRaw = row.dateAdded
+      ? new Date(row.dateAdded)
+      : undefined;
+
+    const daysListed =
+      dateAddedRaw != null ? getDaysBetween(dateAddedRaw, new Date()) : undefined;
+
     return {
       ...row,
       make: matchedManufacturer ? matchedManufacturer.text : row.make,
@@ -175,6 +192,7 @@ const Listings = () => {
               : Number(row.otdPrice)
           )
           : row.otdPrice,
+      daysListed,
     };
   };
 
@@ -246,25 +264,8 @@ const Listings = () => {
             />
           </div>
 
-          {/* Actions + Sort/Add (always visible) */}
+          {/* Actions + Sort/Add */}
           <div className="flex items-center gap-2">
-            {/* View/Edit – example with Edit only, view is commented */}
-            {/* <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection}
-              onClick={() => {
-                const row = getFirstSelectedRow();
-                if (row) {
-                  router.push(`/find-your-car/${row.id}`);
-                }
-              }}
-              className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Eye className="mr-2 h-4 w-4" />
-              View Listing
-            </Button> */}
-
             <Button
               variant="outline"
               size="sm"
@@ -385,6 +386,7 @@ const Listings = () => {
             <Table>
               <TableHeader>
                 <TableRow className="dark:border-[#424242] dark:hover:bg-transparent">
+                  {/* Select-all checkbox column */}
                   <TableHead className="w-12 dark:text-[#737373]">
                     <div onClick={(e: any) => e.stopPropagation()}>
                       <CircularCheckbox
@@ -394,16 +396,20 @@ const Listings = () => {
                     </div>
                   </TableHead>
 
+                  {/* Thumbnail column header */}
+                  <TableHead className="w-20 dark:text-[#737373]">
+                    {/* Optional: "Image" */}
+                  </TableHead>
+
+                  {/* Data columns */}
                   {columnOrder.map((key) => (
-                    <TableHead
-                      key={key}
-                      className="dark:text-[#737373]"
-                    >
+                    <TableHead key={key} className="dark:text-[#737373]">
                       {columnMap[key]}
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {data.map((row: any, index: number) => {
                   const formattedRow = formatRowData(row);
@@ -413,10 +419,9 @@ const Listings = () => {
                     <TableRow
                       key={row.id || index}
                       className="dark:border-[#424242] dark:hover:bg-[#2e2e2e] cursor-pointer"
-                      onClick={() =>
-                        router.push(`/find-your-car/${row.id}`)
-                      }
+                      onClick={() => router.push(`/find-your-car/${row.id}`)}
                     >
+                      {/* Row checkbox */}
                       <TableCell>
                         <div onClick={(e: any) => e.stopPropagation()}>
                           <CircularCheckbox
@@ -428,26 +433,21 @@ const Listings = () => {
                         </div>
                       </TableCell>
 
+                      {/* Thumbnail cell */}
+                      <TableCell>
+                        {row.thumbnail && (
+                          <img
+                            src={row.thumbnail || row.images?.[0] || ""}
+                            alt={row.make || "Car"}
+                            className="h-20 w-20 rounded object-cover"
+                          />
+                        )}
+                      </TableCell>
+
+                      {/* Data cells */}
                       {columnOrder.map((key: any) => (
                         <TableCell key={key} className="dark:text-white">
-                          {key === "make" ? (
-                            <div className="flex items-center gap-3">
-                              {row.thumbnail && (
-                                <img
-                                  src={
-                                    row.thumbnail ||
-                                    row.images[0] ||
-                                    ""
-                                  }
-                                  alt={row.make || "Car"}
-                                  className="h-20 w-20 rounded object-cover"
-                                />
-                              )}
-                              <span>{formattedRow[key] || "—"}</span>
-                            </div>
-                          ) : (
-                            formattedRow[key] ?? "—"
-                          )}
+                          {formattedRow[key] ?? "—"}
                         </TableCell>
                       ))}
                     </TableRow>
