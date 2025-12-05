@@ -28,9 +28,9 @@ export const menuData: Menu[] = [
   },
   {
     id: 4,
-    title: "Dealer Sign Up",
+    title: "Sign Up",
     newTab: true,
-    path: "/auth/signup/dealer",
+    path: "/auth/signup",
   },
   {
     id: 5,

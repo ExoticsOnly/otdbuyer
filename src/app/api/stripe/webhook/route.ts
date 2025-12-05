@@ -26,6 +26,8 @@ export async function POST(request: Request) {
   }
 
   try {
+
+    console.log("STRIPE WEBHOOK EVENT:", event.type);
     switch (event.type) {
       case "checkout.session.completed":
         await handleCheckoutCompleted(
@@ -137,6 +139,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         priceId: subscriptionItem.price.id,
         currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
         status: subscription.status,
+        role: "DEALER",
       },
     });
     console.log(`Subscription linked to user: ${email}`);
@@ -193,6 +196,7 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
       priceId: subscriptionItem.price.id,
       currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
       status: subscription.status,
+
     },
   });
 }

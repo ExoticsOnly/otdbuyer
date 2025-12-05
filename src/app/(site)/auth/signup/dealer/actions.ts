@@ -1,9 +1,7 @@
-"use server";
 import { BASE_URL, get, post, postFormData, put } from "../../../api";
 import { dispatchNotification } from "../../../api";
 import { IDealerFormData } from "../../../../../types/dealerFormData";
 import { ILogin } from "./types";
-import { cookies } from "next/headers";
 
 const getUserCheck = async () => {
   try {
@@ -20,9 +18,8 @@ const getUserCheck = async () => {
   }
 };
 
-
 const postCompanyCreate = async ({
-  formData
+  formData,
 }: {
   formData: IDealerFormData;
 }) => {
@@ -31,7 +28,7 @@ const postCompanyCreate = async ({
 
     Object.entries(formData).forEach(([key, val]) => {
       if (val instanceof File) {
-        fileData.append("licenseFile", val);
+        fileData.append("licenseFile", val); // send file under a specific key
       } else if (Array.isArray(val) || typeof val === "object") {
         fileData.append(key, JSON.stringify(val));
       } else if (val !== undefined && val !== null) {
@@ -39,65 +36,12 @@ const postCompanyCreate = async ({
       }
     });
 
-    // Get current cookies to forward to API
-    const cookieStore = await cookies();
-    const allCookies = cookieStore.getAll();
-    
-    // Build cookie header string
-    const cookieHeader = allCookies
-      .map(cookie => `${cookie.name}=${cookie.value}`)
-      .join('; ');
+    const response = await postFormData("company", fileData);
 
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/company`, {
-      method: 'POST',
-      headers: {
-        ...(cookieHeader && { 'Cookie': cookieHeader }),
-      },
-      body: fileData,
-      credentials: 'include',
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ message: 'Failed to create company' }));
-      return { 
-        success: false, 
-        error: errorData.message || 'Failed to create company' 
-      };
-    }
-
-    // Extract and set cookies from API response
-    const setCookieHeaders = response.headers.getSetCookie();
-    
-    if (setCookieHeaders.length > 0) {
-      setCookieHeaders.forEach(cookieString => {
-        const [nameValue] = cookieString.split(';');
-        const [name, value] = nameValue.split('=');
-        
-        const options: any = {
-          httpOnly: cookieString.includes('HttpOnly'),
-          secure: cookieString.includes('Secure'),
-          sameSite: 'lax' as const,
-          path: '/',
-        };
-        
-        const maxAgeMatch = cookieString.match(/Max-Age=(\d+)/i);
-        if (maxAgeMatch) {
-          options.maxAge = parseInt(maxAgeMatch[1]);
-        }
-        
-        cookieStore.set(name.trim(), value.trim(), options);
-      });
-    }
-
-    const data = await response.json();
-    
-    return { success: true, data };
+    dispatchNotification({ message: "Company Created", type: "SUCCESS" });
+    return response.data;
   } catch (err: any) {
-    console.error('Company creation error:', err);
-    return { 
-      success: false, 
-      error: err?.message || 'Failed to create company' 
-    };
+    dispatchNotification({ message: err?.message, type: "ERROR" });
   }
 };
 
@@ -130,134 +74,26 @@ const postLogin = async ({ email, password }: ILogin) => {
   }
 };
 
-const postSignUp = async ({ email, password }: { email: string; password: string }) => {
+const postSignUp = async ({ email, password }: ILogin) => {
   try {
-    // Construct absolute URL
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const apiUrl = `${baseUrl}/api/v1/signup-code`;
-
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
-      credentials: 'include',
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ 
-        message: 'Failed to sign up' 
-      }));
-      return { 
-        success: false, 
-        error: errorData.message || 'Failed to sign up' 
-      };
-    }
-
-    // Extract and set cookies from API response
-    const cookieStore = await cookies();
-    const setCookieHeaders = response.headers.getSetCookie();
-    
-    if (setCookieHeaders.length > 0) {
-      setCookieHeaders.forEach(cookieString => {
-        const [nameValue] = cookieString.split(';');
-        const [name, value] = nameValue.split('=');
-        
-        const options: any = {
-          httpOnly: cookieString.includes('HttpOnly'),
-          secure: cookieString.includes('Secure'),
-          sameSite: 'lax' as const,
-          path: '/',
-        };
-        
-        const maxAgeMatch = cookieString.match(/Max-Age=(\d+)/i);
-        if (maxAgeMatch) {
-          options.maxAge = parseInt(maxAgeMatch[1]);
-        }
-        
-        cookieStore.set(name.trim(), value.trim(), options);
-      });
-    }
-
-    const data = await response.json();
-    
-    return { success: true, data };
+    const res = await post("signup-code", { email, password });
+    return res.data;
   } catch (err: any) {
-    console.error('Signup error:', err);
-    return { 
-      success: false, 
-      error: err?.message || 'Failed to sign up' 
-    };
+    dispatchNotification({ message: err?.message, type: "ERROR" });
   }
 };
-const postSignUpCreateUser = async ({ 
-  email, 
-  password, 
-  name 
-}: { 
-  email: string; 
-  password: string; 
-  name: string;
-}) => {
+
+const postSignUpCreateUser = async ({ email, password }: ILogin) => {
   try {
-    // Construct absolute URL
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const apiUrl = `${baseUrl}/api/v1/signup-user`;
-
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password, name }),
-      credentials: 'include',
+    const res = await post("signup-user", { email, password });
+    dispatchNotification({
+      message: `Account created for ${res.data?.email}`,
+      type: "SUCCESS",
     });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ 
-        message: 'Failed to create account' 
-      }));
-      return { 
-        success: false, 
-        error: errorData.message || 'Failed to create account' 
-      };
-    }
-
-    // Extract and set cookies from API response
-    const cookieStore = await cookies();
-    const setCookieHeaders = response.headers.getSetCookie();
-    
-    if (setCookieHeaders.length > 0) {
-      setCookieHeaders.forEach(cookieString => {
-        const [nameValue] = cookieString.split(';');
-        const [name, value] = nameValue.split('=');
-        
-        const options: any = {
-          httpOnly: cookieString.includes('HttpOnly'),
-          secure: cookieString.includes('Secure'),
-          sameSite: 'lax' as const,
-          path: '/',
-        };
-        
-        const maxAgeMatch = cookieString.match(/Max-Age=(\d+)/i);
-        if (maxAgeMatch) {
-          options.maxAge = parseInt(maxAgeMatch[1]);
-        }
-        
-        cookieStore.set(name.trim(), value.trim(), options);
-      });
-    }
-
-    const data = await response.json();
-    
-    return { success: true, data };
+    return res.data;
   } catch (err: any) {
-    console.error('Create user error:', err);
-    return { 
-      success: false, 
-      error: err?.message || 'Failed to create account' 
-    };
+    dispatchNotification({ message: err?.message, type: "ERROR" });
+    return false;
   }
 };
 
@@ -267,72 +103,15 @@ const putCompany = async ({
   integrationDealer: unknown;
 }) => {
   try {
-    // Get current cookies to forward to API
-    const cookieStore = await cookies();
-    const allCookies = cookieStore.getAll();
-    
-    // Build cookie header string
-    const cookieHeader = allCookies
-      .map(cookie => `${cookie.name}=${cookie.value}`)
-      .join('; ');
-
-    // Construct absolute URL
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const apiUrl = `${baseUrl}/api/v1/company`;
-
-    const response = await fetch(apiUrl, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(cookieHeader && { 'Cookie': cookieHeader }),
-      },
-      body: JSON.stringify({ integrationDealer }),
-      credentials: 'include',
+    const res = await put("company", { integrationDealer });
+    dispatchNotification({
+      message: `Dealer Management Software Updated`,
+      type: "SUCCESS",
     });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ 
-        message: 'Failed to update dealer management software' 
-      }));
-      return { 
-        success: false, 
-        error: errorData.message || 'Failed to update dealer management software' 
-      };
-    }
-
-    // Extract and set cookies from API response
-    const setCookieHeaders = response.headers.getSetCookie();
-    
-    if (setCookieHeaders.length > 0) {
-      setCookieHeaders.forEach(cookieString => {
-        const [nameValue] = cookieString.split(';');
-        const [name, value] = nameValue.split('=');
-        
-        const options: any = {
-          httpOnly: cookieString.includes('HttpOnly'),
-          secure: cookieString.includes('Secure'),
-          sameSite: 'lax' as const,
-          path: '/',
-        };
-        
-        const maxAgeMatch = cookieString.match(/Max-Age=(\d+)/i);
-        if (maxAgeMatch) {
-          options.maxAge = parseInt(maxAgeMatch[1]);
-        }
-        
-        cookieStore.set(name.trim(), value.trim(), options);
-      });
-    }
-
-    const data = await response.json();
-    
-    return { success: true, data };
+    return res.data;
   } catch (err: any) {
-    console.error('Update company error:', err);
-    return { 
-      success: false, 
-      error: err?.message || 'Failed to update dealer management software' 
-    };
+    dispatchNotification({ message: err?.message, type: "ERROR" });
+    return false;
   }
 };
 

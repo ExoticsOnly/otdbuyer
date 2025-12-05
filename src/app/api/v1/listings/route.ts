@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
 
     const page = parseInt(searchParams.get("page") || "1");
     const pageSize = parseInt(searchParams.get("pageSize") || "10");
+    const companyId = context.companyId;
     const search = searchParams.get("search");
     const searchType = searchParams.get("searchType") || "OR";
 
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
 
     let queryFilters: any = context.companyId
       ? { companyId: context.companyId }
-      : {};
+      : { companyId: 0 };
 
     const searchKeys = searchParams.get("searchKeys");
 

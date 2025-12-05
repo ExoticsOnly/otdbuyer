@@ -35,6 +35,7 @@ import PublishModal from "@/components/Listings/PublishModal";
 import { useRouter } from 'next/navigation';
 import MarkSoldModal from "@/components/Listings/MarkAsSoldModal";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
+import { useSession } from "next-auth/react";
 
 const columnMap = {
   dateAdded: "Date Added",
@@ -119,7 +120,7 @@ const Listings = () => {
     sortBy,
   }: IGetAndSetLeads) => {
     const { currentPage, data, totalCount, totalPages } =
-      await getListings({ page, search, searchKeys, sortBy });
+      await getListings({ page, search, searchKeys, sortBy});
 
     currentPage && setCurrentPage(currentPage);
     if (data) {

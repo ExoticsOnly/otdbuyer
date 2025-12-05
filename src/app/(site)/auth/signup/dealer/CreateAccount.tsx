@@ -472,26 +472,28 @@ const CreateAccount = ({
                 !passwordConfirmation ||
                 password !== passwordConfirmation
               }
+              
               onClick={async () => {
                 const result = await postSignUp({ email, password });
+                console.log("postSignUp result", result);
 
-                if (!result.success) {
+                // result is { code: 253469 } based on your log
+                if (!result || !result.code) {
                   dispatchNotification({
-                    message: result.error || "Failed to send code",
-                    type: "ERROR"
+                    message: "Failed to send code",
+                    type: "ERROR",
                   });
                   return;
                 }
 
-                if (result.data?.code) {
-                  setServerCode(result.data.code);
-                  setCodeSent(true);
-                  dispatchNotification({
-                    message: "Email sent",
-                    type: "SUCCESS"
-                  });
-                }
+                setServerCode(result.code);
+                setCodeSent(true);
+                dispatchNotification({
+                  message: "Email sent",
+                  type: "SUCCESS",
+                });
               }}
+
 
               className="h-11 w-full rounded-[30px] bg-[#008CFF] px-6 font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-white hover:bg-[#0077d9] disabled:opacity-50"
               size="lg"
