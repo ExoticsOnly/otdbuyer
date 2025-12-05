@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const context = getAuthContext(req);
+    const context = await getAuthContext(req);
     const { searchParams } = new URL(req.url);
 
     const page = parseInt(searchParams.get("page") || "1");
@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Invalid page size" }, { status: 400 });
     }
 
+    console.log("Company ID from context:", context);
     let queryFilters: any = context.companyId
       ? { companyId: context.companyId }
       : { companyId: 0 };
