@@ -18,7 +18,7 @@ export default withAuth(
     console.log("Middleware UserId:", userId);
 
     // 1) Logged in but missing user id or role -> always go to dealer step 3
-    if (token && (!userId || !role) && !pathname.startsWith("/auth")) {
+    if (token && !role && !pathname.startsWith("/auth")) {
       return NextResponse.redirect(
         new URL("/auth/signup/dealer?step=1", req.url)
       );

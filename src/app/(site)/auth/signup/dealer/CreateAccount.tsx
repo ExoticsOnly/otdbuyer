@@ -12,6 +12,7 @@ import ThemeToggler from "@/components/Common/Dashboard/Header/ThemeToggler";
 import { useTheme } from "next-themes";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import GoogleSigninButton from "@/components/Auth/GoogleSigninButton";
 
 const codeInitialState = {
   "0": "",
@@ -343,6 +344,20 @@ const CreateAccount = ({
             </p>
           </div>
 
+          <div className="space-y-3 min-w-[500px]">
+            <GoogleSigninButton text="Sign up" />
+          </div>
+
+          {/* Divider */}
+          <div className="flex items-center justify-center gap-3 min-w-[500px]">
+            <span className="block h-px flex-1 bg-border dark:bg-border border-1"></span>
+            <div className="inline-block bg-white px-3 text-base text-muted-foreground dark:bg-background dark:text-muted-foreground">
+              OR
+            </div>
+            <span className="block h-px flex-1 bg-border dark:bg-border border-1"></span>
+          </div>
+
+
           {/* Form */}
           <form className="w-full max-w-[440px] space-y-8">
             {/* Input Fields */}
@@ -472,7 +487,7 @@ const CreateAccount = ({
                 !passwordConfirmation ||
                 password !== passwordConfirmation
               }
-              
+
               onClick={async () => {
                 const result = await postSignUp({ email, password });
                 console.log("postSignUp result", result);

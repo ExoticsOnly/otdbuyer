@@ -235,7 +235,7 @@ const Listings = () => {
             <div className="flex items-center gap-2">
               {/* View Listing - only show when exactly one listing is selected */}
               {isSingleSelection && (<>
-                <Button
+                {/* <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
@@ -248,7 +248,7 @@ const Listings = () => {
                 >
                   <Eye className="mr-2 h-4 w-4" />
                   View Listing
-                </Button>
+                </Button> */}
 
                 <Button
                   variant="outline"
@@ -365,11 +365,14 @@ const Listings = () => {
               <TableHeader>
                 <TableRow className="dark:border-[#424242] dark:hover:bg-transparent">
                   <TableHead className="w-12 dark:text-[#737373]">
-                    <CircularCheckbox
-                      checked={isAllSelected}
-                      onCheckedChange={handleSelectAll}
-                    />
+                    <div onClick={(e: any) => e.stopPropagation()}>
+                      <CircularCheckbox
+                        checked={isAllSelected}
+                        onCheckedChange={handleSelectAll}
+                      />
+                    </div>
                   </TableHead>
+
                   {columnOrder.map((key) => (
                     <TableHead key={key} className="dark:text-[#737373]">{columnMap[key]}</TableHead>
                   ))}
@@ -381,14 +384,20 @@ const Listings = () => {
                   const isSelected = selectedRows.has(row.id);
 
                   return (
-                    <TableRow key={row.id || index} className="dark:border-[#424242] dark:hover:bg-[#2e2e2e]">
+                    <TableRow
+                      key={row.id || index}
+                      className="dark:border-[#424242] dark:hover:bg-[#2e2e2e] cursor-pointer"
+                      onClick={() => router.push(`/find-your-car/${row.id}`)}
+                    >
                       <TableCell>
-                        <CircularCheckbox
-                          checked={isSelected}
-                          onCheckedChange={(checked) => handleSelectRow(row.id, checked)}
-                        />
-
+                        <div onClick={(e: any) => e.stopPropagation()}>
+                          <CircularCheckbox
+                            checked={isSelected}
+                            onCheckedChange={(checked) => handleSelectRow(row.id, checked)}
+                          />
+                        </div>
                       </TableCell>
+
                       {columnOrder.map((key: any) => (
                         <TableCell key={key} className="dark:text-white">
                           {key === "make" ? (
