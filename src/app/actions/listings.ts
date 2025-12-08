@@ -43,6 +43,20 @@ const getListings = async ({
   }
 };
 
+export const getFullListing = async (id: number) => {
+  try {
+    const res = await get(`listings/${id}`);
+    return res.data;
+  } catch (err) {
+    console.error("Error fetching listing details:", err);
+    dispatchNotification({
+      message: "Failed to fetch listing details",
+      type: "ERROR"
+    });
+    return null;
+  }
+};
+
 const delListing = async ({
   id,
   successCb,

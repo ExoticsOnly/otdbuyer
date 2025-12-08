@@ -16,6 +16,9 @@ export interface IListing {
   stock?: number | null;
   licensePlate?: string | null;
 
+  taxes?: number | string | null;
+  registrationFees?: number | string | null;
+
   // Vehicle specifications
   bodyType?: string | null;
   fuelType?: string | null;

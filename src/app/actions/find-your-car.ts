@@ -350,6 +350,114 @@ export async function getListings({
 }
 
 
+export const getFullListing = async (id: number) => {
+  try {
+    console.log("Fetching listing with Prisma for ID:", id);
+    
+    const listing = await prisma.carListing.findUnique({
+      where: { id },
+      select: {
+        // Basic fields
+        id: true,
+        dateAdded: true,
+        daysListed: true,
+        inquiries: true,
+        listingPrice: true,
+        make: true,
+        mileage: true,
+        model: true,
+        otdPrice: true,
+        status: true,
+        stock: true,
+        images: true,
+        thumbnail: true,
+        vin: true,
+        year: true,
+        
+        // Vehicle specifications
+        engine: true,
+        licensePlate: true,
+        style: true,
+        trim: true,
+        zipcode: true,
+        bodyType: true,
+        fuelType: true,
+        transmission: true,
+        driveType: true,
+        cylinders: true,
+        seats: true,
+        
+        // Appearance
+        exteriorColor: true,
+        interiorColor: true,
+        
+        // Additional info
+        distanceMeter: true,
+        sellerType: true,
+        
+        // Features
+        exteriorFeatures: true,
+        interiorFeatures: true,
+        technologyFeatures: true,
+        safetyFeatures: true,
+        otherFeatures: true,
+        
+        // Contact information
+        contactName: true,
+        contactPhone: true,
+        contactEmail: true,
+        
+        // Title and ownership
+        titleType: true,
+        ownershipType: true,
+        hasAccident: true,
+        
+        // Condition
+        numberOfKeys: true,
+        tiresCondition: true,
+        
+        // Fees - IMPORTANT for your use case
+        taxes: true,
+        registrationFees: true,
+        
+        // Payment/subscription
+        stripeSessionId: true,
+        stripePriceId: true,
+        paymentStatus: true,
+        subscriptionId: true,
+        subscriptionStatus: true,
+        subscriptionEndsAt: true,
+        
+        // Relations
+        userId: true,
+        companyId: true,
+      },
+    });
+
+    if (!listing) {
+      console.error("Listing not found with ID:", id);
+      return null;
+    }
+
+    console.log("Successfully fetched listing:", listing.id);
+    console.log("Taxes:", listing.taxes);
+    console.log("Registration Fees:", listing.registrationFees);
+
+    // Normalize the data (convert Dates to strings for React state)
+    return {
+      ...listing,
+      dateAdded: listing.dateAdded instanceof Date 
+        ? listing.dateAdded.toISOString() 
+        : listing.dateAdded,
+      subscriptionEndsAt: listing.subscriptionEndsAt instanceof Date
+        ? listing.subscriptionEndsAt.toISOString()
+        : listing.subscriptionEndsAt,
+    };
+  } catch (err) {
+    console.error("Error fetching listing details:", err);
+    return null;
+  }
+};
 
 
 

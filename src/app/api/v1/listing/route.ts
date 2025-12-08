@@ -98,7 +98,6 @@ export async function POST(req: NextRequest) {
   }
 }
 
-
 export async function PUT(req: NextRequest) {
   try {
     const context = await getAuthContext(req);
@@ -166,6 +165,13 @@ export async function PUT(req: NextRequest) {
         numberOfKeys: rawData.numberOfKeys
           ? parseInt(rawData.numberOfKeys)
           : undefined,
+        taxes: rawData.taxes ? parseFloat(rawData.taxes) : undefined,
+        registrationFees: rawData.registrationFees 
+          ? parseFloat(rawData.registrationFees) 
+          : undefined,
+        distanceMeter: rawData.distanceMeter 
+          ? parseFloat(rawData.distanceMeter) 
+          : undefined,
       };
     }
 
@@ -197,19 +203,52 @@ export async function PUT(req: NextRequest) {
       thumbnailS3,
       thumbnailFile,
       dateAdded,
+      daysListed,
+      Company, // ✅ Remove Company relation
+      user, // ✅ Remove user relation
+      carDetails, // ✅ Remove carDetails relation
+      Leads, // ✅ Remove Leads relation
+      stripeSessionId, // ✅ IMPORTANT: Don't update this
+      stripePriceId, // ✅ IMPORTANT: Don't update this
+      subscriptionId, // ✅ IMPORTANT: Don't update this
+      subscriptionStatus, // ✅ IMPORTANT: Don't update this
+      subscriptionEndsAt, // ✅ IMPORTANT: Don't update this
+      paymentStatus, // ✅ Only update if explicitly changed
       ...updateData
     } = carListingData;
 
-    // Remove undefined/null values properly
-    const cleanedData = Object.fromEntries(
-      Object.entries(updateData).filter(
-        ([_, value]) =>
-          value !== undefined &&
-          value !== null &&
-          value !== "undefined" &&
-          value !== ""
-      )
-    );
+    // Clean empty strings and convert them to null for nullable fields
+    const cleanedData: any = {};
+    
+    Object.entries(updateData).forEach(([key, value]) => {
+      // Skip undefined values
+      if (value === undefined || value === "undefined") {
+        return;
+      }
+      
+      // Convert empty strings to null for nullable fields
+      if (value === "" || value === null) {
+        // Fields that should remain as empty strings
+        const stringFields = ['make', 'model', 'vin', 'status', 'bodyType', 
+                             'fuelType', 'transmission', 'driveType', 'cylinders',
+                             'sellerType', 'contactName', 'contactPhone', 'contactEmail',
+                             'trim', 'style', 'engine', 'licensePlate', 'zipcode',
+                             'exteriorColor', 'interiorColor', 'titleType', 'ownershipType',
+                             'tiresCondition'];
+        
+        // Fields that should be null
+        const nullableFields = ['thumbnail', 'numberOfKeys', 'taxes', 
+                                'registrationFees'];
+        
+        if (stringFields.includes(key)) {
+          cleanedData[key] = value === null ? "" : value;
+        } else if (nullableFields.includes(key)) {
+          cleanedData[key] = null;
+        }
+      } else {
+        cleanedData[key] = value;
+      }
+    });
 
     if (Object.keys(cleanedData).length === 0) {
       return NextResponse.json(
@@ -222,15 +261,15 @@ export async function PUT(req: NextRequest) {
     console.log("ID:", parseInt(id));
 
     // Handle file upload if present
-    if (thumbnailFile && thumbnailFile.size > 0) {
+    if (uploadedFile && uploadedFile.size > 0) {
       try {
-        const buffer = Buffer.from(await thumbnailFile.arrayBuffer());
-        const fileExtension = thumbnailFile.name.split(".").pop();
+        const buffer = Buffer.from(await uploadedFile.arrayBuffer());
+        const fileExtension = uploadedFile.name.split(".").pop();
 
         const uploadParams = {
           Body: buffer,
           Bucket: "uploads-otd",
-          ContentType: thumbnailFile.type,
+          ContentType: uploadedFile.type,
           Key: `${context.companyId}/${uuid4()}.${fileExtension}`,
         };
 
@@ -290,12 +329,8 @@ export async function PUT(req: NextRequest) {
         hasAccident: true,
         numberOfKeys: true,
         tiresCondition: true,
-        stripeSessionId: true,
-        stripePriceId: true,
-        paymentStatus: true,
-        subscriptionId: true,
-        subscriptionStatus: true,
-        subscriptionEndsAt: true,
+        taxes: true,
+        registrationFees: true,
         userId: true,
         companyId: true,
         daysListed: true,

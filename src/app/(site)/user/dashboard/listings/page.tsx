@@ -21,7 +21,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 
 import { formatCurrency, formatDate } from "@/utils/format";
-import { getListings } from "@/app/actions/find-your-car";
+import { getListings, getFullListing } from "@/app/actions/find-your-car";
 import { manufacturerOptions, searchMap, sortByOptions } from "./utils";
 import { IGetAndSetLeads } from "@/types/leads";
 import { IListing } from "@/types/listings";
@@ -72,6 +72,7 @@ const Listings = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [showMarkSoldModal, setShowMarkSoldModal] = useState(false);
+  const [isLoadingEdit, setIsLoadingEdit] = useState(false);
 
   // Selection state
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -216,6 +217,40 @@ const Listings = () => {
     return data.filter((row: any) => selectedIds.includes(row.id));
   };
 
+
+  const handleEdit = async () => {
+    const row = getFirstSelectedRow();
+    if (!row) {
+      console.log("No row selected");
+      return;
+    }
+
+    console.log("Fetching full listing for ID:", row.id);
+    setIsLoadingEdit(true);
+
+    try {
+      const fullListingData = await getFullListing(row.id);
+      console.log("Full listing data received:", fullListingData);
+
+      if (fullListingData) {
+        setActiveRow(fullListingData);
+        setShowEditModal(true);
+      } else {
+        console.error("No data returned from getFullListing");
+        // Fallback to using the row data we have
+        setActiveRow(row);
+        setShowEditModal(true);
+      }
+    } catch (error) {
+      console.error("Error fetching full listing:", error);
+      // Fallback to using the row data we have
+      setActiveRow(row);
+      setShowEditModal(true);
+    } finally {
+      setIsLoadingEdit(false);
+    }
+  };
+
   const handlePause = () => {
     const rows = getSelectedRows();
     setSelectedRowsData(rows);
@@ -255,18 +290,12 @@ const Listings = () => {
             <Button
               variant="outline"
               size="sm"
-              disabled={!isSingleSelection}
-              onClick={() => {
-                const row = getFirstSelectedRow();
-                if (row) {
-                  setActiveRow(row);
-                  setShowEditModal(true);
-                }
-              }}
+              disabled={!isSingleSelection || isLoadingEdit}
+              onClick={handleEdit}
               className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Edit className="mr-2 h-4 w-4" />
-              Edit
+              {isLoadingEdit ? "Loading..." : "Edit"}
             </Button>
 
             <Button
@@ -345,7 +374,6 @@ const Listings = () => {
                 </div>
               </PopoverContent>
             </Popover>
-
 
             <Button
               onClick={() => {

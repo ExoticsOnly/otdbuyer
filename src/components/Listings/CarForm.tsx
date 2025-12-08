@@ -44,7 +44,7 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
   return (
     <div className="flex flex-col items-start gap-4 w-full">
       {/* Car Image Thumbnail */}
-      <div className="relative w-[130px] h-[130px]">
+      {/* <div className="relative w-[130px] h-[130px]">
         <img
           src={formData.thumbnail || "/placeholder-car.jpg"}
           alt="Car"
@@ -71,7 +71,7 @@ const CarForm = ({ formData, setFormData }: CarFormProps) => {
           className="hidden"
           onChange={handleFileChange}
         />
-      </div>
+      </div> */}
 
       {/* Row 1: Make & VIN Number */}
       <div className="flex flex-row items-start gap-4 w-full">

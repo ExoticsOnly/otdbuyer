@@ -21,7 +21,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 
 import { formatCurrency, formatDate } from "@/utils/format";
-import { getListings } from "@/app/actions/listings";
+import { getFullListing, getListings } from "@/app/actions/listings";
 import { manufacturerOptions, searchMap, sortByOptions } from "@/utils/listings";
 import { IGetAndSetLeads } from "../leads/types";
 import { IListing } from "@/types/listings";
@@ -160,6 +160,7 @@ const Listings = () => {
     totalPages && setTotalPages(totalPages);
   };
 
+
   const formatRowData = (row: any) => {
     const matchedManufacturer = manufacturerOptions.find((opt) => {
       return opt.value === row.make;
@@ -248,6 +249,18 @@ const Listings = () => {
     setShowDeleteModal(true);
   };
 
+    const handleEdit = async () => {
+    const row = getFirstSelectedRow();
+    if (row) {
+      // Fetch complete listing data before opening modal
+      const fullListingData = await getFullListing(row.id);
+      if (fullListingData) {
+        setActiveRow(fullListingData);
+        setShowEditModal(true);
+      }
+    }
+  };
+
   return (
     <div className="space-y-4 mt-10">
       {/* Header with Search and Actions */}
@@ -270,13 +283,7 @@ const Listings = () => {
               variant="outline"
               size="sm"
               disabled={!isSingleSelection}
-              onClick={() => {
-                const row = getFirstSelectedRow();
-                if (row) {
-                  setActiveRow(row);
-                  setShowEditModal(true);
-                }
-              }}
+              onClick={handleEdit}
               className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Edit className="mr-2 h-4 w-4" />

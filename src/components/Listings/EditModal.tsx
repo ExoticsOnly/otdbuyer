@@ -1,18 +1,29 @@
-import { SetStateAction, useState } from "react";
+import { SetStateAction, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { dispatchNotification } from "@/app/(site)/api";
 import { IListing } from "@/types/listings";
-import { manufacturerOptions } from "@/utils/listings";
+import { manufacturerOptions, statusOptions } from "@/utils/listings";
 import { putListing } from "@/app/actions/listings";
-import CarForm from "./CarForm";
+import { X } from "lucide-react";
+import DragDropUpload from "./DragDropUpload";
+import { CircularCheckbox } from "../ui/circular-checkbox";
 
 interface EditModalProps {
   row: IListing;
@@ -23,6 +34,11 @@ interface EditModalProps {
   search: string;
   searchKeys: string[];
   sortBy: Record<string, any>;
+}
+
+interface ImageEntry {
+  base64: string;
+  s3Url: string;
 }
 
 const EditModal = ({
@@ -36,14 +52,87 @@ const EditModal = ({
   sortBy
 }: EditModalProps) => {
   const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Initialize images from row data
+  const [imageEntries, setImageEntries] = useState<ImageEntry[]>(
+    row.images?.map((url: string) => ({ base64: "", s3Url: url })) || []
+  );
+
+  console.log("THE ROW: ", row);
   const [formData, setFormData] = useState({
     ...row,
-    // Make sure make is the value, not the display text
-    make: manufacturerOptions.find((opt: any) => opt.text === row.make)?.value || row.make,
-    thumbnail: row.thumbnail || "",
-    thumbnailFile: null,
+    make: manufacturerOptions.find((opt: any) => opt.text === row.make)?.value || row.make || "",
+    thumbnail: row.thumbnail ?? "",
+    vin: row.vin ?? "",
+    model: row.model ?? "",
+    year: row.year ?? "",
+    stock: row.stock ?? "",
+    mileage: row.mileage ?? "",
+    listingPrice: row.listingPrice ?? "",
+    otdPrice: row.otdPrice ?? "",
+    engine: row.engine ?? "",
+    trim: row.trim ?? "",
+    style: row.style ?? "",
+    bodyType: row.bodyType ?? "",
+    fuelType: row.fuelType ?? "",
+    transmission: row.transmission ?? "",
+    driveType: row.driveType ?? "",
+    cylinders: row.cylinders ?? "",
+    seats: row.seats ?? "",
+    licensePlate: row.licensePlate ?? "",
+    exteriorColor: row.exteriorColor ?? "",
+    interiorColor: row.interiorColor ?? "",
+    zipcode: row.zipcode ?? "",
+    sellerType: row.sellerType ?? "dealer",
+    contactName: row.contactName ?? "",
+    contactPhone: row.contactPhone ?? "",
+    contactEmail: row.contactEmail ?? "",
+    titleType: row.titleType ?? "",
+    ownershipType: row.ownershipType ?? "",
+    hasAccident: row.hasAccident ?? false,
+    numberOfKeys: row.numberOfKeys ?? "",
+    tiresCondition: row.tiresCondition ?? "",
+    // ✅ Fix for taxes and registrationFees - convert empty string to empty string (not null)
+    taxes: row.taxes === null || row.taxes === "" || row.taxes === undefined ? "" : row.taxes,
+    registrationFees: row.registrationFees === null || row.registrationFees === "" || row.registrationFees === undefined ? "" : row.registrationFees,
+    status: row.status ?? "published",
+    dateAdded: row.dateAdded ?? "",
+    daysListed: row.daysListed ?? "",
   });
+
+
+
+  // Handle file upload
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    const newEntries: ImageEntry[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const reader = new FileReader();
+
+      reader.onloadend = () => {
+        newEntries.push({
+          base64: reader.result as string,
+          s3Url: "",
+        });
+
+        if (newEntries.length === files.length) {
+          setImageEntries(prev => [...prev, ...newEntries]);
+        }
+      };
+
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle image removal
+  const handleRemoveImage = (s3Url: string) => {
+    setImageEntries(prev => prev.filter(entry => entry.s3Url !== s3Url));
+  };
 
   const onClick = async () => {
     setIsUploading(true);
@@ -51,14 +140,14 @@ const EditModal = ({
     try {
       const cleanFormData = {
         ...formData,
-        thumbnailFile: undefined, // Don't send this
-        dateAdded: undefined, // Don't send date fields
+        images: imageEntries.map(entry => entry.s3Url || entry.base64),
+        thumbnailFile: undefined,
+        dateAdded: undefined,
       };
 
       const data = await putListing({ formData: cleanFormData });
 
       if (data) {
-        // ✅ Refetch all listings to get fresh data from server
         await getAndSetListings({
           page: currentPage,
           search,
@@ -88,24 +177,326 @@ const EditModal = ({
     }
   };
 
+
+
+  const handleInputChange = (field: string, value: any) => {
+    setFormData({ ...formData, [field]: value });
+  };
+
   return (
     <Dialog open={true} onOpenChange={setShowEditModal}>
-      <DialogContent className="max-w-[670px] max-h-[90vh] overflow-y-auto p-0 dark:bg-[#282828] dark:border-[#424242]">
-        <div className="flex flex-col items-start p-6 pb-8 gap-10">
-          <DialogHeader className="flex flex-row justify-between items-start gap-10 w-full">
-            <div className="flex flex-col gap-1">
-              <DialogTitle className="font-satoshi font-bold text-[28px] leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-white">
-                Edit Car Listing
-              </DialogTitle>
-              <DialogDescription className="font-satoshi font-normal text-lg leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-[#B1B1B1] opacity-80">
-                Update car details as needed.
-              </DialogDescription>
-            </div>
+      <DialogContent className="max-w-[1100px] h-[95vh] p-0 dark:bg-[#282828] dark:border-[#424242] flex flex-col">
+        <div className="flex flex-col h-full">
+          <DialogHeader className="flex-shrink-0 p-6 pb-4">
+            <DialogTitle className="font-satoshi font-bold text-[28px] leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-white">
+              Edit Car Listing
+            </DialogTitle>
           </DialogHeader>
 
-          <CarForm formData={formData} setFormData={setFormData} />
+          {/* Scrollable Content Area */}
+          <div className="flex-1 overflow-y-auto px-6">
+            {/* Two Column Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-6">
+              {/* Left Column - Images */}
+              <div className="flex flex-col gap-3">
+                <h3 className="font-satoshi font-medium text-base text-[#2E2E2E] dark:text-white">
+                  Images
+                </h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {imageEntries.map((entry, index) => (
+                    <div key={entry.s3Url || index} className="relative group">
+                      <img
+                        src={entry.base64 || entry.s3Url}
+                        alt="Car listing"
+                        className="w-full h-32 md:h-40 object-cover rounded-lg cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        className="absolute top-2 right-2 bg-white dark:bg-gray-800 rounded-full p-1 shadow-lg opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                        onClick={() => handleRemoveImage(entry.s3Url)}
+                      >
+                        <X size={16} className="text-gray-600 dark:text-white" />
+                      </button>
+                    </div>
+                  ))}
+                  <DragDropUpload
+                    fileInputRef={fileInputRef}
+                    videoUrl={null}
+                    handleFileUpload={handleFileUpload}
+                    imageEntries={imageEntries}
+                    setImageEntries={setImageEntries}
+                    height="h-40"
+                  />
+                </div>
+              </div>
 
-          <DialogFooter className="w-full gap-0">
+              {/* Right Column - All Details */}
+              <div className="flex flex-col gap-4">
+                <h3 className="font-satoshi font-medium text-base text-[#2E2E2E] dark:text-white">
+                  Details
+                </h3>
+
+                {/* Basic Information */}
+                <div className="flex flex-col gap-4">
+                  {/* Make & VIN */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Make</Label>
+                      <Select value={formData.make || ""} onValueChange={(value) => handleInputChange("make", value)}>
+                        <SelectTrigger className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white">
+                          <SelectValue placeholder="Select make" />
+                        </SelectTrigger>
+                        <SelectContent className="z-[99999] dark:bg-[#282828] dark:border-[#424242]">
+                          {manufacturerOptions.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value} className="dark:text-white dark:hover:bg-[#424242]">
+                              {opt.text}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">VIN</Label>
+                      <Input value={formData.vin} onChange={(e) => handleInputChange("vin", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="1HGCM82633A123456" />
+                    </div>
+                  </div>
+
+                  {/* Model & Year */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Model</Label>
+                      <Input value={formData.model} onChange={(e) => handleInputChange("model", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Camry" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Year</Label>
+                      <Input type="number" value={formData.year} onChange={(e) => handleInputChange("year", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="2024" />
+                    </div>
+                  </div>
+
+                  {/* Stock & Mileage */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Stock</Label>
+                      <Input type="number" value={formData.stock} onChange={(e) => handleInputChange("stock", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="12" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Mileage</Label>
+                      <Input type="number" value={formData.mileage} onChange={(e) => handleInputChange("mileage", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="10,000" />
+                    </div>
+                  </div>
+
+                  {/* Listing Price & OTD Price */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Listing Price</Label>
+                      <Input type="number" value={formData.listingPrice} onChange={(e) => handleInputChange("listingPrice", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="50000" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">OTD Price</Label>
+                      <Input type="number" value={formData.otdPrice} onChange={(e) => handleInputChange("otdPrice", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="50000" />
+                    </div>
+                  </div>
+
+                  {/* Vehicle Specifications */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Engine</Label>
+                      <Input value={formData.engine} onChange={(e) => handleInputChange("engine", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="2.0L I4" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Trim</Label>
+                      <Input value={formData.trim} onChange={(e) => handleInputChange("trim", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="LE" />
+                    </div>
+                  </div>
+
+                  {/* Style & Body Type */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Style</Label>
+                      <Input value={formData.style} onChange={(e) => handleInputChange("style", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Sedan" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Body Type</Label>
+                      <Input value={formData.bodyType} onChange={(e) => handleInputChange("bodyType", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="4 Door" />
+                    </div>
+                  </div>
+
+                  {/* Fuel Type & Transmission */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Fuel Type</Label>
+                      <Input value={formData.fuelType} onChange={(e) => handleInputChange("fuelType", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Gasoline" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Transmission</Label>
+                      <Input value={formData.transmission} onChange={(e) => handleInputChange("transmission", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Automatic" />
+                    </div>
+                  </div>
+
+                  {/* Drive Type & Cylinders */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Drive Type</Label>
+                      <Input value={formData.driveType} onChange={(e) => handleInputChange("driveType", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="FWD" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Cylinders</Label>
+                      <Input value={formData.cylinders} onChange={(e) => handleInputChange("cylinders", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="4" />
+                    </div>
+                  </div>
+
+                  {/* Seats & License Plate */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Seats</Label>
+                      <Input type="number" value={formData.seats} onChange={(e) => handleInputChange("seats", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="5" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">License Plate</Label>
+                      <Input value={formData.licensePlate} onChange={(e) => handleInputChange("licensePlate", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="ABC1234" />
+                    </div>
+                  </div>
+
+                  {/* Colors */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Exterior Color</Label>
+                      <Input value={formData.exteriorColor} onChange={(e) => handleInputChange("exteriorColor", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Blue" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Interior Color</Label>
+                      <Input value={formData.interiorColor} onChange={(e) => handleInputChange("interiorColor", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Black" />
+                    </div>
+                  </div>
+
+                  {/* Location & Seller */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Zipcode</Label>
+                      <Input value={formData.zipcode} onChange={(e) => handleInputChange("zipcode", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="12345" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Seller Type</Label>
+                      <Input value={formData.sellerType} onChange={(e) => handleInputChange("sellerType", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="dealer" />
+                    </div>
+                  </div>
+
+                  {/* Contact Information */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Contact Name</Label>
+                      <Input value={formData.contactName} onChange={(e) => handleInputChange("contactName", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="John Doe" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Contact Phone</Label>
+                      <Input value={formData.contactPhone} onChange={(e) => handleInputChange("contactPhone", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="555-1234" />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Contact Email</Label>
+                    <Input type="email" value={formData.contactEmail} onChange={(e) => handleInputChange("contactEmail", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="contact@example.com" />
+                  </div>
+
+                  {/* Title & Ownership */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Title Type</Label>
+                      <Input value={formData.titleType} onChange={(e) => handleInputChange("titleType", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Clean" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Ownership Type</Label>
+                      <Input value={formData.ownershipType} onChange={(e) => handleInputChange("ownershipType", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="First Owner" />
+                    </div>
+                  </div>
+
+                  {/* Vehicle Condition */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Number of Keys</Label>
+                      <Input type="number" value={formData.numberOfKeys} onChange={(e) => handleInputChange("numberOfKeys", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="2" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Tires Condition</Label>
+                      <Input value={formData.tiresCondition} onChange={(e) => handleInputChange("tiresCondition", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Good" />
+                    </div>
+                  </div>
+
+                  {/* Fees */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Taxes</Label>
+                      <Input
+                        type="number"
+                        value={formData.taxes}
+                        onChange={(e) => handleInputChange("taxes", e.target.value)}
+                        className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white"
+                        placeholder="Enter taxes"
+                        step="0.01"
+                        min="0"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Registration Fees</Label>
+                      <Input
+                        type="number"
+                        value={formData.registrationFees}
+                        onChange={(e) => handleInputChange("registrationFees", e.target.value)}
+                        className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white"
+                        placeholder="Enter registration fees"
+                        step="0.01"
+                        min="0"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Has Accident */}
+                  <div className="flex items-center gap-2">
+                    <CircularCheckbox
+                      id="hasAccident"
+                      checked={formData.hasAccident}
+                      onCheckedChange={(checked) => handleInputChange("hasAccident", checked)}
+                      className="dark:border-[#424242]"
+                    />
+                    <Label htmlFor="hasAccident" className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1] cursor-pointer">
+                      Has Accident History
+                    </Label>
+                  </div>
+
+                  {/* Status */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Status</Label>
+                    <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
+                      <SelectTrigger className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent className="z-[99999] dark:bg-[#282828] dark:border-[#424242]">
+                        {statusOptions.map((opt) => (
+                          <SelectItem key={opt.key} value={opt.value} className="dark:text-white dark:hover:bg-[#424242]">
+                            {opt.text}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Read-only fields */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Date Added</Label>
+                      <Input value={formData.dateAdded} disabled className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-[#737373] opacity-60" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Days Listed</Label>
+                      <Input value={formData.daysListed} disabled className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-[#737373] opacity-60" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="flex-shrink-0 p-6 pt-4">
             <Button
               onClick={onClick}
               disabled={isUploading}
