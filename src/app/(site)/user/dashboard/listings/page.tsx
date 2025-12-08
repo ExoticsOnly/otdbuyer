@@ -37,6 +37,8 @@ import MarkSoldModal from "@/components/Listings/MarkAsSoldModal";
 import { useRouter } from "next/navigation";
 
 const columnMap = {
+  // virtual image column (no header text)
+  thumbnail: "",
   dateAdded: "Date Added",
   inquiries: "Inquiries",
   listingPrice: "Listing Price",
@@ -45,22 +47,56 @@ const columnMap = {
   otdPrice: "OTD Price",
   status: "Status",
   stock: "Stock No.",
+  daysListed: "Days Listed",
   vin: "Vin No.",
   year: "Year",
 };
 
 const columnOrder: Array<keyof typeof columnMap> = [
+  "thumbnail",   // ✅ separate column for image
   "make",
   "vin",
-  "stock",
-  "model",
   "year",
+  "model",
   "listingPrice",
   "otdPrice",
   "dateAdded",
-  "status",
+  "stock",
+  "daysListed",
   "inquiries",
+  "status",
 ];
+
+
+// ✅ Status pill helper (same as dealer listings)
+const renderStatusPill = (value?: string | null) => {
+  if (!value) return "—";
+
+  const status = value.toLowerCase();
+  let classes =
+    "inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full";
+
+  switch (status) {
+    case "sold":
+      classes += " bg-[#EF4444] text-white"; // Red
+      break;
+    case "published":
+      classes += " bg-[#E7EBFF] text-[#1F3BB3]"; // Light blue / dark blue text
+      break;
+    case "paused":
+      classes += " bg-[#5C6CFF] text-white"; // Purple
+      break;
+    case "draft":
+      classes +=
+        " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+      break;
+    default:
+      classes +=
+        " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+  }
+
+  return <span className={classes}>{value.toUpperCase()}</span>;
+};
 
 const Listings = () => {
   // Modal state
@@ -406,6 +442,7 @@ const Listings = () => {
                   ))}
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {data.map((row: any, index: number) => {
                   const formattedRow = formatRowData(row);
@@ -431,19 +468,19 @@ const Listings = () => {
                           />
                         </div>
                       </TableCell>
+
                       {columnOrder.map((key: any) => (
                         <TableCell key={key} className="dark:text-white">
-                          {key === "make" ? (
-                            <div className="flex items-center gap-3">
-                              {row.thumbnail && (
-                                <img
-                                  src={row.thumbnail}
-                                  alt={row.make || "Car"}
-                                  className="h-20 w-20 rounded object-cover"
-                                />
-                              )}
-                              <span>{formattedRow[key] || "—"}</span>
-                            </div>
+                          {key === "thumbnail" ? (
+                            row.thumbnail && (
+                              <img
+                                src={row.thumbnail}
+                                alt={row.make || "Car"}
+                                className="h-20 w-20 rounded object-cover"
+                              />
+                            )
+                          ) : key === "status" ? (
+                            renderStatusPill(row.status)
                           ) : (
                             formattedRow[key] ?? "—"
                           )}
@@ -453,6 +490,8 @@ const Listings = () => {
                   );
                 })}
               </TableBody>
+
+
             </Table>
 
             {/* Pagination */}

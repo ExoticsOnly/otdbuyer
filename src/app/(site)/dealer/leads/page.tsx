@@ -1,4 +1,3 @@
-
 "use client";
 import { useEffect, useState } from "react";
 import { Search, SortAsc } from "lucide-react";
@@ -108,6 +107,14 @@ const columnOrder = [
   "createdAt",
   "status",
 ];
+
+// ✅ Helper function to format type
+const formatType = (type?: string | null) => {
+  if (!type) return "—";
+  if (type === "FAST_PASS") return "Fast Pass";
+  if (type === "MESSAGE") return "Message";
+  return type; // fallback to original value
+};
 
 const Leads = () => {
   const [activeRow, setActiveRow] = useState<any>(undefined);
@@ -422,7 +429,10 @@ const Leads = () => {
                           key={key}
                           className="whitespace-nowrap text-sm text-[#111827] py-3 px-6 dark:text-white"
                         >
-                          {key === "status"
+                          {/* ✅ Format type field */}
+                          {key === "type"
+                            ? formatType(row[key])
+                            : key === "status"
                             ? renderStatusPill(row[key])
                             : row[key] ?? "—"}
                         </TableCell>

@@ -60,7 +60,7 @@ const columnOrder: Array<keyof typeof columnMap> = [
   "otdPrice",
   "dateAdded",
   "stock",
-  "daysListed", // new column right after Stock No.
+  "daysListed",
   "inquiries",
   "status",
 ];
@@ -71,6 +71,33 @@ const getDaysBetween = (from: Date, to: Date) => {
   const utc2 = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
   const msPerDay = 1000 * 60 * 60 * 24;
   return Math.floor((utc2 - utc1) / msPerDay);
+};
+
+// ✅ Helper function to render status pills
+const renderStatusPill = (value?: string | null) => {
+  if (!value) return "—";
+  
+  const status = value.toLowerCase();
+  let classes = "inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full";
+  
+  switch (status) {
+    case "sold":
+      classes += " bg-[#EF4444] text-white"; // Red
+      break;
+    case "published":
+      classes += " bg-[#E7EBFF] text-[#1F3BB3]"; // Blue/Purple
+      break;
+    case "paused":
+      classes += " bg-[#5C6CFF] text-white"; // Purple
+      break;
+    case "draft":
+      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+      break;
+    default:
+      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+  }
+  
+  return <span className={classes}>{value.toUpperCase()}</span>;
 };
 
 const Listings = () => {
@@ -160,7 +187,6 @@ const Listings = () => {
     totalPages && setTotalPages(totalPages);
   };
 
-
   const formatRowData = (row: any) => {
     const matchedManufacturer = manufacturerOptions.find((opt) => {
       return opt.value === row.make;
@@ -249,7 +275,7 @@ const Listings = () => {
     setShowDeleteModal(true);
   };
 
-    const handleEdit = async () => {
+  const handleEdit = async () => {
     const row = getFirstSelectedRow();
     if (row) {
       // Fetch complete listing data before opening modal
@@ -368,7 +394,6 @@ const Listings = () => {
               </PopoverContent>
             </Popover>
 
-
             {/* Add new car */}
             <Button
               onClick={() => {
@@ -446,10 +471,12 @@ const Listings = () => {
                         )}
                       </TableCell>
 
-                      {/* Data cells */}
+                      {/* Data cells - ✅ Apply status pill rendering */}
                       {columnOrder.map((key: any) => (
                         <TableCell key={key} className="dark:text-white">
-                          {formattedRow[key] ?? "—"}
+                          {key === "status"
+                            ? renderStatusPill(row[key])
+                            : formattedRow[key] ?? "—"}
                         </TableCell>
                       ))}
                     </TableRow>
