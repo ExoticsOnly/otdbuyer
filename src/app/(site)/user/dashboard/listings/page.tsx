@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Edit, Pause, Play, Trash2, Search, SortAsc, CheckCircle } from "lucide-react";
+import { Edit, Pause, Play, Trash2, Search, SortAsc, CheckCircle, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -318,39 +318,34 @@ const Listings = () => {
                     Sort by:
                   </h4>
                   <div className="space-y-2">
-                    {sortByOptions.map(({ type, value }) => (
-                      <div key={value} className="flex items-center space-x-2">
-                        <CircularCheckbox
-                          id={value}
-                          checked={
-                            sortBy[Object.keys(type)[0]] ===
-                            Object.values(type)[0]
-                          }
-                          onCheckedChange={(checked: any) => {
-                            if (checked) {
-                              setSortBy({
-                                ...sortBy,
-                                ...type,
-                              });
-                            } else {
-                              const sortByCopy = { ...sortBy };
-                              delete sortByCopy[Object.keys(type)[0]];
-                              setSortBy(sortByCopy);
-                            }
+                    {sortByOptions.map(({ type, value }) => {
+                      const isSelected = sortBy[Object.keys(type)[0]] === Object.values(type)[0];
+
+                      return (
+                        <div
+                          key={value}
+                          className="flex items-center justify-between cursor-pointer hover:bg-[#3a3a3a] dark:hover:bg-[#3a3a3a] p-2 rounded"
+                          onClick={() => {
+                            setSortBy(type);
                           }}
-                        />
-                        <label
-                          htmlFor={value}
-                          className="text-sm font-normal cursor-pointer dark:text-[#B1B1B1]"
                         >
-                          {value}
-                        </label>
-                      </div>
-                    ))}
+                          <label
+                            htmlFor={value}
+                            className="text-sm font-normal cursor-pointer dark:text-[#B1B1B1]"
+                          >
+                            {value}
+                          </label>
+                          {isSelected && (
+                            <Check className="h-4 w-4 text-blue-500" />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </PopoverContent>
             </Popover>
+
 
             <Button
               onClick={() => {
