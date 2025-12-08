@@ -234,7 +234,7 @@ export const authOptions: NextAuthOptions = {
 
         return {
           ...token,
-          uid: user.id,
+          userId: user.id,
           priceId: user.priceId,
           currentPeriodEnd: user.currentPeriodEnd,
           subscriptionId: user.subscriptionId,

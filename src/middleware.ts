@@ -32,17 +32,17 @@ export default withAuth(
 
     // Block non-admins from admin routes
     if (pathname.startsWith("/admin") && !isAdmin) {
-      return NextResponse.redirect(new URL("/auth/signin", req.url));
+      return NextResponse.redirect(new URL("/", req.url));
     }
 
     // Block non-users from user routes
     if (pathname.startsWith("/user") && !isUser && !isDealer) {
-      return NextResponse.redirect(new URL("/auth/signin", req.url));
+      return NextResponse.redirect(new URL("/", req.url));
     }
 
     // Block non-dealers/non-admins from dashboard routes
     if (pathname.startsWith("/dashboard") && !isDealer && !isAdmin) {
-      return NextResponse.redirect(new URL("/auth/signin", req.url));
+      return NextResponse.redirect(new URL("/", req.url));
     }
 
     // 3) Default: allow
