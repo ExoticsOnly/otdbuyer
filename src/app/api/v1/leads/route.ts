@@ -28,10 +28,25 @@ export async function GET(req: NextRequest) {
     const currentPage = page;
     const size = pageSize;
 
-    let queryFilters: any = context.companyId
-      ? { companyId: context.companyId }
-      : {};
+    // ✅ Filter based on role
+    let queryFilters: any = {};
 
+    if (context.role === "DEALER") {
+      // Dealer: get leads for all listings in their company
+      queryFilters.companyId = context.companyId;
+    } else if (context.role === "USER") {
+      // User: get leads only for their own listings
+      queryFilters.userId = context.id;
+    } else {
+      // Fallback: use companyId if available, otherwise userId
+      if (context.companyId) {
+        queryFilters.companyId = context.companyId;
+      } else if (context.id) {
+        queryFilters.userId = context.id;
+      }
+    }
+
+    // ✅ Add search filters
     if (search) {
       queryFilters.OR = [
         { email: { contains: search, mode: "insensitive" } },
@@ -42,10 +57,23 @@ export async function GET(req: NextRequest) {
       ];
     }
 
+    // ✅ Parse sortBy if provided
+    let orderBy: any = { createdAt: "desc" }; // default
+    if (sortBy) {
+      try {
+        const parsedSortBy = JSON.parse(sortBy);
+        if (parsedSortBy && typeof parsedSortBy === "object") {
+          orderBy = parsedSortBy;
+        }
+      } catch (e) {
+        console.error("Invalid sortBy JSON:", e);
+      }
+    }
+
     const [leads, totalCount] = await prisma.$transaction([
       prisma.leads.findMany({
         where: queryFilters,
-        orderBy: { createdAt: "desc" },
+        orderBy,
         select: {
           id: true,
           companyId: true,

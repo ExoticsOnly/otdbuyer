@@ -53,7 +53,7 @@ const columnMap = {
 };
 
 const columnOrder: Array<keyof typeof columnMap> = [
-  "thumbnail",   // ✅ separate column for image
+  "thumbnail",
   "make",
   "vin",
   "year",
@@ -67,7 +67,6 @@ const columnOrder: Array<keyof typeof columnMap> = [
   "status",
 ];
 
-
 // ✅ Status pill helper (same as dealer listings)
 const renderStatusPill = (value?: string | null) => {
   if (!value) return "—";
@@ -78,13 +77,13 @@ const renderStatusPill = (value?: string | null) => {
 
   switch (status) {
     case "sold":
-      classes += " bg-[#EF4444] text-white"; // Red
+      classes += " bg-[#EF4444] text-white";
       break;
     case "published":
-      classes += " bg-[#E7EBFF] text-[#1F3BB3]"; // Light blue / dark blue text
+      classes += " bg-[#E7EBFF] text-[#1F3BB3]";
       break;
     case "paused":
-      classes += " bg-[#5C6CFF] text-white"; // Purple
+      classes += " bg-[#5C6CFF] text-white";
       break;
     case "draft":
       classes +=
@@ -130,6 +129,28 @@ const Listings = () => {
   // Derived selection state
   const hasSelection = selectedRows.size > 0;
   const isSingleSelection = selectedRows.size === 1;
+
+  // ✅ Get all selected rows
+  const getSelectedRows = () => {
+    const selectedIds = Array.from(selectedRows);
+    return data.filter((row: any) => selectedIds.includes(row.id));
+  };
+
+  // ✅ Check if any selected listing is already paused
+  const hasAlreadyPausedListing = () => {
+    const selectedListings = getSelectedRows();
+    return selectedListings.some((listing: IListing) => 
+      listing.status?.toLowerCase() === "paused"
+    );
+  };
+
+  // ✅ Check if any selected listing is already sold
+  const hasAlreadySoldListing = () => {
+    const selectedListings = getSelectedRows();
+    return selectedListings.some((listing: IListing) => 
+      listing.status?.toLowerCase() === "sold"
+    );
+  };
 
   // Debounce search input
   useEffect(() => {
@@ -247,13 +268,6 @@ const Listings = () => {
     return data.find((row: any) => row.id === firstId);
   };
 
-  // Get all selected rows
-  const getSelectedRows = () => {
-    const selectedIds = Array.from(selectedRows);
-    return data.filter((row: any) => selectedIds.includes(row.id));
-  };
-
-
   const handleEdit = async () => {
     const row = getFirstSelectedRow();
     if (!row) {
@@ -273,13 +287,11 @@ const Listings = () => {
         setShowEditModal(true);
       } else {
         console.error("No data returned from getFullListing");
-        // Fallback to using the row data we have
         setActiveRow(row);
         setShowEditModal(true);
       }
     } catch (error) {
       console.error("Error fetching full listing:", error);
-      // Fallback to using the row data we have
       setActiveRow(row);
       setShowEditModal(true);
     } finally {
@@ -334,10 +346,11 @@ const Listings = () => {
               {isLoadingEdit ? "Loading..." : "Edit"}
             </Button>
 
+            {/* ✅ Pause button - disabled if already paused or sold */}
             <Button
               variant="outline"
               size="sm"
-              disabled={!hasSelection}
+              disabled={!hasSelection || hasAlreadyPausedListing() || hasAlreadySoldListing()}
               onClick={handlePause}
               className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -345,10 +358,11 @@ const Listings = () => {
               Pause
             </Button>
 
+            {/* ✅ Mark Sold button - disabled if already sold */}
             <Button
               variant="outline"
               size="sm"
-              disabled={!hasSelection}
+              disabled={!hasSelection || hasAlreadySoldListing()}
               onClick={handleMarkAsSold}
               className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -490,8 +504,6 @@ const Listings = () => {
                   );
                 })}
               </TableBody>
-
-
             </Table>
 
             {/* Pagination */}

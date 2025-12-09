@@ -4,7 +4,7 @@ import { Search, SortAsc } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import {
   Popover,
   PopoverContent,
@@ -23,11 +23,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/utils/format";
 import { getLeads, getUsers } from "./actions";
 import { IGetAndSetLeads } from "./types";
-import { ILead, setLeads } from "../../../redux/leadsSlice";
-import { IUser } from "../types";
+import { ILead, setLeads } from "../../../../redux/leadsSlice";
+import { IUser } from "@/types/user";
 import { searchMap, sortByOptions } from "./utils";
-import { setUsers } from "../../../redux/usersSlice";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
+import { setUsers } from "../../../../redux/usersSlice";
+import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
 import AssignModal from "./components/AssignModal";
 import ScheduleModal from "./components/ScheduleModal";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";

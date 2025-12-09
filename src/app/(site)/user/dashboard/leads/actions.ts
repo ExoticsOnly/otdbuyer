@@ -1,4 +1,4 @@
-import { dispatchNotification, get, put } from "../../api";
+import { dispatchNotification, get, put } from "../../../api";
 import { IGetLeads, IPutAssignedLeadFormData } from "./types";
 
 const getLeads = async ({

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { dispatchNotification } from "@/app/(site)/api";
 import { IListing } from "@/types/listings";
+import { useSession } from "next-auth/react";
 
 interface DeleteModalProps {
   rows: IListing[];
@@ -32,6 +33,8 @@ const DeleteModal = ({
   setSelectedRows,
 }: DeleteModalProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
+  const { data: session } = useSession();
+  const userRole = session?.user?.role;
 
   const onClick = async () => {
     setIsDeleting(true);
@@ -47,6 +50,30 @@ const DeleteModal = ({
             throw new Error("Invalid listing ID");
           }
 
+          // ✅ Step 1: Cancel Stripe subscription if role is USER
+          if (userRole === "USER" && row.subscriptionId) {
+            try {
+              const cancelResponse = await fetch('/api/stripe/subscription/cancel', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  listingId: row.id,
+                }),
+              });
+
+              if (!cancelResponse.ok) {
+                console.error(`Failed to cancel subscription for listing ${row.id}`);
+                // Continue with deletion even if subscription cancellation fails
+              }
+            } catch (subError) {
+              console.error(`Error canceling subscription for listing ${row.id}:`, subError);
+              // Continue with deletion
+            }
+          }
+
+          // ✅ Step 2: Delete the listing
           const response = await fetch(`/api/v1/listing?id=${row.id}`, {
             method: "DELETE",
           });
@@ -114,7 +141,10 @@ const DeleteModal = ({
             Remove {rows.length} Listing{rows.length > 1 ? 's' : ''}
           </DialogTitle>
           <DialogDescription className="dark:text-[#B1B1B1]">
-            Are you sure you want to remove {rows.length} listing{rows.length > 1 ? 's' : ''}? This action cannot be undone.
+            {userRole === "USER"
+              ? `Are you sure you want to remove ${rows.length} listing${rows.length > 1 ? 's' : ''}? Your subscription${rows.length > 1 ? 's' : ''} will be canceled and this action cannot be undone.`
+              : `Are you sure you want to remove ${rows.length} listing${rows.length > 1 ? 's' : ''}? This action cannot be undone.`
+            }
           </DialogDescription>
         </DialogHeader>
 

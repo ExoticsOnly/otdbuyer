@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { IListing } from "@/types/listings";
 import { dispatchNotification } from "@/app/(site)/api";
+import { useSession } from "next-auth/react";
 
 interface PauseModalProps {
   rows: IListing[];
@@ -32,6 +33,8 @@ const PauseModal = ({
   setSelectedRows,
 }: PauseModalProps) => {
   const [isPausing, setIsPausing] = useState(false);
+  const { data: session } = useSession();
+  const userRole = session?.user?.role;
 
   const onClick = async () => {
     setIsPausing(true);
@@ -43,23 +46,25 @@ const PauseModal = ({
       // Process each listing
       for (const row of rows) {
         try {
-          // Step 1: Pause the Stripe subscription
-          const subscriptionResponse = await fetch('/api/stripe/subscription/pause', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              listingId: row.id,
-              action: "pause",
-            }),
-          });
+          // ✅ Only pause subscription if role is USER
+          if (userRole === "USER") {
+            const subscriptionResponse = await fetch('/api/stripe/subscription/pause', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                listingId: row.id,
+                action: "pause",
+              }),
+            });
 
-          if (!subscriptionResponse.ok) {
-            throw new Error('Failed to pause subscription');
+            if (!subscriptionResponse.ok) {
+              throw new Error('Failed to pause subscription');
+            }
           }
 
-          // Step 2: Update the listing status
+          // Update the listing status (for both USER and DEALER)
           const listingResponse = await fetch('/api/v1/listing', {
             method: 'PUT',
             headers: {
@@ -123,7 +128,10 @@ const PauseModal = ({
             Pause {rows.length} Listing{rows.length > 1 ? 's' : ''}
           </DialogTitle>
           <DialogDescription className="dark:text-[#B1B1B1]">
-            This will pause {rows.length} listing{rows.length > 1 ? 's' : ''} and stop billing for the subscription{rows.length > 1 ? 's' : ''}.
+            {userRole === "USER" 
+              ? `This will pause ${rows.length} listing${rows.length > 1 ? 's' : ''} and stop billing for the subscription${rows.length > 1 ? 's' : ''}.`
+              : `This will pause ${rows.length} listing${rows.length > 1 ? 's' : ''}.`
+            }
           </DialogDescription>
         </DialogHeader>
 
@@ -142,9 +150,11 @@ const PauseModal = ({
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
-            Note: Your subscription{rows.length > 1 ? 's' : ''} will be paused and you won't be charged until you resume the listing{rows.length > 1 ? 's' : ''}.
-          </p>
+          {userRole === "USER" && (
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
+              Note: Your subscription{rows.length > 1 ? 's' : ''} will be paused and you won't be charged until you resume the listing{rows.length > 1 ? 's' : ''}.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 w-full">
