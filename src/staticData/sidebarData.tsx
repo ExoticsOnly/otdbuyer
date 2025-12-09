@@ -20,7 +20,7 @@ export const userSidebarData: Sidebar[] = [
 	{
 		id: 3,
 		title: "Account Settings",
-		path: "/user",
+		path: "/user/dashboard/account-settings",
 		icon: (
 			<svg
 				width='24'
@@ -142,7 +142,7 @@ export const userMenuData: Sidebar[] = [
 	{
 		id: 5,
 		title: "Account Settings",
-		path: "/user",
+		path: "/user/dashboard/account-settings",
 		icon: (
 			<svg
 				width='24'
