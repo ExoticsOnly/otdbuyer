@@ -1,8 +1,8 @@
 // @ts-nocheck
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp, Filter } from "lucide-react";
 import Image from "next/image";
 
@@ -216,6 +216,12 @@ export default function Sidebar({
 }: SidebarProps) {
   const currentYear = new Date().getFullYear();
 
+  const [isInitialized, setIsInitialized] = useState(false);
+  const isFirstRender = useRef(true);
+
+  // ADD THIS
+  const hasHydratedFromUrl = useRef(false);
+
   const [search, setSearch] = useState<any>({
     year: { min: 1980, max: currentYear },
     mileage: { min: 0, max: 250000 },
@@ -223,7 +229,6 @@ export default function Sidebar({
     seats: { min: 2, max: 10 },
     distanceMeter: { min: 0, max: 500 },
   });
-
 
 
   const [expandedSections, setExpandedSections] = useState<any>({
@@ -257,20 +262,27 @@ export default function Sidebar({
 
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  // update models when make changes
   useEffect(() => {
     if (search.make) {
       const models = getModelsForMake(search.make);
       setAvailableModels(models);
-      if (search.model && !models.find((m) => m.value === search.model)) {
+
+      // Only enforce "model must exist in list" AFTER URL hydration
+      if (
+        hasHydratedFromUrl.current &&
+        search.model &&
+        !models.find((m) => m.value === search.model)
+      ) {
         setSearch((prev: any) => ({ ...prev, model: undefined, trim: undefined }));
       }
     } else {
       setAvailableModels([]);
       setAvailableTrims([]);
     }
-  }, [search.make]);
+  }, [search.make, search.model]);
+
 
   // update trims when model changes
   useEffect(() => {
@@ -285,8 +297,54 @@ export default function Sidebar({
     }
   }, [search.make, search.model]);
 
-  // push URL searchKeys (debounced)
   useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+
+      const searchKeys = searchParams.get('searchKeys');
+
+      if (searchKeys) {
+        try {
+          const parsed = JSON.parse(decodeURIComponent(searchKeys));
+          const newSearch = {
+            year: { min: 1980, max: currentYear },
+            mileage: { min: 0, max: 250000 },
+            price: { min: 0, max: 250000 },
+            seats: { min: 2, max: 10 },
+            distanceMeter: { min: 0, max: 500 },
+          };
+
+          // Apply each filter from URL
+          parsed.forEach((item: any) => {
+            const [key, value] = Object.entries(item)[0];
+            newSearch[key] = value;
+          });
+
+          setSearch(newSearch);
+          console.log('Sidebar initialized with filters:', newSearch);
+        } catch (e) {
+          console.error('Failed to parse searchKeys:', e);
+        }
+      }
+
+      // Mark as initialized
+      setTimeout(() => setIsInitialized(true), 150);
+    }
+  }, [searchParams, currentYear]);
+
+  useEffect(() => {
+    if (isInitialized) {
+      hasHydratedFromUrl.current = true;
+    }
+  }, [isInitialized]);
+
+
+  useEffect(() => {
+    // Don't run until initialized (prevents clearing params on mount)
+    if (!isInitialized) {
+      return;
+    }
+
     const timeoutId = setTimeout(() => {
       const searchKeys = Object.entries(search)
         .filter(([key, val]) => {
@@ -302,7 +360,7 @@ export default function Sidebar({
         .map(([key, val]) => ({ [key]: val }));
 
       if (searchKeys.length === 0) {
-        router.push(pathname, { scroll: false });
+        router.replace(pathname, { scroll: false });
         return;
       }
 
@@ -310,11 +368,12 @@ export default function Sidebar({
         JSON.stringify(searchKeys)
       )}&searchType=AND`;
 
-      router.push(`${pathname}?${queryString}`, { scroll: false });
+      router.replace(`${pathname}?${queryString}`, { scroll: false });
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [search, pathname, router, currentYear]);
+  }, [search, pathname, router, currentYear, isInitialized]);
+
 
   // general counts for many sections
   function calculateFeatureCounts(listings: any[]) {

@@ -5,17 +5,17 @@ import { NextResponse } from "next/server";
 export default withAuth(
   function middleware(req: NextRequestWithAuth) {
     const pathname = req.nextUrl.pathname;
+    const searchParams = req.nextUrl.searchParams.toString();
     const token = req.nextauth.token;
+
+    console.log("Middleware Pathname:", pathname);
+    console.log("Middleware Search Params:", searchParams); // Add this
+    console.log("Full URL:", req.nextUrl.href); // Add this
 
     const role =
       typeof token?.role === "string" ? token.role.toUpperCase() : undefined;
 
-    // adjust this field name to whatever you store in the JWT
     const userId = token?.userId as string | undefined;
-
-    console.log("Middleware Role:", role);
-    console.log("Middleware Pathname:", pathname);
-    console.log("Middleware UserId:", userId);
 
     // 1) Logged in but missing user id or role -> always go to dealer step 3
     if (token && !role && !pathname.startsWith("/auth")) {
@@ -45,11 +45,11 @@ export default withAuth(
       return NextResponse.redirect(new URL("/", req.url));
     }
 
-    // 3) Default: allow
+    // 3) Default: allow and preserve query params
+    console.log("Allowing request to proceed with params:", searchParams);
     return NextResponse.next();
   },
   {
-    // Prefer NEXTAUTH_SECRET env var in both NextAuth and middleware config [web:3]
     secret: process.env.SECRET,
     callbacks: {
       authorized: ({ req, token }) => {
@@ -64,8 +64,7 @@ export default withAuth(
         // 1) Public routes → always allowed
         if (isPublicRoute) return true;
 
-        // 2) Protected routes (/user, /admin, /dashboard) → require token
-        // `matcher` below ensures middleware only runs on these and the public routes
+        // 2) Protected routes → require token
         return !!token;
       },
     },
@@ -75,7 +74,6 @@ export default withAuth(
   }
 );
 
-// 3) Decide where this middleware runs [web:3][web:40]
 export const config = {
   matcher: [
     "/",

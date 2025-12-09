@@ -162,20 +162,23 @@ function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
 }
 
 export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
+
+    console.log("Page searchParams:", searchParams); 
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [isLoading, setIsLoading] = useState(false);
-  const scrollPositionRef = useRef<number>(0);
-  const shouldRestoreScroll = useRef(false);
+  // const scrollPositionRef = useRef<number>(0);
+  // const shouldRestoreScroll = useRef(false);
 
   const itemsPerPage = sidebarOpen ? 9 : 12;
 
-  useEffect(() => {
-    if ("scrollRestoration" in history) {
-      history.scrollRestoration = "manual";
-    }
-  }, []);
+  // useEffect(() => {
+  //   if ("scrollRestoration" in history) {
+  //     history.scrollRestoration = "manual";
+  //   }
+  // }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -202,18 +205,6 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
   const searchKeysStr = searchParams?.searchKeys ?? "";
   const page = searchParams?.page ? parseInt(searchParams.page) : 1;
-
-  // useEffect(() => {
-  //   scrollPositionRef.current = window.scrollY;
-  //   shouldRestoreScroll.current = true;
-  // }, [searchKeysStr, page, itemsPerPage, sortBy, sidebarOpen]);
-
-  // useLayoutEffect(() => {
-  //   if (shouldRestoreScroll.current) {
-  //     window.scrollTo(0, scrollPositionRef.current);
-  //     shouldRestoreScroll.current = false;
-  //   }
-  // });
 
   const filtered = useMemo(() => {
     const filters = parseFilters(searchKeysStr);

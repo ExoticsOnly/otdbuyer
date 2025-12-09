@@ -1,8 +1,7 @@
 "use client"
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-
+import { useState, useEffect, useMemo } from 'react';
 import Image from "next/image";
 import React from "react";
 import Header from "@/components/Header";
@@ -18,15 +17,123 @@ import {
 import { Card } from "@/components/ui/card";
 import { Search, Sparkles } from "lucide-react";
 
-const Hero = () => {
+// Helper function to normalize strings for comparison
+const normalize = (s?: string | null) => s?.toLowerCase().trim() ?? "";
 
+const Hero = () => {
   const [aiInput, setAiInput] = useState('');
+  const [condition, setCondition] = useState('');
+  const [make, setMake] = useState('');
+  const [model, setModel] = useState('');
+  const [price, setPrice] = useState('');
+  const [allListings, setAllListings] = useState<any[]>([]);
+  const [isLoadingListings, setIsLoadingListings] = useState(false);
   const router = useRouter();
 
-  console.log("AI Input:", aiInput);
+  // Fetch all listings on mount
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    setIsLoadingListings(true);
+    fetch('/api/listings', { signal: controller.signal, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((all) => {
+        if (!cancelled) setAllListings(all);
+      })
+      .catch((e) => {
+        if (!cancelled && e.name !== 'AbortError') {
+          console.error('Failed to load listings:', e);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingListings(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  // Compute dynamic makes
+  const availableMakes = useMemo(() => {
+    const makeMap = new Map<string, number>();
+    
+    allListings.forEach((item) => {
+      if (item.make) {
+        makeMap.set(item.make, (makeMap.get(item.make) ?? 0) + 1);
+      }
+    });
+
+    return Array.from(makeMap.keys()).sort((a, b) => 
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
+  }, [allListings]);
+
+  // Compute dynamic models based on selected make
+  const availableModels = useMemo(() => {
+    if (!make) return [];
+
+    const modelMap = new Map<string, number>();
+    
+    allListings.forEach((item) => {
+      if (normalize(item.make) === normalize(make) && item.model) {
+        // Extract model name (item.model might be "YYYY Make Model")
+        const modelName = item.model;
+        if (modelName) {
+          modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
+        }
+      }
+    });
+
+    return Array.from(modelMap.keys()).sort((a, b) => 
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
+  }, [allListings, make]);
+
+  // Reset model when make changes
+  useEffect(() => {
+    if (make) {
+      // Check if current model is still valid for the new make
+      const isModelValid = availableModels.length > 0 && 
+        availableModels.some(m => normalize(m) === normalize(model));
+      
+      if (!isModelValid) {
+        setModel('');
+      }
+    } else {
+      setModel('');
+    }
+  }, [make, availableModels]);
+
+  const handleSearch = () => {
+    const filters = [];
+
+    if (condition) filters.push({ condition });
+    if (make) filters.push({ make });
+    if (model) filters.push({ model });
+
+    if (price) {
+      const [min, max] = price.split('-').map(Number);
+      filters.push({
+        price: {
+          min: min || 0,
+          max: max || 200000
+        }
+      });
+    }
+
+    if (filters.length === 0) {
+      router.push('/find-your-car', { scroll: false });
+      return;
+    }
+
+    const searchKeys = encodeURIComponent(JSON.stringify(filters));
+    router.push(`/find-your-car?searchKeys=${searchKeys}`, { scroll: false });
+  };
 
   const handleAiSearch = () => {
-    console.log("Here")
     if (!aiInput.trim()) return;
     router.push(`/chat?initial=${encodeURIComponent(aiInput.trim())}`);
   };
@@ -36,10 +143,8 @@ const Hero = () => {
       <Header />
       <section className="relative overflow-hidden bg-white dark:bg-background pb-20 pt-5 lg:pb-10 lg:pt-5 xl:pb-30 xl:pt-5 flex items-center justify-center min-h-screen">
         <div className="container relative z-10 flex items-center justify-center px-4 md:px-6 lg:px-8">
-          {/* Main Container */}
           <div className="relative w-[95vw] min-w-[95vw] rounded-[24px] bg-[#F7F7F7] dark:bg-card px-8 pb-[80px] pt-8 shadow-xl md:px-12 lg:px-16 xl:pb-[120px] overflow-hidden">
-
-            {/* Background grid pattern - Inside inner component */}
+            {/* Background grid pattern */}
             <div className="absolute inset-0 pointer-events-none opacity-30">
               <svg
                 width="100%"
@@ -68,52 +173,87 @@ const Hero = () => {
               </svg>
             </div>
 
-            {/* Top Section - Half Width */}
             <div className="relative z-10 mx-auto max-w-[70%] mb-8 mt-45">
-              {/* Heading */}
               <h1 className="mb-[35px] text-center font-satoshi text-4xl font-bold leading-tight tracking-tight text-black dark:text-foreground md:text-5xl lg:text-6xl xl:text-[58px] xl:leading-[1.12]">
                 Drive Into a Better Future
               </h1>
 
-              {/* Search Card - First Row */}
               <div className="mb-4 rounded-lg bg-white dark:bg-secondary p-4 md:p-6">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Select>
+                  {/* Condition */}
+                  <Select value={condition} onValueChange={setCondition}>
                     <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
                       <SelectValue placeholder="Condition" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="new">New</SelectItem>
                       <SelectItem value="used">Used</SelectItem>
-                      <SelectItem value="certified">Certified Pre-Owned</SelectItem>
                     </SelectContent>
                   </Select>
 
-                  <Select>
+                  {/* Make - Dynamic */}
+                  <Select 
+                    value={make} 
+                    onValueChange={(value) => {
+                      setMake(value);
+                      // Model will be reset automatically by useEffect
+                    }}
+                    disabled={isLoadingListings}
+                  >
                     <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
-                      <SelectValue placeholder="Any Makes" />
+                      <SelectValue placeholder={isLoadingListings ? "Loading..." : "Any Makes"} />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="toyota">Toyota</SelectItem>
-                      <SelectItem value="honda">Honda</SelectItem>
-                      <SelectItem value="ford">Ford</SelectItem>
-                      <SelectItem value="chevrolet">Chevrolet</SelectItem>
+                    <SelectContent className="max-h-[300px]">
+                      {availableMakes.length > 0 ? (
+                        availableMakes.map((makeName) => (
+                          <SelectItem key={makeName} value={makeName}>
+                            {makeName}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-makes" disabled>
+                          No makes available
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
 
-                  <Select>
+                  {/* Model - Dynamic and dependent on Make */}
+                  <Select 
+                    value={model} 
+                    onValueChange={setModel}
+                    disabled={!make || isLoadingListings || availableModels.length === 0}
+                  >
                     <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
-                      <SelectValue placeholder="Any Models" />
+                      <SelectValue 
+                        placeholder={
+                          !make 
+                            ? "Select Make first" 
+                            : isLoadingListings 
+                            ? "Loading..." 
+                            : availableModels.length === 0 
+                            ? "No models available"
+                            : "Any Models"
+                        } 
+                      />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Models</SelectItem>
-                      <SelectItem value="sedan">Sedan</SelectItem>
-                      <SelectItem value="suv">SUV</SelectItem>
-                      <SelectItem value="truck">Truck</SelectItem>
+                    <SelectContent className="max-h-[300px]">
+                      {availableModels.length > 0 ? (
+                        availableModels.map((modelName) => (
+                          <SelectItem key={modelName} value={modelName}>
+                            {modelName}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-models" disabled>
+                          {!make ? "Select a make first" : "No models available"}
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
 
-                  <Select>
+                  {/* Price */}
+                  <Select value={price} onValueChange={setPrice}>
                     <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
                       <SelectValue placeholder="Price" />
                     </SelectTrigger>
@@ -121,18 +261,23 @@ const Hero = () => {
                       <SelectItem value="0-10000">Under $10,000</SelectItem>
                       <SelectItem value="10000-20000">$10,000 - $20,000</SelectItem>
                       <SelectItem value="20000-30000">$20,000 - $30,000</SelectItem>
-                      <SelectItem value="30000+">$30,000+</SelectItem>
+                      <SelectItem value="30000-200000">$30,000+</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
-                <Button className="mt-4 w-full bg-[#008CFF] hover:bg-[#0077d9] text-white" size="lg">
+                <Button
+                  className="mt-4 w-full bg-[#008CFF] hover:bg-[#0077d9] text-white"
+                  size="lg"
+                  onClick={handleSearch}
+                  disabled={isLoadingListings}
+                >
                   <Search className="mr-2 h-5 w-5" />
-                  Search
+                  {isLoadingListings ? "Loading..." : "Search"}
                 </Button>
               </div>
 
-              {/* AI Recommendations Card - Second Row */}
+              {/* AI Search Card */}
               <div className="rounded-lg bg-white dark:bg-secondary p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center">
                   <div className="relative flex-1">
@@ -153,7 +298,7 @@ const Hero = () => {
               </div>
             </div>
 
-            {/* Car Image - Full Width */}
+            {/* Car Image */}
             <div className="relative z-10 mt-8 flex justify-center items-center overflow-hidden rounded-lg bg-[#F7F7F7] dark:bg-card">
               <div className="relative flex justify-center items-center w-full translate-x-28 md:translate-x-32 lg:translate-x-36 py-8">
                 <Image

@@ -15,27 +15,27 @@ const nextConfig = {
 	env: {
 		NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
 	},
-	router: {
-		scrollBehavior(to, from, savedPosition) {
-			// If a savedPosition exists (e.g., from browser back/forward buttons), use it
-			if (savedPosition) {
-				return savedPosition;
-			}
+	// router: {
+	// 	scrollBehavior(to, from, savedPosition) {
+	// 		// If a savedPosition exists (e.g., from browser back/forward buttons), use it
+	// 		if (savedPosition) {
+	// 			return savedPosition;
+	// 		}
 
-			// If navigating to an anchor (hash), scroll to that anchor
-			if (to.hash) {
-				return { selector: to.hash };
-			}
+	// 		// If navigating to an anchor (hash), scroll to that anchor
+	// 		if (to.hash) {
+	// 			return { selector: to.hash };
+	// 		}
 
-			// If only query parameters change for the same path, do not scroll
-			if (from.path === to.path && from.query !== to.query) {
-				return {}; // Return an empty object to prevent scrolling
-			}
+	// 		// If only query parameters change for the same path, do not scroll
+	// 		if (from.path === to.path && from.query !== to.query) {
+	// 			return {}; // Return an empty object to prevent scrolling
+	// 		}
 
-			// Default behavior: scroll to top for different page transitions
-			return { x: 0, y: 0 };
-		},
-	},
+	// 		// Default behavior: scroll to top for different page transitions
+	// 		return { x: 0, y: 0 };
+	// 	},
+	// },
 	images: {
 		domains: [
 			"localhost",
