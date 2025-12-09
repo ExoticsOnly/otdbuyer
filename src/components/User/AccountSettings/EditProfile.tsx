@@ -10,153 +10,154 @@ import { getSignedURL } from "@/actions/upload";
 import Loader from "@/components/Common/Loader";
 
 export default function EditProfile() {
-	const { data: session, update } = useSession();
-	const [data, setData] = useState({
-		name: session?.user.name as string,
-		email: "",
-		profilePhoto: "",
-	});
-	const [file, setFile] = useState<File>();
-	const [loading, setLoading] = useState(false);
-	const isDemo = session?.user?.email?.includes("demo-");
+    const { data: session, update } = useSession();
+    const [data, setData] = useState({
+        name: session?.user.name as string,
+        email: "",
+        profilePhoto: "",
+    });
+    const [file, setFile] = useState<File | null>(null);
+    const [loading, setLoading] = useState(false);
+    const isDemo = session?.user?.email?.includes("demo-");
 
-	const handleChange = (e: any) => {
-		if (e.target.name === "profilePhoto") {
-			const file = e.target?.files[0];
-			setData({
-				...data,
-				profilePhoto: file && URL.createObjectURL(file),
-			});
-			setFile(file);
-		} else {
-			setData({
-				...data,
-				[e.target.name]: e.target.value,
-			});
-		}
-	};
+    const handleChange = (e: any) => {
+        if (e.target.name === "profilePhoto") {
+            const selectedFile = e.target?.files?.[0];
+            if (selectedFile) {
+                setData({
+                    ...data,
+                    profilePhoto: URL.createObjectURL(selectedFile),
+                });
+                setFile(selectedFile);
+            }
+        } else {
+            setData({
+                ...data,
+                [e.target.name]: e.target.value,
+            });
+        }
+    };
 
-	const handleFileUpload = async (file: any) => {
-		if (!file) {
-			return null;
-		}
+    // Upload file to S3 and return public URL
+    const handleFileUpload = async (file: File | null): Promise<string | null> => {
+        if (!file) return null;
 
-		const signedUrl = await getSignedURL(file.type, file.size);
+        try {
+            const response = await getSignedURL(file.type, file.size);
 
-		if (signedUrl.failure !== undefined) {
-			toast.error(signedUrl.failure);
-			setFile(undefined);
-			setData({
-				...data,
-				profilePhoto: "",
-			});
-			return null;
-		}
+            if (response.success) {
+                // 1. Upload to S3 using presigned URL
+                const uploadResponse = await fetch(response.success.url, {
+                    method: 'PUT',
+                    body: file,
+                    headers: {
+                        'Content-Type': file.type,
+                    },
+                });
 
-		const url = signedUrl.success.url;
+                if (uploadResponse.ok) {
+                    // 2. Return the FULL PUBLIC URL
+                    return response.success.publicUrl;
+                } else {
+                    toast.error("Upload failed. Please try again.");
+                    return null;
+                }
+            } else {
+                toast.error(response.failure || "Upload failed");
+                return null;
+            }
+        } catch (error) {
+            console.error("Upload error:", error);
+            toast.error("Upload failed. Please try again.");
+            return null;
+        }
+    };
 
-		try {
-			const res = await fetch(url, {
-				method: "PUT",
-				headers: {
-					"Content-Type": file.type || "application/octet-stream",
-				},
-				body: file,
-			});
+    const updateUserProfile = async (data: any, uploadedImageUrl: string | null) => {
+        try {
+            const requestBody = {
+                name: data.name,
+                email: data.email,
+                image: uploadedImageUrl || "", // Use uploaded URL or empty string
+            };
 
-			if (res.status === 200) {
-				// toast.success("Profile photo uploaded successfully");
-				return signedUrl?.success?.key;
-			}
-		} catch (error) {
-			console.error("Error uploading profile photo:", error);
-			toast.error("Failed to upload profile photo");
-		}
+            const res = await fetch("/api/user/update", {
+                method: "POST",
+                body: JSON.stringify(requestBody),
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
 
-		return null;
-	};
+            const updatedUser = await res.json();
 
-	const updateUserProfile = async (data: any, uploadedImageUrl: string) => {
-		try {
-			const requestBody = {
-				name: data.name,
-				email: data.email,
-				image: "",
-			};
+            if (res.status === 200) {
+                toast.success("Profile updated successfully");
+                setLoading(false);
+                return updatedUser;
+            } else if (res.status === 401) {
+                setLoading(false);
+                toast.error("Can't update demo user");
+            } else {
+                setLoading(false);
+                toast.error("Failed to update profile");
+            }
+        } catch (error: any) {
+            setLoading(false);
+            toast.error(error?.response?.data || "Failed to update profile");
+        }
 
-			if (uploadedImageUrl) {
-				requestBody.image = uploadedImageUrl;
-			}
+        return null;
+    };
 
-			const res = await fetch("/api/user/update", {
-				method: "POST",
-				body: JSON.stringify(requestBody),
-				headers: {
-					"Content-Type": "application/json",
-				},
-			});
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
 
-			const updatedUser = await res.json();
+        if (isDemo) {
+            toast.error("Can't update demo user");
+            return;
+        }
 
-			if (res.status === 200) {
-				toast.success("Profile updated successfully");
-				setLoading(false);
-				return updatedUser;
-			} else if (res.status === 401) {
-				setLoading(false);
-				toast.error("Can't update demo user");
-			} else {
-				setLoading(false);
-				toast.error("Failed to update profile");
-			}
-		} catch (error: any) {
-			setLoading(false);
-			toast.error(error?.response?.data);
-		}
+        setLoading(true);
 
-		return null;
-	};
+        // 1. Upload image first if selected
+        let uploadedImageUrl = null;
+        if (file) {
+            uploadedImageUrl = await handleFileUpload(file);
+            if (!uploadedImageUrl) {
+                setLoading(false);
+                return; // Upload failed, don't proceed
+            }
+        }
 
-	const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-		e.preventDefault();
+        // 2. Update user profile with the public URL
+        const updatedUser = await updateUserProfile(data, uploadedImageUrl);
 
-		if (isDemo) {
-			toast.error("Can't update demo user");
-			setData({
-				name: "",
-				email: "",
-				profilePhoto: "",
-			});
-			return null;
-		}
+        if (updatedUser) {
+            // 3. Update NextAuth session
+            await update({
+                ...session,
+                user: {
+                    ...session?.user,
+                    name: updatedUser.name,
+                    email: updatedUser.email,
+                    image: updatedUser.image,
+                },
+            });
 
-		const uploadedImageUrl = await handleFileUpload(file);
-		setLoading(true);
+            // Reset form
+            setData({
+                name: session?.user.name as string,
+                email: "",
+                profilePhoto: "",
+            });
+            setFile(null);
 
-		const updatedUser = await updateUserProfile(
-			data,
-			uploadedImageUrl as string
-		);
+            // Refresh page to show updated profile image
+            window.location.reload();
+        }
+    };
 
-		if (updatedUser) {
-			await update({
-				...session,
-				user: {
-					...session?.user,
-					name: updatedUser.name,
-					email: updatedUser.email,
-					image: updatedUser.image,
-				},
-			});
-
-			setData({
-				name: "",
-				email: "",
-				profilePhoto: "",
-			});
-			window.location.reload();
-		}
-	};
 
 	return (
 		<div className='w-full max-w-[525px]'>
@@ -244,14 +245,14 @@ export default function EditProfile() {
 							handleChange={handleChange}
 						/>
 
-						<InputGroup
+						{/* <InputGroup
 							label='Email Address'
 							name='email'
 							placeholder='Enter Your Email Address'
 							value={data.email}
 							type='email'
 							handleChange={handleChange}
-						/>
+						/> */}
 
 						<FormButton>
 							{loading ? (
