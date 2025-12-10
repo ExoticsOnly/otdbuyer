@@ -19,12 +19,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { dispatchNotification } from "../../../api";
-import { formatDate } from "../../utils";
-import { IAssignModal } from "../types";
+import { dispatchNotification } from "@/app/(site)/api";
+import { formatDate } from "@/utils/format";
 import { putAssignedLead } from "../actions";
-import { ILead, setLeads } from "../../../../redux/leadsSlice";
-import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { setLeads } from "@/app/redux/leadsSlice";
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks";
 
 const AssignModal = ({ row, setShowAssignModal, users }: any) => {
   const dispatch = useAppDispatch();

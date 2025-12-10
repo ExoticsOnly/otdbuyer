@@ -27,11 +27,11 @@ import {
 import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 
-import { dispatchNotification } from "../../../api";
-import { formatDate } from "../../utils";
+import { dispatchNotification } from "@/app/(site)/api";
+import { formatDate } from "@/utils/format";
 import { putAssignedLead } from "../actions";
-import { ILead, setLeads } from "../../../../redux/leadsSlice";
-import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { ILead, setLeads } from "@/app/redux/leadsSlice";
+import { useAppDispatch, useAppSelector } from "@/app/redux/hooks";
 import { cn } from "@/lib/utils";
 
 const communicationOptions = ["Call", "Email", "Message"];

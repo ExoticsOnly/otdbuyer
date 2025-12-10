@@ -1,4 +1,4 @@
-import { IUser } from "../types";
+import { IUser } from "@/types/user";
 
 export interface IAssignModal {
     row: IUser | undefined,
