@@ -86,7 +86,7 @@ const FacebookSettings = () => {
     <div className='w-full max-w-[525px]'>
       <Card>
         <h3 className='mb-9 font-satoshi text-custom-2xl font-bold tracking-[-.5px] text-dark dark:text-white'>
-          Facebook Messenger Settings
+          Messenger Settings
         </h3>
 
         <form onSubmit={handleSave} className='space-y-5.5'>

@@ -86,14 +86,14 @@ const WhatsappSettings = () => {
     <div className='w-full max-w-[525px]'>
       <Card>
         <h3 className='mb-9 font-satoshi text-custom-2xl font-bold tracking-[-.5px] text-dark dark:text-white'>
-          WhatsApp Business Settings
+          WhatsApp Settings
         </h3>
 
         <form onSubmit={handleSave} className='space-y-5.5'>
           {/* WhatsApp Business Number Input */}
           <div>
             <label className='mb-3 block font-satoshi text-base font-medium text-dark dark:text-white'>
-              WhatsApp Business Number
+              WhatsApp Number
             </label>
             <input
               type="tel"
