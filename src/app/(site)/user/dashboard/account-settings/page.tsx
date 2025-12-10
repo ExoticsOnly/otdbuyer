@@ -5,6 +5,7 @@ import PasswordChange from "@/components/User/AccountSettings/PasswordChange";
 import ManageSubscription from "@/components/User/AccountSettings/ManageSubscription";
 // import { Metadata } from "next";
 import { useSession } from "next-auth/react";
+import FacebookSettings from "@/components/User/AccountSettings/FacebookSettings";
 
 // export const metadata: Metadata = {
 // 	title: `Account Settings - ${process.env.SITE_NAME}`,
@@ -27,6 +28,7 @@ export default function AccountSettingsPage() {
 
                 <PasswordChange />
 
+            <FacebookSettings />
                 {/* <ManageSubscription /> */}
             </div>
         </section>

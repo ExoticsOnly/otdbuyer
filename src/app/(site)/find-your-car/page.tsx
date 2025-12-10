@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Card, { ICard } from "@/components/FindCar/Card";
 import Sidebar from "@/components/FindCar/Sidebar";
 import { PaginationComponent } from "./Pagination";
@@ -162,9 +162,6 @@ function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
 }
 
 export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
-
-    console.log("Page searchParams:", searchParams); 
-
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("default");

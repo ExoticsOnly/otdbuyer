@@ -82,12 +82,13 @@ model User {
   sessions              Session[]
   status                String?
   subscriptionId        String?      @unique @map(name: "subscription_id")
+  facebookPageId        String?    
   Company               Company?     @relation(fields: [companyId], references: [id])
   companyId             Int?
   leads                 Leads[]
-
-  carListings CarListing[] // back relation
+  carListings           CarListing[]
 }
+
 
 model VerificationToken {
   id         String   @id @default(cuid())
@@ -100,7 +101,6 @@ model VerificationToken {
 
 ///////////////////
 // Company
-
 model Company {
   id                  Int          @id @default(autoincrement())
   createdAt           DateTime     @default(now())
@@ -122,6 +122,7 @@ model Company {
   state               String?
   type                String?
   zipcode             Int?
+  facebookPageId      String?     
   // relations One-to-many relationship
   CarListings         CarListing[]
   Leads               Leads[]

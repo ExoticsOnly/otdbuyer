@@ -7,7 +7,6 @@ const prisma = new PrismaClient();
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/libs/auth";
 
-
 export async function getListings({
   searchParams,
   pageSize = 10,
@@ -234,11 +233,21 @@ export async function getListings({
 
     const totalCount = await prisma.carListing.count({ where: whereClause });
 
+    // ✅ Updated with include for user data
     const listings = await prisma.carListing.findMany({
       where: whereClause,
       skip: (page - 1) * pageSize,
       take: pageSize,
       orderBy: orderByClause,
+      include: {
+        user: {
+          select: {
+            facebookPageId: true,
+            name: true,
+            phone: true,
+          },
+        },
+      },
     });
 
     const transformedListings = listings.map((listing) => ({
@@ -328,6 +337,13 @@ export async function getListings({
       // Relations
       userId: listing.userId,
       companyId: listing.companyId,
+
+      // ✅ Add user data for Messenger integration
+      user: listing.user ? {
+        facebookPageId: listing.user.facebookPageId,
+        name: listing.user.name,
+        phone: listing.user.phone,
+      } : null,
     }));
 
     return {
@@ -348,7 +364,6 @@ export async function getListings({
     await prisma.$disconnect();
   }
 }
-
 
 export const getFullListing = async (id: number) => {
   try {
@@ -459,13 +474,21 @@ export const getFullListing = async (id: number) => {
   }
 };
 
-
-
 export async function getAllListings() {
   try {
+    // ✅ Updated with include for user data
     const listings = await prisma.carListing.findMany({
       where: { status: "published" },
       orderBy: { dateAdded: "desc" },
+      include: {
+        user: {
+          select: {
+            facebookPageId: true,
+            name: true,
+            phone: true,
+          },
+        },
+      },
     });
 
     return listings.map((listing) => ({
@@ -501,6 +524,12 @@ export async function getAllListings() {
         ...listing.safetyFeatures,
         ...listing.otherFeatures,
       ],
+      // ✅ Add user data for Messenger integration
+      user: listing.user ? {
+        facebookPageId: listing.user.facebookPageId,
+        name: listing.user.name,
+        phone: listing.user.phone,
+      } : null,
     }));
   } catch (err) {
     console.error("Error in getAllListings:", err);
@@ -512,11 +541,20 @@ export async function getAllListings() {
 
 export async function getIndividualListing({ id }: { id: string }) {
   try {
-    // Fetch individual listing from database
+    // ✅ Updated with include for user data
     const listing: any = await prisma.carListing.findUnique({
       where: {
         id: parseInt(id),
         status: "published",
+      },
+      include: {
+        user: {
+          select: {
+            facebookPageId: true,
+            name: true,
+            phone: true,
+          },
+        },
       },
     });
 
@@ -585,12 +623,11 @@ export async function getIndividualListing({ id }: { id: string }) {
       images: listing.images,
       thumbnail: listing.images[0] || "/placeholder.jpg",
 
-      // Dealer information (add these to your schema if needed)
-      dealerName: listing.dealerName || "Authorized Dealer",
-      dealerPhone: listing.dealerPhone || "(555) 123-4567",
+      // Dealer information - ✅ Use user data if available
+      dealerName: listing.user?.name || listing.dealerName || "Authorized Dealer",
+      dealerPhone: listing.user?.phone || listing.dealerPhone || "(555) 123-4567",
       dealerEmail: listing.dealerEmail || "contact@dealer.com",
-      dealerAddress:
-        listing.dealerAddress || "123 Auto Lane, City, State 12345",
+      dealerAddress: listing.dealerAddress || "123 Auto Lane, City, State 12345",
 
       // Description and warranty
       description:
@@ -608,6 +645,13 @@ export async function getIndividualListing({ id }: { id: string }) {
 
       // Seller type
       sellerType: listing.sellerType,
+
+      // ✅ Add user data for Messenger integration
+      user: listing.user ? {
+        facebookPageId: listing.user.facebookPageId,
+        name: listing.user.name,
+        phone: listing.user.phone,
+      } : null,
     };
 
     return {
