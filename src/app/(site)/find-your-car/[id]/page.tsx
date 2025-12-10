@@ -70,7 +70,7 @@ function IndividualListing({ data }: { data: any }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [showFastPassModal, setShowFastPassModal] = useState(false);
-  
+
 
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
@@ -102,14 +102,14 @@ function IndividualListing({ data }: { data: any }) {
         <div className="bg-white dark:bg-slate-900 px-10 py-10 border-b border-[#E8E8E8] dark:border-slate-800 rounded-xl">
           <div className="flex items-center justify-between max-w-8xl">
             <div>
-              
+
               {data?.trim && (
                 <>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-50">
-                {data?.year} {data?.make} {data?.model}
-              </h1>
-                {/* <p className="text-lg text-gray-600 dark:text-slate-400 mt-0">{data?.trim}</p> */}
-              </>
+                  <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-50">
+                    {data?.year} {data?.make} {data?.model}
+                  </h1>
+                  {/* <p className="text-lg text-gray-600 dark:text-slate-400 mt-0">{data?.trim}</p> */}
+                </>
               )}
             </div>
 
@@ -312,6 +312,9 @@ function IndividualListing({ data }: { data: any }) {
                 </CardContent>
               </Card>
               {/* Dealer Contact */}
+
+
+              {/* Dealer Contact */}
               <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
                 <CardContent className="flex flex-row justify-between items-center p-6 gap-2.5">
                   {/* Left Section - Dealer Info */}
@@ -332,17 +335,18 @@ function IndividualListing({ data }: { data: any }) {
                       <a
                         href={`mailto:${data?.dealerEmail || ''}`}
                         className="w-10 h-10 flex items-center justify-center hover:opacity-80 transition-opacity"
+                        title={data?.dealerEmail ? `Email ${data?.dealerEmail}` : "No email available"}
                       >
                         <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M34.375 11.6875H9.625C9.07799 11.6875 8.55339 11.9048 8.16659 12.2916C7.7798 12.6784 7.5625 13.203 7.5625 13.75V30.25C7.5625 30.797 7.7798 31.3216 8.16659 31.7084C8.55339 32.0952 9.07799 32.3125 9.625 32.3125H34.375C34.922 32.3125 35.4466 32.0952 35.8334 31.7084C36.2202 31.3216 36.4375 30.797 36.4375 30.25V13.75C36.4375 13.203 36.2202 12.6784 35.8334 12.2916C35.4466 11.9048 34.922 11.6875 34.375 11.6875ZM34.375 17.875L22 24.0625L9.625 17.875V13.75L22 19.9375L34.375 13.75V17.875Z" fill="#42A5F5" />
                         </svg>
-
                       </a>
 
                       {/* SMS/Messages Button */}
                       <a
                         href={`sms:${data?.dealerPhone || ''}`}
                         className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                        title={data?.dealerPhone ? `SMS ${data?.dealerPhone}` : "No phone available"}
                       >
                         <Image
                           src="/images/individual_listings/message.svg"
@@ -357,6 +361,7 @@ function IndividualListing({ data }: { data: any }) {
                       <a
                         href={`tel:${data?.dealerPhone || ''}`}
                         className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                        title={data?.dealerPhone ? `Call ${data?.dealerPhone}` : "No phone available"}
                       >
                         <Image
                           src="/images/individual_listings/phone.svg"
@@ -367,19 +372,43 @@ function IndividualListing({ data }: { data: any }) {
                         />
                       </a>
 
-                      {/* Messenger Button */}
-                      <a
-                        href={`https://m.me/${data?.dealerMessengerId || ''}`}
-                        className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
-                      >
-                        <Image
-                          src="/images/individual_listings/messenger.svg"
-                          alt="Messenger Icon"
-                          width={33}
-                          height={33}
-                          className="w-[33px] h-[33px]"
-                        />
-                      </a>
+                      {/* Messenger Button - Original */}
+                      {data?.facebookPageId && (
+                        <a
+                          href={`https://m.me/${data.facebookPageId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                          title="Chat on Messenger"
+                        >
+                          <Image
+                            src="/images/individual_listings/messenger.svg"
+                            alt="Messenger Icon"
+                            width={33}
+                            height={33}
+                            className="w-[33px] h-[33px]"
+                          />
+                        </a>
+                      )}
+
+                      {/* WhatsApp Button */}
+                      {data?.whatsappBusinessNumber && (
+                        <a
+                          href={`https://wa.me/${data.whatsappBusinessNumber}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                          title="Chat on WhatsApp"
+                        >
+                          <Image
+                            src="/images/individual_listings/whatsapp.svg"
+                            alt="WhatsApp Icon"
+                            width={30}
+                            height={30}
+                            className="w-[33px] h-[33px]"
+                          />
+                        </a>
+                      )}
                     </div>
 
                     {/* Connect Button */}
@@ -394,6 +423,8 @@ function IndividualListing({ data }: { data: any }) {
                   </div>
                 </CardContent>
               </Card>
+
+
 
 
               {/* Fast Pass CTA - Updated to match Figma */}
@@ -591,7 +622,7 @@ function IndividualListing({ data }: { data: any }) {
         listing={data}
         onConnectClick={() => setIsContactModalOpen(true)}
       />
-      
+
       <ContactSellerModal
         isOpen={isContactModalOpen}
         onClose={() => setIsContactModalOpen(false)}
@@ -739,8 +770,8 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
                 key={option.value}
                 onClick={() => setCreditScore(option.value)}
                 className={`flex flex-col justify-center items-center flex-1 h-[80.25px] rounded-xs transition-all ${creditScore === option.value
-                    ? "bg-[#008CFF] border-none text-white"
-                    : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                  ? "bg-[#008CFF] border-none text-white"
+                  : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
                   }`}
               >
                 <div className="flex flex-col items-center p-0">
@@ -803,8 +834,8 @@ function CalculatorTab({ listingPrice, otdPrice }: { listingPrice: number; otdPr
                 key={term}
                 onClick={() => setLoanTerm(term)}
                 className={`flex justify-center items-center flex-1 h-[72.25px] rounded-none transition-all ${loanTerm === term
-                    ? "bg-[#008CFF] border-none text-white"
-                    : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                  ? "bg-[#008CFF] border-none text-white"
+                  : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
                   }`}
               >
                 <div className="flex flex-col items-center">

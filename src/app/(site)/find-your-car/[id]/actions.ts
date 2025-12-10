@@ -13,7 +13,25 @@ export async function getIndividualListing({ id }: { id: string }) {
         status: "published",
       },
       include: {
-        Company: true, // ✅ Include company to get dealer fees
+        Company: {
+          include: {
+            Users: {
+              where: { role: "DEALER" },
+              take: 1,
+              select: {
+                facebookPageId: true,
+                whatsappBusinessNumber: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            facebookPageId: true,
+            whatsappBusinessNumber: true,
+            role: true,
+          },
+        },
       },
     });
 
@@ -26,6 +44,34 @@ export async function getIndividualListing({ id }: { id: string }) {
 
     // ✅ Get dealer fees from company, default to 0 if no company
     const dealerFees = listing.Company?.fees || 0;
+
+    // ✅ Determine Facebook Page ID and WhatsApp Number based on user role
+    let facebookPageId = null;
+    let whatsappBusinessNumber = null;
+
+    if (listing.user) {
+      if ((listing.user.role === "DEALER" || listing.user.role === "dealer") && listing.Company) {
+        // Dealer: prioritize Company settings, fallback to user settings
+        facebookPageId = listing.Company.facebookPageId || listing.user.facebookPageId;
+        whatsappBusinessNumber = listing.Company.whatsappBusinessNumber || listing.user.whatsappBusinessNumber;
+        
+        // If company doesn't have it, check first dealer user
+        if (!facebookPageId && listing.Company.Users?.[0]?.facebookPageId) {
+          facebookPageId = listing.Company.Users[0].facebookPageId;
+        }
+        if (!whatsappBusinessNumber && listing.Company.Users?.[0]?.whatsappBusinessNumber) {
+          whatsappBusinessNumber = listing.Company.Users[0].whatsappBusinessNumber;
+        }
+      } else {
+        // Individual seller: use user settings
+        facebookPageId = listing.user.facebookPageId;
+        whatsappBusinessNumber = listing.user.whatsappBusinessNumber;
+      }
+    } else if (listing.Company) {
+      // No user but has company
+      facebookPageId = listing.Company.facebookPageId || listing.Company.Users?.[0]?.facebookPageId;
+      whatsappBusinessNumber = listing.Company.whatsappBusinessNumber || listing.Company.Users?.[0]?.whatsappBusinessNumber;
+    }
 
     // Transform the data to match the expected format
     const transformedListing = {
@@ -92,6 +138,10 @@ export async function getIndividualListing({ id }: { id: string }) {
       dealerAddress: listing.Company
         ? `${listing.Company.street || ""}, ${listing.Company.state || ""} ${listing.Company.zipcode || ""}`.trim()
         : "Private Seller",
+
+      // ✅ Messenger & WhatsApp contact info
+      facebookPageId: facebookPageId,
+      whatsappBusinessNumber: whatsappBusinessNumber,
 
       // Contact information (fallback to listing contact info)
       contactName: listing.contactName || null,

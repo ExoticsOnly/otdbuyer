@@ -11,7 +11,7 @@ const Account = ({ navbarOpen }: { navbarOpen: boolean }) => {
 		<div className='group relative block'>
 			<button
 				onClick={() => setDropdown(!dropdown)}
-				className={`ml-5 flex items-center rounded-lg px-2.5 text-sm font-satoshi font-medium text-white bg-primary dark:bg-primary-dark`}
+				className={`ml-5 flex items-center rounded-lg px-2.5 text-sm font-satoshi font-medium text-white bg-primary dark:bg-[#008CFF]`}
 			>
 				Account
 				<svg
@@ -33,7 +33,7 @@ const Account = ({ navbarOpen }: { navbarOpen: boolean }) => {
 
 
 			<div
-				className={`border-[.5px]border-stroke absolute left-5 top-full z-9999 w-[280px] rounded-lg bg-white pb-2.5 pt-3.5 shadow-md duration-500 dark:bg-gray-dark lg:invisible lg:absolute lg:left-auto lg:right-0 lg:opacity-0 lg:group-hover:visible lg:group-hover:translate-y-2 lg:group-hover:opacity-100 ${
+				className={`border-[.5px]border-stroke absolute left-5 top-full z-9999 w-[280px] rounded-lg bg-white pb-2.5 pt-3.5 shadow-md duration-500 dark:bg-[#282828] lg:invisible lg:absolute lg:left-auto lg:right-0 lg:opacity-0 lg:group-hover:visible lg:group-hover:translate-y-2 lg:group-hover:opacity-100 ${
 					navbarOpen && dropdown
 						? "visible mb-4 opacity-100"
 						: "invisible opacity-0"
