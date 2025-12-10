@@ -82,7 +82,8 @@ model User {
   sessions              Session[]
   status                String?
   subscriptionId        String?      @unique @map(name: "subscription_id")
-  facebookPageId        String?    
+  facebookPageId        String?  
+  whatsappBusinessNumber String?    
   Company               Company?     @relation(fields: [companyId], references: [id])
   companyId             Int?
   leads                 Leads[]
@@ -123,7 +124,7 @@ model Company {
   type                String?
   zipcode             Int?
   facebookPageId      String?     
-  // relations One-to-many relationship
+  whatsappBusinessNumber String?  
   CarListings         CarListing[]
   Leads               Leads[]
   Users               User[]

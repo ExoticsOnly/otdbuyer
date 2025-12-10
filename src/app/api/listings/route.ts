@@ -6,7 +6,6 @@ const prisma = new PrismaClient();
 
 export async function GET() {
   try {
-    // ✅ Include both user and company data
     const listings = await prisma.carListing.findMany({
       where: { status: "published" },
       orderBy: { dateAdded: "desc" },
@@ -14,6 +13,7 @@ export async function GET() {
         user: {
           select: {
             facebookPageId: true,
+            whatsappBusinessNumber: true, 
             name: true,
             phone: true,
             role: true,
@@ -22,6 +22,7 @@ export async function GET() {
         Company: {
           select: {
             facebookPageId: true,
+            whatsappBusinessNumber: true, 
             name: true,
             phone: true,
             Users: {
@@ -29,6 +30,7 @@ export async function GET() {
               take: 1,
               select: {
                 facebookPageId: true,
+                whatsappBusinessNumber: true, 
                 name: true,
                 phone: true,
                 role: true,
@@ -43,28 +45,27 @@ export async function GET() {
       let contactInfo = null;
 
       if (l.user) {
-        // ✅ User exists - check if they're a dealer with company
         if ((l.user.role === "DEALER" || l.user.role === "dealer") && l.Company) {
-          // Dealer with company - prioritize company info
           contactInfo = {
             facebookPageId: l.Company.facebookPageId || l.user.facebookPageId,
+            whatsappBusinessNumber: l.Company.whatsappBusinessNumber || l.user.whatsappBusinessNumber, 
             name: l.Company.name || l.user.name,
             phone: l.Company.phone || l.user.phone,
           };
         } else {
-          // Regular user
           contactInfo = {
             facebookPageId: l.user.facebookPageId,
+            whatsappBusinessNumber: l.user.whatsappBusinessNumber, 
             name: l.user.name,
             phone: l.user.phone,
           };
         }
       } else if (l.Company) {
-        // ✅ No user but company exists - fetch user from company's dealers
         const companyDealer = l.Company.Users?.[0];
         
         contactInfo = {
           facebookPageId: l.Company.facebookPageId || companyDealer?.facebookPageId,
+          whatsappBusinessNumber: l.Company.whatsappBusinessNumber || companyDealer?.whatsappBusinessNumber, 
           name: l.Company.name || companyDealer?.name,
           phone: l.Company.phone || companyDealer?.phone,
         };
@@ -106,7 +107,7 @@ export async function GET() {
         user: contactInfo,
       };
     });
-    console.log("Fetched listings with user data:", data);
+
     return NextResponse.json(data, { status: 200 });
   } catch (error) {
     console.error("Error fetching listings:", error);

@@ -3,14 +3,9 @@ import Breadcrumb from "@/components/Common/Dashboard/Breadcrumb";
 import EditProfile from "@/components/User/AccountSettings/EditProfile";
 import PasswordChange from "@/components/User/AccountSettings/PasswordChange";
 import ManageSubscription from "@/components/User/AccountSettings/ManageSubscription";
-// import { Metadata } from "next";
-import { useSession } from "next-auth/react";
 import FacebookSettings from "@/components/User/AccountSettings/FacebookSettings";
-
-// export const metadata: Metadata = {
-// 	title: `Account Settings - ${process.env.SITE_NAME}`,
-// 	description: `Account Settings Description`,
-// };
+import WhatsappSettings from "@/components/User/AccountSettings/WhatsappSettings";
+import { useSession } from "next-auth/react";
 
 export default function AccountSettingsPage() {
     const { data: session } = useSession();
@@ -20,17 +15,22 @@ export default function AccountSettingsPage() {
         <section className="pt-10">
             <Breadcrumb pageTitle='Account Settings' />
 
-            <div className='flex flex-wrap gap-11 lg:flex-nowrap'>
+            {/* Row 1: Edit Profile & Password Change */}
+            <div className='flex flex-wrap gap-11 mb-11'>
                 <EditProfile />
-
-                {/* Show ManageSubscription for DEALER role or specific conditions */}
-
-
                 <PasswordChange />
-
-            <FacebookSettings />
-                {/* <ManageSubscription /> */}
             </div>
+
+            {/* Row 2: Facebook Settings & WhatsApp Settings */}
+            <div className='flex flex-wrap gap-11 mb-11'>
+                <FacebookSettings />
+                <WhatsappSettings />
+            </div>
+
+            {/* Row 3: Manage Subscription (if needed) */}
+            {/* <div className='flex flex-wrap gap-11'>
+                <ManageSubscription />
+            </div> */}
         </section>
     );
 }

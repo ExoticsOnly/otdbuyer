@@ -4,6 +4,7 @@ import EditProfile from "@/components/User/AccountSettings/EditProfile";
 import PasswordChange from "@/components/User/AccountSettings/PasswordChange";
 import ManageSubscription from "@/components/User/AccountSettings/ManageSubscription";
 import FacebookSettings from "@/components/User/AccountSettings/FacebookSettings";
+import WhatsappSettings from "@/components/User/AccountSettings/WhatsappSettings";
 import { useSession } from "next-auth/react";
 
 export default function AccountSettingsPage() {
@@ -20,9 +21,10 @@ export default function AccountSettingsPage() {
                 <ManageSubscription />
             </div>
 
-            {/* ✅ Show Facebook Settings for both DEALER and USER roles */}
-            <div className="mt-11">
+            {/* ✅ Show Messenger & WhatsApp Settings */}
+            <div className="mt-11 flex flex-wrap gap-11 lg:flex-nowrap">
                 <FacebookSettings />
+                <WhatsappSettings />
             </div>
         </section>
     );
