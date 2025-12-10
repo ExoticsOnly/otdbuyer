@@ -1,4 +1,4 @@
-import { SetStateAction, useState, useRef } from "react";
+import { SetStateAction, useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,6 +41,30 @@ interface ImageEntry {
   s3Url: string;
 }
 
+// ✅ Color options
+export const colorOptions: any = {
+  Black: "Black",
+  Blue: "Blue",
+  Brown: "Brown",
+  Gold: "Gold",
+  Green: "Green",
+  Gray: "Gray",
+  Grey: "Grey",
+  Pink: "Pink",
+  Purple: "Purple",
+  Red: "Red",
+  Silver: "Silver",
+  Orange: "Orange",
+  White: "White",
+  Yellow: "Yellow",
+  Charcoal: "Charcoal",
+  "Off white": "Off white",
+  Tan: "Tan",
+  Beige: "Beige",
+  Burgundy: "Burgundy",
+  Turquoise: "Turquoise",
+};
+
 const EditModal = ({
   row,
   setActiveRow,
@@ -60,6 +84,7 @@ const EditModal = ({
   );
 
   console.log("THE ROW: ", row);
+  
   const [formData, setFormData] = useState({
     ...row,
     make: manufacturerOptions.find((opt: any) => opt.text === row.make)?.value || row.make || "",
@@ -93,15 +118,46 @@ const EditModal = ({
     hasAccident: row.hasAccident ?? false,
     numberOfKeys: row.numberOfKeys ?? "",
     tiresCondition: row.tiresCondition ?? "",
-    // ✅ Fix for taxes and registrationFees - convert empty string to empty string (not null)
-    taxes: row.taxes === null || row.taxes === "" || row.taxes === undefined ? "" : row.taxes,
-    registrationFees: row.registrationFees === null || row.registrationFees === "" || row.registrationFees === undefined ? "" : row.registrationFees,
+    taxes: row.taxes ?? 0,
+    registrationFees: row.registrationFees ?? 0,
     status: row.status ?? "published",
     dateAdded: row.dateAdded ?? "",
     daysListed: row.daysListed ?? "",
+    companyId: row.companyId,
   });
 
+  // ✅ Calculate OTD Price automatically including taxes, registration fees, and dealer fee
+  const calculateOTDPrice = (
+    listingPrice: number | string,
+    taxes: number | string,
+    registrationFees: number | string,
+    companyId: any
+  ) => {
+    const price = parseFloat(String(listingPrice)) || 0;
+    const tax = parseFloat(String(taxes)) || 0;
+    const regFees = parseFloat(String(registrationFees)) || 0;
+    
+    // ✅ Add dealer fee if listing has a company (dealer listing)
+    const dealerFee = companyId ? 500 : 0;
+    
+    const total = price + tax + regFees + dealerFee;
+    return total.toFixed(2);
+  };
 
+  // ✅ Auto-calculate OTD price when listing price changes
+  useEffect(() => {
+    const otdPrice = calculateOTDPrice(
+      formData.listingPrice,
+      formData.taxes,
+      formData.registrationFees,
+      formData.companyId
+    );
+    
+    setFormData(prev => ({
+      ...prev,
+      otdPrice: otdPrice
+    }));
+  }, [formData.listingPrice, formData.taxes, formData.registrationFees, formData.companyId]);
 
   // Handle file upload
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -177,10 +233,23 @@ const EditModal = ({
     }
   };
 
-
-
   const handleInputChange = (field: string, value: any) => {
     setFormData({ ...formData, [field]: value });
+  };
+
+  // ✅ Helper to format the OTD price breakdown
+  const getOTDBreakdown = () => {
+    const price = parseFloat(String(formData.listingPrice)) || 0;
+    const tax = parseFloat(String(formData.taxes)) || 0;
+    const regFees = parseFloat(String(formData.registrationFees)) || 0;
+    const dealerFee = formData.companyId ? 500 : 0;
+
+    const parts = [];
+    if (tax > 0) parts.push(`$${tax.toFixed(2)} taxes`);
+    if (regFees > 0) parts.push(`$${regFees.toFixed(2)} reg. fees`);
+    if (dealerFee > 0) parts.push(`$${dealerFee} dealer fee`);
+
+    return parts.length > 0 ? `(includes ${parts.join(', ')})` : '';
   };
 
   return (
@@ -261,40 +330,66 @@ const EditModal = ({
                     </div>
                   </div>
 
-                  {/* Model & Year */}
+                  {/* ✅ License Plate & Model - Moved License Plate to top */}
                   <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">License Plate</Label>
+                      <Input value={formData.licensePlate} onChange={(e) => handleInputChange("licensePlate", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="ABC1234" />
+                    </div>
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Model</Label>
                       <Input value={formData.model} onChange={(e) => handleInputChange("model", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Camry" />
                     </div>
+                  </div>
+
+                  {/* Year & Stock */}
+                  <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Year</Label>
-                      <Input type="number" value={formData.year} onChange={(e) => handleInputChange("year", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="2024" />
+                      <Input type="number" min={1900} value={formData.year} onChange={(e) => handleInputChange("year", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="2024" />
                     </div>
-                  </div>
-
-                  {/* Stock & Mileage */}
-                  <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Stock</Label>
-                      <Input type="number" value={formData.stock} onChange={(e) => handleInputChange("stock", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="12" />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Mileage</Label>
-                      <Input type="number" value={formData.mileage} onChange={(e) => handleInputChange("mileage", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="10,000" />
+                      <Input type="number" min={0} value={formData.stock} onChange={(e) => handleInputChange("stock", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="12" />
                     </div>
                   </div>
 
-                  {/* Listing Price & OTD Price */}
+                  {/* Mileage & Listing Price */}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Listing Price</Label>
-                      <Input type="number" value={formData.listingPrice} onChange={(e) => handleInputChange("listingPrice", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="50000" />
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Mileage</Label>
+                      <Input type="number" min={0} value={formData.mileage} onChange={(e) => handleInputChange("mileage", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="10,000" />
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">OTD Price</Label>
-                      <Input type="number" value={formData.otdPrice} onChange={(e) => handleInputChange("otdPrice", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="50000" />
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Listing Price</Label>
+                      <Input 
+                        type="number" 
+                        min={0}
+                        value={formData.listingPrice} 
+                        onChange={(e) => handleInputChange("listingPrice", e.target.value)} 
+                        className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" 
+                        placeholder="50000" 
+                      />
                     </div>
+                  </div>
+
+                  {/* OTD Price (full width) */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">
+                      OTD Price
+                    </Label>
+                    <Input 
+                      type="number" 
+                      value={formData.otdPrice} 
+                      disabled
+                      className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-[#737373] opacity-60 cursor-not-allowed" 
+                      placeholder="Auto-calculated" 
+                    />
+                    {getOTDBreakdown() && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        {getOTDBreakdown()}
+                      </span>
+                    )}
                   </div>
 
                   {/* Vehicle Specifications */}
@@ -345,15 +440,15 @@ const EditModal = ({
                     </div>
                   </div>
 
-                  {/* Seats & License Plate */}
+                  {/* Seats & Zipcode */}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Seats</Label>
-                      <Input type="number" value={formData.seats} onChange={(e) => handleInputChange("seats", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="5" />
+                      <Input type="number" min={0} value={formData.seats} onChange={(e) => handleInputChange("seats", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="5" />
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">License Plate</Label>
-                      <Input value={formData.licensePlate} onChange={(e) => handleInputChange("licensePlate", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="ABC1234" />
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Zipcode</Label>
+                      <Input type="number" min={0} value={formData.zipcode} onChange={(e) => handleInputChange("zipcode", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="12345" />
                     </div>
                   </div>
 
@@ -361,23 +456,33 @@ const EditModal = ({
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Exterior Color</Label>
-                      <Input value={formData.exteriorColor} onChange={(e) => handleInputChange("exteriorColor", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Blue" />
+                      <Select value={formData.exteriorColor || ""} onValueChange={(value) => handleInputChange("exteriorColor", value)}>
+                        <SelectTrigger className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white">
+                          <SelectValue placeholder="Select exterior color" />
+                        </SelectTrigger>
+                        <SelectContent className="z-[99999] dark:bg-[#282828] dark:border-[#424242]">
+                          {Object.keys(colorOptions).map((color) => (
+                            <SelectItem key={color} value={colorOptions[color]} className="dark:text-white dark:hover:bg-[#424242]">
+                              {color}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Interior Color</Label>
-                      <Input value={formData.interiorColor} onChange={(e) => handleInputChange("interiorColor", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Black" />
-                    </div>
-                  </div>
-
-                  {/* Location & Seller */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Zipcode</Label>
-                      <Input value={formData.zipcode} onChange={(e) => handleInputChange("zipcode", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="12345" />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Seller Type</Label>
-                      <Input value={formData.sellerType} onChange={(e) => handleInputChange("sellerType", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="dealer" />
+                      <Select value={formData.interiorColor || ""} onValueChange={(value) => handleInputChange("interiorColor", value)}>
+                        <SelectTrigger className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white">
+                          <SelectValue placeholder="Select interior color" />
+                        </SelectTrigger>
+                        <SelectContent className="z-[99999] dark:bg-[#282828] dark:border-[#424242]">
+                          {Object.keys(colorOptions).map((color) => (
+                            <SelectItem key={color} value={colorOptions[color]} className="dark:text-white dark:hover:bg-[#424242]">
+                              {color}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
@@ -414,39 +519,11 @@ const EditModal = ({
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Number of Keys</Label>
-                      <Input type="number" value={formData.numberOfKeys} onChange={(e) => handleInputChange("numberOfKeys", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="2" />
+                      <Input type="number" min={0} value={formData.numberOfKeys} onChange={(e) => handleInputChange("numberOfKeys", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="2" />
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Tires Condition</Label>
                       <Input value={formData.tiresCondition} onChange={(e) => handleInputChange("tiresCondition", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="Good" />
-                    </div>
-                  </div>
-
-                  {/* Fees */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Taxes</Label>
-                      <Input
-                        type="number"
-                        value={formData.taxes}
-                        onChange={(e) => handleInputChange("taxes", e.target.value)}
-                        className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white"
-                        placeholder="Enter taxes"
-                        step="0.01"
-                        min="0"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Registration Fees</Label>
-                      <Input
-                        type="number"
-                        value={formData.registrationFees}
-                        onChange={(e) => handleInputChange("registrationFees", e.target.value)}
-                        className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white"
-                        placeholder="Enter registration fees"
-                        step="0.01"
-                        min="0"
-                      />
                     </div>
                   </div>
 
@@ -478,18 +555,6 @@ const EditModal = ({
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-
-                  {/* Read-only fields */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Date Added</Label>
-                      <Input value={formData.dateAdded} disabled className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-[#737373] opacity-60" />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Days Listed</Label>
-                      <Input value={formData.daysListed} disabled className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-[#737373] opacity-60" />
-                    </div>
                   </div>
                 </div>
               </div>
