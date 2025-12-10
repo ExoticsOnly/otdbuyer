@@ -16,7 +16,7 @@ export async function getIndividualListing({ id }: { id: string }) {
         Company: {
           include: {
             Users: {
-              where: { role: "DEALER" },
+              where: { role: { in: ["DEALER", "SALESPERSON"] } },
               take: 1,
               select: {
                 facebookPageId: true,
@@ -50,7 +50,7 @@ export async function getIndividualListing({ id }: { id: string }) {
     let whatsappBusinessNumber = null;
 
     if (listing.user) {
-      if ((listing.user.role === "DEALER" || listing.user.role === "dealer") && listing.Company) {
+      if ((listing.user.role === "DEALER" || listing.user.role === "dealer" || listing.user.role === "SALESPERSON" || listing.user.role === "salesperson") && listing.Company) {
         // Dealer: prioritize Company settings, fallback to user settings
         facebookPageId = listing.Company.facebookPageId || listing.user.facebookPageId;
         whatsappBusinessNumber = listing.Company.whatsappBusinessNumber || listing.user.whatsappBusinessNumber;

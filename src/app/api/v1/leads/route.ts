@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     // ✅ Filter based on role
     let queryFilters: any = {};
 
-    if (context.role === "DEALER") {
+    if (context.role === "DEALER" || context.role === "SALESPERSON") {
       // Dealer: get leads for all listings in their company
       queryFilters.companyId = context.companyId;
     } else if (context.role === "USER") {

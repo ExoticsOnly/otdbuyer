@@ -26,7 +26,7 @@ export default withAuth(
 
     const isAdmin = role === "ADMIN";
     const isUser = role === "USER";
-    const isDealer = role === "DEALER";
+    const isDealer = role === "DEALER" || role === "SALESPERSON";
 
     // 2) Role-based protection for protected routes
 

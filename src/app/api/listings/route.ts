@@ -26,7 +26,7 @@ export async function GET() {
             name: true,
             phone: true,
             Users: {
-              where: { role: "DEALER" },
+              where: { role: { in: ["DEALER", "SALESPERSON"] } },
               take: 1,
               select: {
                 facebookPageId: true,
@@ -45,7 +45,7 @@ export async function GET() {
       let contactInfo = null;
 
       if (l.user) {
-        if ((l.user.role === "DEALER" || l.user.role === "dealer") && l.Company) {
+        if ((l.user.role === "DEALER" || l.user.role === "dealer" || l.user.role === "SALESPERSON" || l.user.role === "salesperson") && l.Company) {
           contactInfo = {
             facebookPageId: l.Company.facebookPageId || l.user.facebookPageId,
             whatsappBusinessNumber: l.Company.whatsappBusinessNumber || l.user.whatsappBusinessNumber, 

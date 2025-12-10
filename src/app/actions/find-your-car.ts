@@ -58,7 +58,7 @@ export async function getListings({
     }
 
     // Apply user/company filter based on role
-    if (user.role === "dealer" || user.role === "DEALER") {
+    if (user.role === "dealer" || user.role === "DEALER" || user.role === "salesperson" || user.role === "SALESPERSON") {
       // Dealer: filter by companyId
       if (user.companyId) {
         whereClause.companyId = user.companyId;

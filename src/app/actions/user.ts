@@ -24,7 +24,7 @@ export async function updateFacebookPageId(facebookPageId: string) {
       return { success: false, error: "User not found" };
     }
 
-    if (user.role === "DEALER" || user.role === "dealer") {
+    if (user.role === "DEALER" || user.role === "dealer" || user.role === "SALESPERSON" || user.role === "salesperson") {
       if (!user.companyId) {
         return { success: false, error: "Dealer must be associated with a company" };
       }
@@ -74,7 +74,7 @@ export async function getFacebookPageId() {
       return { success: false, error: "User not found", facebookPageId: null };
     }
 
-    const facebookPageId = (user.role === "DEALER" || user.role === "dealer")
+    const facebookPageId = (user.role === "DEALER" || user.role === "dealer" || user.role === "SALESPERSON" || user.role === "salesperson")
       ? user.Company?.facebookPageId
       : user.facebookPageId;
 
@@ -110,7 +110,7 @@ export async function updateWhatsappBusinessNumber(whatsappBusinessNumber: strin
     // Remove any non-numeric characters from the phone number
     const cleanedNumber = whatsappBusinessNumber.replace(/\D/g, '');
 
-    if (user.role === "DEALER" || user.role === "dealer") {
+    if (user.role === "DEALER" || user.role === "dealer" || user.role === "SALESPERSON" || user.role === "salesperson") {
       if (!user.companyId) {
         return { success: false, error: "Dealer must be associated with a company" };
       }
@@ -160,7 +160,7 @@ export async function getWhatsappBusinessNumber() {
       return { success: false, error: "User not found", whatsappBusinessNumber: null };
     }
 
-    const whatsappBusinessNumber = (user.role === "DEALER" || user.role === "dealer")
+    const whatsappBusinessNumber = (user.role === "DEALER" || user.role === "dealer" || user.role === "SALESPERSON" || user.role === "salesperson")
       ? user.Company?.whatsappBusinessNumber
       : user.whatsappBusinessNumber;
 

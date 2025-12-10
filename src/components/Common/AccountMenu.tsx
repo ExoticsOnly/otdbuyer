@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 const AccountMenu = ({ user }: any) => {
 	const pathname = usePathname();
-	const sidebarData = user?.role === "DEALER" ? dealerMenuData : userMenuData;
+	const sidebarData = user?.role === "DEALER" || user?.role === "SALESPERSON" ? dealerMenuData : userMenuData;
 
 	const profilePic = user?.image
 		? user.image.includes("http")

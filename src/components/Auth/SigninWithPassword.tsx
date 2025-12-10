@@ -54,7 +54,7 @@ export default function SigninWithPassword() {
 				const session = await getSession();
 
 				// Redirect based on role
-				if (session?.user?.role === "DEALER") {
+				if (session?.user?.role === "DEALER" || session?.user?.role === "SALESPERSON") {
 					router.push("/dealer/listings");
 				} else {
 					router.push("/find-your-car?page=1");

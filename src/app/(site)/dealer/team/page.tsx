@@ -111,7 +111,7 @@ const Team = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 mt-15">
       {/* Header with Search and Add Button */}
       <Card>
         <CardContent className="flex items-center justify-between gap-4 pt-6">

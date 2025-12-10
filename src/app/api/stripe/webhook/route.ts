@@ -139,7 +139,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         priceId: subscriptionItem.price.id,
         currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
         status: subscription.status,
-        role: "DEALER",
+        role: "DEALER" ,
       },
     });
     console.log(`Subscription linked to user: ${email}`);

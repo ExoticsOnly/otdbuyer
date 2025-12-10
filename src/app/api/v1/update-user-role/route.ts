@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate role enum (adjust based on your Prisma schema)
-    const validRoles = ["USER", "ADMIN", "DEALER"];
+    const validRoles = ["USER", "ADMIN", "DEALER", "SALESPERSON"];
     if (!validRoles.includes(role.toUpperCase())) {
       return NextResponse.json(
         { message: `Invalid role. Must be one of: ${validRoles.join(", ")}` },
