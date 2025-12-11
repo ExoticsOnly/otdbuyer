@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Menu, Search, X } from "lucide-react";
 
 import { Menu as MenuType } from "@/types/menu";
-import { menuData } from "./menuData";
+import { menuData, privateSellerMenuData, dealerMenuData } from "./menuData";
 import { onScroll } from "@/libs/scrollActive";
 import Account from "./Account";
 import Dropdown from "./Dropdown";
@@ -40,6 +40,27 @@ const Header = (style: object) => {
   const [navbarOpen, setNavbarOpen] = useState(false);
   const { data: session } = useSession();
   const pathUrl = usePathname();
+
+  // Determine which menu data to use based on user role
+  const currentMenuData = useMemo(() => {
+    if (!session?.user) {
+      // User is not logged in
+      return menuData;
+    }
+    
+    const userRole = session.user.role;
+    
+    if (userRole === "USER") {
+      // User is logged in with USER role
+      return privateSellerMenuData;
+    } else if (userRole === "DEALER" || userRole === "SALESMAN") {
+      // User is logged in with DEALER or SALESMAN role
+      return dealerMenuData;
+    }
+    
+    // Fallback to default menu data
+    return menuData;
+  }, [session]);
 
   const handleStickyMenu = () => {
     setStickyMenu(window.scrollY > 0);
@@ -92,15 +113,14 @@ const Header = (style: object) => {
           {/* Desktop Navigation */}
           <NavigationMenu className="hidden xl:flex">
             <NavigationMenuList className="gap-1">
-              {menuData?.map((item: MenuType, key) =>
-                (!item?.path && item?.submenu) || (item.path === "/user/dashboard/listings" && (!session?.user || (session?.user?.role !== "USER")) || (item.path === "/sell-your-car" && ((session?.user?.role === "ADMIN")))) ? (
-                  <></>
-                  // <Dropdown
-                  //   key={key}
-                  //   stickyMenu={stickyMenu}
-                  //   item={item}
-                  //   setNavbarOpen={setNavbarOpen}
-                  // />
+              {currentMenuData?.map((item: MenuType, key) =>
+                !item?.path && item?.submenu ? (
+                  <Dropdown
+                    key={key}
+                    stickyMenu={stickyMenu}
+                    item={item}
+                    setNavbarOpen={setNavbarOpen}
+                  />
                 ) : (
                   <NavigationMenuItem key={key}>
                     <Link
@@ -120,7 +140,7 @@ const Header = (style: object) => {
                         className={cn(
                           navigationMenuTriggerStyle(),
                           pathUrl === item?.path &&
-                          "bg-primary/10 text-primary dark:bg-primary/20",
+                            "bg-primary/10 text-primary dark:bg-primary/20",
                           item?.path?.startsWith("#") && "menu-scroll"
                         )}
                       >
@@ -189,7 +209,7 @@ const Header = (style: object) => {
                 </SheetHeader>
 
                 <nav className="mt-8 flex flex-col gap-4">
-                  {menuData?.map((item: MenuType, key) =>
+                  {currentMenuData?.map((item: MenuType, key) =>
                     !item?.path && item?.submenu ? (
                       <Dropdown
                         key={key}
@@ -213,7 +233,7 @@ const Header = (style: object) => {
                         className={cn(
                           "rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
                           pathUrl === item?.path &&
-                          "bg-primary/10 text-primary dark:bg-primary/20"
+                            "bg-primary/10 text-primary dark:bg-primary/20"
                         )}
                       >
                         {item?.title}

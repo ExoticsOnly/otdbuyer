@@ -6,7 +6,6 @@ import { Provider } from "react-redux";
 
 import store from "@/app/redux/store";
 import { useSession } from "next-auth/react";
-import Header from "@/components/Common/Dashboard/Header";
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
     const [openSidebar, setOpenSidebar] = useState(false);
