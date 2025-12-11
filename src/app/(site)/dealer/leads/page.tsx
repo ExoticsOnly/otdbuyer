@@ -4,7 +4,7 @@ import { Search, SortAsc } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import {
   Popover,
   PopoverContent,
@@ -31,6 +31,7 @@ import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import AssignModal from "./components/AssignModal";
 import ScheduleModal from "./components/ScheduleModal";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
+import { useSession } from "next-auth/react";
 
 /* Icons from provided SVGs */
 const ContactIcon = () => (
@@ -84,29 +85,52 @@ const AssignIcon = () => (
   </svg>
 );
 
-const columnMap: any = {
-  type: "Type",
-  name: "Name",
-  email: "Email",
-  phone: "Phone",
-  year: "Year",
-  make: "Make",
-  model: "Model",
-  createdAt: "Inquiry",
-  status: "Status",
+// ✅ Updated column map to include "Assigned To" for dealers
+const getColumnMap = (userRole: string) => {
+  const baseColumns: any = {
+    type: "Type",
+    name: "Name",
+    email: "Email",
+    phone: "Phone",
+    year: "Year",
+    make: "Make",
+    model: "Model",
+    createdAt: "Inquiry",
+    status: "Status",
+  };
+
+  // ✅ Add "Assigned To" column for DEALER and ADMIN
+  if (userRole === "DEALER" || userRole === "ADMIN") {
+    return {
+      ...baseColumns,
+      assignedTo: "Assigned To",
+    };
+  }
+
+  return baseColumns;
 };
 
-const columnOrder = [
-  "type",
-  "name",
-  "email",
-  "phone",
-  "year",
-  "make",
-  "model",
-  "createdAt",
-  "status",
-];
+// ✅ Updated column order
+const getColumnOrder = (userRole: string) => {
+  const baseOrder = [
+    "type",
+    "name",
+    "email",
+    "phone",
+    "year",
+    "make",
+    "model",
+    "createdAt",
+    "status",
+  ];
+
+  // ✅ Add "assignedTo" column for DEALER and ADMIN
+  if (userRole === "DEALER" || userRole === "ADMIN") {
+    return [...baseOrder, "assignedTo"];
+  }
+
+  return baseOrder;
+};
 
 // ✅ Helper function to format type
 const formatType = (type?: string | null) => {
@@ -141,6 +165,13 @@ const Leads = () => {
   const hasSelection = selectedIds.size > 0;
   const isSingleSelection = selectedIds.size === 1;
 
+  const { data: session } = useSession();
+  const userRole = session?.user?.role || "";
+
+  // ✅ Get dynamic columns based on role
+  const columnMap = getColumnMap(userRole);
+  const columnOrder = getColumnOrder(userRole);
+
   // debounce search
   useEffect(() => {
     const t = setTimeout(() => {
@@ -169,9 +200,17 @@ const Leads = () => {
 
   useEffect(() => {
     if (leads) {
-      const newDisplayData = leads.map((lead) => {
+      const newDisplayData = leads.map((lead: any) => {
         const leadCopy: any = { ...lead };
 
+        // ✅ Add "assignedTo" field for display
+        if (lead.User) {
+          leadCopy.assignedTo = lead.User.name;
+        } else {
+          leadCopy.assignedTo = "Unassigned";
+        }
+
+        // Keep userId for backward compatibility if needed
         if (users) {
           const userMatch = users.find((user: IUser) => lead.userId === user.id);
           if (userMatch) {
@@ -229,6 +268,8 @@ const Leads = () => {
       classes += " bg-[#5C6CFF] text-white";
     } else if (label === "IN PROGRESS") {
       classes += " bg-[#E7EBFF] text-[#1F3BB3]";
+    } else if (label === "ASSIGNED") {
+      classes += " bg-[#10B981] text-white";
     } else {
       classes +=
         " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
@@ -320,16 +361,18 @@ const Leads = () => {
               Follow Up
             </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection}
-              onClick={handleAssign}
-              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <AssignIcon />
-              Assign Leads
-            </Button>
+            {(userRole === "DEALER" || userRole === "ADMIN") && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!isSingleSelection}
+                onClick={handleAssign}
+                className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <AssignIcon />
+                Assign Leads
+              </Button>
+            )}
 
             {/* Sort By */}
             <Popover>
@@ -433,8 +476,10 @@ const Leads = () => {
                           {key === "type"
                             ? formatType(row[key])
                             : key === "status"
-                            ? renderStatusPill(row[key])
-                            : row[key] ?? "—"}
+                              ? renderStatusPill(row[key])
+                              : key === "assignedTo"
+                                ? row[key] || "Unassigned"
+                                : row[key] ?? "—"}
                         </TableCell>
                       ))}
                     </TableRow>

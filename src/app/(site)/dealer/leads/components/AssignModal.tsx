@@ -21,14 +21,15 @@ import {
 
 import { dispatchNotification } from "../../../api";
 import { formatDate } from "../../utils";
-import { IAssignModal } from "../types";
 import { putAssignedLead } from "../actions";
-import { ILead, setLeads } from "../../../../redux/leadsSlice";
+import { setLeads } from "../../../../redux/leadsSlice";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
 
 const AssignModal = ({ row, setShowAssignModal, users }: any) => {
   const dispatch = useAppDispatch();
   const leads = useAppSelector((state) => state.leads);
+  const [isLoading, setIsLoading] = useState(false);
+
   const [formData, setFormData] = useState<any>({
     email: row?.email,
     id: row?.id,
@@ -41,36 +42,65 @@ const AssignModal = ({ row, setShowAssignModal, users }: any) => {
   });
 
   const onClick = async () => {
-    const { id, note, priority, userId } = formData;
-    const d = { id, note, priority, userId };
+    try {
+      setIsLoading(true);
+      const { id, note, priority, userId } = formData;
 
-    const data = await putAssignedLead({ formData: d });
+      if (!userId) {
+        dispatchNotification({
+          message: "Please select a user to assign the lead to",
+          type: "ERROR",
+        });
+        return;
+      }
 
-    let leadsCopy = JSON.parse(JSON.stringify(leads));
+      const d = { id, note, priority, userId };
+      const data = await putAssignedLead({ formData: d });
 
-    const idx = leadsCopy.findIndex((lead: any) => {
-      return lead.id === data.id;
-    });
+      let leadsCopy = JSON.parse(JSON.stringify(leads));
 
-    if (idx === -1) {
-      return dispatchNotification({
-        message:
-          "Error updating clientside after server update, please refresh browser.",
-        type: "Error",
+      const idx = leadsCopy.findIndex((lead: any) => {
+        return lead.id === data.id;
       });
+
+      if (idx === -1) {
+        return dispatchNotification({
+          message:
+            "Error updating clientside after server update, please refresh browser.",
+          type: "ERROR",
+        });
+      }
+
+      // Update lead with assigned user info
+      leadsCopy[idx] = {
+        ...data,
+        userId: data.User?.name || data.userId, // Display user name
+        createdAt: formatDate(data.createdAt),
+      };
+
+      dispatch(setLeads(leadsCopy));
+
+      dispatchNotification({
+        message: "Lead assigned successfully",
+        type: "SUCCESS",
+      });
+
+      setShowAssignModal(false);
+    } catch (error: any) {
+      console.error("Error assigning lead:", error);
+      dispatchNotification({
+        message: error.message || "Failed to assign lead",
+        type: "ERROR",
+      });
+    } finally {
+      setIsLoading(false);
     }
-
-    leadsCopy[idx] = data;
-    leadsCopy[idx].createdAt = formatDate(leadsCopy[idx].createdAt);
-
-    dispatch(setLeads(leadsCopy));
-    setShowAssignModal(false);
   };
 
   return (
     <Dialog open={true} onOpenChange={setShowAssignModal}>
       <DialogContent
-        className="max-w-xl max-h-[90vh] overflow-y-auto"
+        className="max-w-xl max-h-[90vh] overflow-y-auto z-[100]"
         style={{
           position: 'fixed',
           left: '50%',
@@ -93,9 +123,8 @@ const AssignModal = ({ row, setShowAssignModal, users }: any) => {
             <Input
               id="name"
               value={formData.name || ""}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
+              disabled
+              className="bg-gray-50 dark:bg-gray-800"
             />
           </div>
 
@@ -106,15 +135,14 @@ const AssignModal = ({ row, setShowAssignModal, users }: any) => {
               id="email"
               type="email"
               value={formData.email || ""}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
+              disabled
+              className="bg-gray-50 dark:bg-gray-800"
             />
           </div>
 
           {/* Assign To */}
           <div className="space-y-2">
-            <Label>Assign To</Label>
+            <Label>Assign To *</Label>
             <Select
               value={formData.userId}
               onValueChange={(value) =>
@@ -124,14 +152,19 @@ const AssignModal = ({ row, setShowAssignModal, users }: any) => {
               <SelectTrigger>
                 <SelectValue placeholder="Select user" />
               </SelectTrigger>
-              <SelectContent>
-                {users.map(({ id, name }: { id: string; name: string }) => (
-                  <SelectItem key={id} value={id}>
-                    {name}
-                  </SelectItem>
-                ))}
+              <SelectContent className="z-99999">
+                {users
+                  .filter((user: any) => user.role === "SALESPERSON" || user.role === "ADMIN")
+                  .map(({ id, name, role }: { id: string; name: string; role: string }) => (
+                    <SelectItem key={id} value={id}>
+                      {name} ({role})
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Only SALESPERSON and ADMIN roles can be assigned leads
+            </p>
           </div>
 
           {/* Priority */}
@@ -146,8 +179,8 @@ const AssignModal = ({ row, setShowAssignModal, users }: any) => {
               <SelectTrigger>
                 <SelectValue placeholder="Select priority" />
               </SelectTrigger>
-              <SelectContent>
-                {["Low", "Medium", "High"].map((val) => (
+              <SelectContent className="z-999999">
+                {["High", "Medium", "Low"].map((val) => (
                   <SelectItem key={val} value={val}>
                     {val}
                   </SelectItem>
@@ -166,18 +199,20 @@ const AssignModal = ({ row, setShowAssignModal, users }: any) => {
                 setFormData({ ...formData, note: e.target.value })
               }
               rows={4}
+              placeholder="Add any notes or instructions for the assigned salesperson..."
             />
           </div>
         </div>
 
         <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button onClick={onClick} className="w-full">
-            Assign Lead
+          <Button onClick={onClick} className="w-full" disabled={isLoading || !formData.userId}>
+            {isLoading ? "Assigning..." : "Assign Lead"}
           </Button>
           <Button
             variant="outline"
             onClick={() => setShowAssignModal(false)}
             className="w-full"
+            disabled={isLoading}
           >
             Cancel
           </Button>

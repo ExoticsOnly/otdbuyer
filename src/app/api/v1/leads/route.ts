@@ -31,8 +31,11 @@ export async function GET(req: NextRequest) {
     // ✅ Filter based on role
     let queryFilters: any = {};
 
-    if (context.role === "DEALER" || context.role === "SALESPERSON") {
-      // Dealer: get leads for all listings in their company
+    if (context.role === "SALESPERSON") {
+      // ✅ SALESPERSON: Only see leads assigned to them
+      queryFilters.userId = context.id;
+    } else if (context.role === "DEALER" || context.role === "ADMIN") {
+      // ✅ DEALER/ADMIN: See all leads in their company
       queryFilters.companyId = context.companyId;
     } else if (context.role === "USER") {
       // User: get leads only for their own listings
@@ -91,6 +94,15 @@ export async function GET(req: NextRequest) {
           type: true,
           year: true,
           userId: true,
+          // ✅ Include User relation to show assigned person's name
+          User: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+            },
+          },
         },
         skip: (currentPage - 1) * size,
         take: size,
