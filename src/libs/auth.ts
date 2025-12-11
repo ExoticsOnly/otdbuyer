@@ -16,12 +16,14 @@ declare module "next-auth" {
       DefaultSession["user"] & {
         companyId?: number | null;
         company?: Company | null;
+        status?: string | null; // ✅ Add status
       };
   }
 
   interface JWT {
     companyId?: number | null;
     company?: Company | null;
+    status?: string | null; // ✅ Add status
   }
 }
 
@@ -207,6 +209,7 @@ export const authOptions: NextAuthOptions = {
           if (updatedUser) {
             token.companyId = updatedUser.companyId;
             token.company = updatedUser.Company;
+            token.status = updatedUser.status; // ✅ Update status
           }
         }
 
@@ -219,6 +222,7 @@ export const authOptions: NextAuthOptions = {
           currentPeriodEnd: session.user.currentPeriodEnd,
           subscriptionId: session.user.subscriptionId,
           customerId: session.user.customerId,
+          status: session.user.status, // ✅ Update status
         };
       }
 
@@ -243,6 +247,7 @@ export const authOptions: NextAuthOptions = {
           image: user.image,
           companyId: user.companyId || null,
           company: companyData || (user as any).Company || null, // From include in authorize
+          status: user.status || null, // ✅ Add status
         };
       }
 
@@ -263,6 +268,7 @@ export const authOptions: NextAuthOptions = {
             image: token.picture,
             companyId: token.companyId || null,
             company: token.company || null,
+            status: token.status || null, // ✅ Add status to session
           },
         };
       }

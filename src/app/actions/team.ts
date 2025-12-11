@@ -61,7 +61,7 @@ export async function addTeamMember(data: AddTeamMemberData) {
         password: hashedPassword,
         role: data.role,
         companyId: currentUser.companyId,
-        status: "Pending", // Set to pending until they verify email
+        status: "Email Verification Pending",
         
         // Copy relevant fields from dealer
         address: currentUser.address,

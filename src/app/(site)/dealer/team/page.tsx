@@ -206,7 +206,7 @@ const Team = () => {
                         {key === "status" ? (
                           <Badge
                             variant={
-                              row[key as keyof IUser] === "Active"
+                              row[key as keyof IUser] === "active"
                                 ? "default"
                                 : "secondary"
                             }

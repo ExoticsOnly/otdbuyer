@@ -142,7 +142,7 @@ const AddNewModal = ({ setShowAddNewModal, users }: AddNewModalProps) => {
               </SelectTrigger>
               <SelectContent className="z-99999">
                 <SelectItem value="SALESPERSON">Salesperson</SelectItem>
-                <SelectItem value="ADMIN">Admin</SelectItem>
+                <SelectItem value="DEALER">Dealer (your role)</SelectItem>
               </SelectContent>
             </Select>
           </div>

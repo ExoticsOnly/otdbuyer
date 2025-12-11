@@ -170,3 +170,131 @@ export async function getWhatsappBusinessNumber() {
     return { success: false, error: "Failed to fetch WhatsApp Business Number", whatsappBusinessNumber: null };
   }
 }
+
+
+export async function resendVerificationEmail() {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        status: true,
+        Company: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return { success: false, error: "User not found" };
+    }
+
+    if (user.status === "active") {
+      return { success: false, error: "Email already verified" };
+    }
+
+    if (!user.email) {
+      return { success: false, error: "No email address found" };
+    }
+
+    // Generate 6-digit verification code
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+    // Store verification code in user record
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordResetToken: verificationCode, // Reusing this field for verification
+        passwordResetTokenExp: expiresAt,
+      },
+    });
+
+    // Send verification email
+    const emailResult = await fetch(`${process.env.NEXTAUTH_URL}/api/send-verification`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: user.name,
+        email: user.email,
+        verificationCode,
+        companyName: user.Company?.name || "Your Company",
+      }),
+    });
+
+    if (!emailResult.ok) {
+      return { success: false, error: "Failed to send verification email" };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("Error resending verification email:", error);
+    return { success: false, error: "Failed to resend verification email" };
+  }
+}
+
+// ✅ Verify email with code
+export async function verifyEmail(code: string) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        passwordResetToken: true,
+        passwordResetTokenExp: true,
+        status: true,
+      },
+    });
+
+    if (!user) {
+      return { success: false, error: "User not found" };
+    }
+
+    if (user.status === "active") {
+      return { success: false, error: "Email already verified" };
+    }
+
+    // Check if code matches and hasn't expired
+    if (user.passwordResetToken !== code) {
+      return { success: false, error: "Invalid verification code" };
+    }
+
+    if (!user.passwordResetTokenExp || user.passwordResetTokenExp < new Date()) {
+      return { success: false, error: "Verification code has expired" };
+    }
+
+    // Update user status and clear verification code
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        status: "active",
+        emailVerified: new Date(),
+        passwordResetToken: null,
+        passwordResetTokenExp: null,
+      },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error("Error verifying email:", error);
+    return { success: false, error: "Failed to verify email" };
+  }
+}

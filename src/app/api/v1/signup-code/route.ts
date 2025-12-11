@@ -30,13 +30,10 @@ export async function POST(req: NextRequest) {
 
 
 Your email code is: ${tempPassword}
-
-
 `;
 
-    // Email details for Nodemailer
     const mailOptions = {
-      from: '"OutTheDoor" <noreply@leadcentral.io>', // sender address
+      from: '"OutTheDoor" <noreply@leadcentral.io>', 
       to: email, // recipient email address
       subject: "Email Code from OutTheDoor",
       text: body.replace(/<br\/>/g, "\n").replace(/<\/?b>/g, ""), // plain text version

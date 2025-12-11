@@ -8,7 +8,7 @@ import { useSession } from "next-auth/react";
 import { Menu, Search, X } from "lucide-react";
 
 import { Menu as MenuType } from "@/types/menu";
-import { menuData, privateSellerMenuData, dealerMenuData } from "./menuData";
+import { menuData, privateSellerMenuData, dealerMenuData, salesPersonMenuData } from "./menuData";
 import { onScroll } from "@/libs/scrollActive";
 import Account from "./Account";
 import Dropdown from "./Dropdown";
@@ -53,9 +53,11 @@ const Header = (style: object) => {
     if (userRole === "USER") {
       // User is logged in with USER role
       return privateSellerMenuData;
-    } else if (userRole === "DEALER" || userRole === "SALESMAN") {
+    } else if (userRole === "DEALER") {
       // User is logged in with DEALER or SALESMAN role
       return dealerMenuData;
+    } else if( userRole === "SALESPERSON"){
+      return salesPersonMenuData; 
     }
     
     // Fallback to default menu data

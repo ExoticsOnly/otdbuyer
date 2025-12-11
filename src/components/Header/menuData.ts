@@ -73,6 +73,33 @@ export const dealerMenuData: Menu[] = [
   },
 ];
 
+export const salesPersonMenuData: Menu[] = [
+  {
+    id: 0,
+    title: "Listings",
+    newTab: false,
+    path: "/dealer/listings"
+  },
+  {
+    id: 1,
+    title: "Leads",
+    newTab: false,
+    path: "/dealer/leads"
+  },
+  {
+    id: 3,
+    title: "Find Your Car",
+    newTab: false,
+    path: "/find-your-car?page=1"
+  },
+  {
+    id: 4,
+    title: "Account Settings",
+    newTab: false,
+    path: "/dealer/account-settings"
+  },
+];
+
 export const privateSellerMenuData: Menu[] = [
   {
     id: 0,
