@@ -29,6 +29,7 @@ import { searchMap, sortByOptions } from "./utils";
 import { setUsers } from "../../../redux/usersSlice";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import AssignModal from "./components/AssignModal";
+import ContactModal from "./components/ContactModal";
 import ScheduleModal from "./components/ScheduleModal";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
 import { useSession } from "next-auth/react";
@@ -158,6 +159,8 @@ const Leads = () => {
   const [sortBy, setSortBy] = useState<Record<string, string | undefined>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+
+  const [showContactModal, setShowContactModal] = useState(false); // ✅ Add state
 
   // selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -304,9 +307,9 @@ const Leads = () => {
   const handleContact = () => {
     const row = getFirstSelectedRow();
     if (!row) return;
-    console.log("Contact lead", row.id);
+    setActiveRow(row);
+    setShowContactModal(true); // ✅ Open contact modal
   };
-
   const handleFollowUp = () => {
     const row = getFirstSelectedRow();
     if (!row) return;
@@ -532,7 +535,12 @@ const Leads = () => {
         </Card>
       )}
 
-      {/* Modals */}
+      {showContactModal && (
+        <ContactModal
+          row={activeRow}
+          setShowContactModal={setShowContactModal}
+        />
+      )}
       {showAssignModal && (
         <AssignModal
           row={activeRow}

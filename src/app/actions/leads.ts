@@ -249,3 +249,86 @@ export const putAssignedLead = async ({ formData }: { formData: any }) => {
     throw error;
   }
 };
+
+
+export const updateLeadStatus = async ({
+  leadId,
+  status,
+}: {
+  leadId: number;
+  status: string;
+}) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized");
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        role: true,
+        companyId: true,
+      },
+    });
+
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Verify the lead belongs to the user's company or is assigned to them
+    const lead = await prisma.leads.findUnique({
+      where: { id: leadId },
+      select: {
+        companyId: true,
+        userId: true,
+      },
+    });
+
+    if (!lead) {
+      throw new Error("Lead not found");
+    }
+
+    // Check permissions
+    const hasAccess =
+      (user.role === "DEALER" || user.role === "ADMIN") &&
+      lead.companyId === user.companyId ||
+      (user.role === "SALESPERSON" && lead.userId === user.id);
+
+    if (!hasAccess) {
+      throw new Error("You don't have permission to update this lead");
+    }
+
+    // Update lead status
+    const updatedLead = await prisma.leads.update({
+      where: { id: leadId },
+      data: {
+        status,
+      },
+      include: {
+        User: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        CarListing: {
+          select: {
+            id: true,
+            year: true,
+            make: true,
+            model: true,
+          },
+        },
+      },
+    });
+
+    return updatedLead;
+  } catch (error) {
+    console.error("Error updating lead status:", error);
+    throw error;
+  }
+};
