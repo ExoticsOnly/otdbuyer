@@ -11,6 +11,35 @@ generator client {
 ///////////////////////
 // Accounts and Auth
 
+
+model FollowUpReminder {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  leadId         Int?
+  lead           Leads?   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  
+  fullName       String
+  email          String
+  phone          String?
+  followUpDate   DateTime
+  followUpMethod String
+  note           String?  @db.Text
+  
+  status         String   @default("PENDING") // PENDING, SENT, CANCELLED, FAILED
+  sentAt         DateTime?
+  failureReason  String?
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([leadId])
+  @@index([followUpDate, status])
+}
+
+
 model Account {
   id                String  @id @default(cuid())
   userId            String
@@ -88,6 +117,7 @@ model User {
   companyId             Int?
   leads                 Leads[]
   carListings           CarListing[]
+  followUpReminders FollowUpReminder[]
 }
 
 
@@ -322,6 +352,7 @@ model Leads {
   userId         String?
 
   FastPassLead   FastPassLead?
+  followUpReminders FollowUpReminder[]
 }
 
 enum LeadType {
