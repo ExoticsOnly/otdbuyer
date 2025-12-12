@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -114,107 +113,101 @@ const EditUserModal = ({ row, setShowEditUserModal, users, onSuccess }: EditUser
 
   return (
     <Dialog open={true} onOpenChange={setShowEditUserModal}>
-      <DialogContent
-        className="max-w-lg dark:bg-[#282828] dark:border-[#424242]"
-        style={{
-          position: "fixed",
-          left: "50%",
-          top: "50%",
-          transform: "translate(-50%, -50%)",
-          margin: 0,
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle className="dark:text-white">Edit User</DialogTitle>
-          <DialogDescription className="dark:text-[#B1B1B1]">
-            Update user information and accessibility.
+      <DialogContent className="max-w-[600px] p-0 dark:bg-[#282828] dark:border-[#424242] flex flex-col">
+        <div className="flex flex-col h-full">
+          <DialogHeader className="flex-shrink-0 p-6 pb-4">
+            <DialogTitle className="font-satoshi font-bold text-[28px] leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-white">
+              Edit Team Member
+            </DialogTitle>
             {emailChanged && (
-              <span className="block mt-2 text-yellow-600 dark:text-yellow-400">
+              <p className="font-satoshi text-sm text-yellow-600 dark:text-yellow-400 mt-2">
                 ⚠️ Changing the email will require re-verification.
-              </span>
+              </p>
             )}
-          </DialogDescription>
-        </DialogHeader>
+          </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Full Name */}
-          <div className="space-y-2">
-            <Label htmlFor="name" className="dark:text-white">
-              Full Name
-            </Label>
-            <Input
-              id="name"
-              placeholder="Enter full name"
-              value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              className="dark:bg-[#333333] dark:border-[#424242] dark:text-white"
-            />
+          {/* Scrollable Content Area */}
+          <div className="flex-1 overflow-y-auto px-6">
+            <div className="flex flex-col gap-4 pb-6">
+              {/* Full Name */}
+              <div className="flex flex-col gap-2">
+                <Label 
+                  htmlFor="name" 
+                  className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]"
+                >
+                  Full Name *
+                </Label>
+                <Input
+                  id="name"
+                  placeholder="Enter full name"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
+                  className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white"
+                />
+              </div>
+
+              {/* Email */}
+              <div className="flex flex-col gap-2">
+                <Label 
+                  htmlFor="email" 
+                  className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]"
+                >
+                  Email Address *
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter email address"
+                  value={formData.email}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white"
+                />
+              </div>
+
+              {/* Role */}
+              <div className="flex flex-col gap-2">
+                <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">
+                  Role *
+                </Label>
+                <Select
+                  value={formData.role}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, role: value })
+                  }
+                >
+                  <SelectTrigger className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white">
+                    <SelectValue placeholder="Select User Role" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[99999] dark:bg-[#282828] dark:border-[#424242]">
+                    {["DEALER", "SALESPERSON"].map((name) => (
+                      <SelectItem
+                        key={name}
+                        value={name}
+                        className="dark:text-white dark:hover:bg-[#424242]"
+                      >
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
 
-          {/* Email */}
-          <div className="space-y-2">
-            <Label htmlFor="email" className="dark:text-white">
-              Email Address
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="Enter email address"
-              value={formData.email}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
-              className="dark:bg-[#333333] dark:border-[#424242] dark:text-white"
-            />
-          </div>
-
-          {/* Role */}
-          <div className="space-y-2">
-            <Label className="dark:text-white">Role</Label>
-            <Select
-              value={formData.role}
-              onValueChange={(value) =>
-                setFormData({ ...formData, role: value })
-              }
+          <DialogFooter className="flex-shrink-0 p-6 pt-4">
+            <Button
+              disabled={!isFormValid() || isLoading}
+              onClick={onClick}
+              className="w-full h-12 bg-[#008CFF] hover:bg-[#0077E6] rounded-[30px] font-satoshi font-medium text-base leading-6 tracking-[-0.2px] disabled:opacity-50 disabled:cursor-not-allowed text-white"
             >
-              <SelectTrigger className="dark:bg-[#333333] dark:border-[#424242] dark:text-white">
-                <SelectValue placeholder="Select User Role" />
-              </SelectTrigger>
-              <SelectContent className="dark:bg-[#282828] dark:border-[#424242] z-99999">
-                {["DEALER", "SALESPERSON"].map((name) => (
-                  <SelectItem
-                    key={name}
-                    value={name}
-                    className="dark:text-white dark:hover:bg-[#3a3a3a]"
-                  >
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
+              {isLoading ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogFooter>
         </div>
-
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button
-            disabled={!isFormValid() || isLoading}
-            onClick={onClick}
-            className="w-full bg-[#008CFF] hover:bg-[#0077DD]"
-          >
-            {isLoading ? "Saving..." : "Save Changes"}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setShowEditUserModal(false)}
-            className="w-full dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
-            disabled={isLoading}
-          >
-            Cancel
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
