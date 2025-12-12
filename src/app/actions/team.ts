@@ -62,7 +62,7 @@ export async function addTeamMember(data: AddTeamMemberData) {
         role: data.role,
         companyId: currentUser.companyId,
         status: "Email Verification Pending",
-        
+
         // Copy relevant fields from dealer
         address: currentUser.address,
         phone: currentUser.Company?.phone || currentUser.phone,
@@ -130,95 +130,116 @@ async function sendInvitationEmail(data: {
   }
 }
 
-// Keep your existing getUsers function
-export async function getUsers({
-  page = 1,
-  search = "",
-  searchKeys = [],
-  sortBy = {},
+
+
+
+export const getUsers = async ({
+  page,
+  search,
+  searchKeys,
+  sortBy,
 }: {
   page?: number;
   search?: string;
   searchKeys?: string[];
-  sortBy?: Record<string, string>;
-}) {
+  sortBy?: any;
+}) => {
   try {
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.id) {
-      return {
-        data: [],
-        currentPage: 1,
-        totalPages: 0,
-        totalCount: 0,
-      };
+      throw new Error("Unauthorized");
     }
 
-    const currentUser = await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { companyId: true, role: true },
+      select: {
+        companyId: true,
+        role: true,
+      },
     });
 
-    if (!currentUser?.companyId) {
-      return {
-        data: [],
-        currentPage: 1,
-        totalPages: 0,
-        totalCount: 0,
-      };
+    if (!user?.companyId) {
+      throw new Error("No company found");
     }
 
+    const currentPage = page || 1;
     const pageSize = 10;
-    const skip = (page - 1) * pageSize;
 
-    // Build where clause
-    const where: any = {
-      companyId: currentUser.companyId,
+    // ✅ Build query filters exactly like Listings API
+    let queryFilters: any = {
+      companyId: user.companyId,
     };
 
-    // Add search if provided
-    if (search && searchKeys.length > 0) {
-      where.OR = searchKeys.map((key) => ({
-        [key]: {
-          contains: search,
-          mode: "insensitive",
-        },
+    // ✅ Add search filters separately (not nested in AND)
+    if (search && search.trim().length > 0) {
+      let keysToSearch = ["name", "email", "role"]; // Default keys
+
+      if (searchKeys && Array.isArray(searchKeys) && searchKeys.length > 0) {
+        keysToSearch = searchKeys.filter(k => typeof k === 'string');
+        
+        if (keysToSearch.length === 0) {
+          keysToSearch = ["name", "email", "role"];
+        }
+      }
+
+      // ✅ Build OR conditions for search (just like Listings)
+      const searchConditions = keysToSearch.map((key) => ({
+        [key]: { contains: search, mode: "insensitive" as const }
       }));
+
+      // ✅ Add OR to the filter (this works with companyId at the same level)
+      queryFilters.OR = searchConditions;
     }
 
-    const [users, totalCount] = await Promise.all([
+    // ✅ Parse sortBy if provided
+    let orderBy: any = { createdAt: "desc" }; // default
+    if (sortBy) {
+      try {
+        const parsedSortBy = typeof sortBy === "string" ? JSON.parse(sortBy) : sortBy;
+        if (parsedSortBy && typeof parsedSortBy === "object") {
+          orderBy = parsedSortBy;
+        }
+      } catch (e) {
+        console.error("Invalid sortBy JSON:", e);
+      }
+    }
+
+    console.log("Query filters:", JSON.stringify(queryFilters, null, 2));
+
+    const [users, totalCount] = await prisma.$transaction([
       prisma.user.findMany({
-        where,
-        skip,
-        take: pageSize,
-        orderBy: { createdAt: "desc" },
+        where: queryFilters,
+        orderBy,
         select: {
           id: true,
           name: true,
           email: true,
           role: true,
           status: true,
+          companyId: true,
           createdAt: true,
         },
+        skip: (currentPage - 1) * pageSize,
+        take: pageSize,
       }),
-      prisma.user.count({ where }),
+      prisma.user.count({ where: queryFilters }),
     ]);
+
+    console.log("Found users:", users.length);
+    console.log("Total count:", totalCount);
 
     const totalPages = Math.ceil(totalCount / pageSize);
 
     return {
+      currentPage,
       data: users,
-      currentPage: page,
-      totalPages,
+      pageSize,
       totalCount,
+      totalPages,
     };
   } catch (error) {
     console.error("Error fetching users:", error);
-    return {
-      data: [],
-      currentPage: 1,
-      totalPages: 0,
-      totalCount: 0,
-    };
+    throw error;
   }
-}
+};

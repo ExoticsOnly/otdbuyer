@@ -6,8 +6,11 @@ import {
 	adminSidebarData,
 	adminSidebarOtherData,
 } from "@/staticData/sidebarData";
+import { useSession } from "next-auth/react";
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
+	const { data: session } = useSession();
+	const role = session?.user?.role;
 	const [openSidebar, setOpenSidebar] = useState(false);
 	return (
 		<>
@@ -21,6 +24,7 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
 						sidebarData={adminSidebarData}
 						sidebarOthersData={adminSidebarOtherData}
 					/>
+
 				</aside>
 				<div
 					onClick={() => setOpenSidebar(false)}

@@ -86,7 +86,7 @@ const AssignIcon = () => (
   </svg>
 );
 
-// ✅ Updated column map to include "Assigned To" for dealers
+
 const getColumnMap = (userRole: string) => {
   const baseColumns: any = {
     type: "Type",
@@ -97,21 +97,25 @@ const getColumnMap = (userRole: string) => {
     make: "Make",
     model: "Model",
     createdAt: "Inquiry",
-    status: "Status",
   };
 
-  // ✅ Add "Assigned To" column for DEALER and ADMIN
+
   if (userRole === "DEALER" || userRole === "ADMIN") {
     return {
       ...baseColumns,
       assignedTo: "Assigned To",
+      status: "Status", 
     };
   }
 
-  return baseColumns;
+
+  return {
+    ...baseColumns,
+    status: "Status",
+  };
 };
 
-// ✅ Updated column order
+
 const getColumnOrder = (userRole: string) => {
   const baseOrder = [
     "type",
@@ -122,15 +126,14 @@ const getColumnOrder = (userRole: string) => {
     "make",
     "model",
     "createdAt",
-    "status",
   ];
 
-  // ✅ Add "assignedTo" column for DEALER and ADMIN
+
   if (userRole === "DEALER" || userRole === "ADMIN") {
-    return [...baseOrder, "assignedTo"];
+    return [...baseOrder, "assignedTo", "status"];
   }
 
-  return baseOrder;
+  return [...baseOrder, "status"];
 };
 
 // ✅ Helper function to format type

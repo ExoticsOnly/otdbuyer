@@ -1,12 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { userMenuData, adminMenuData, dealerMenuData } from "@/staticData/sidebarData";
+import { userMenuData, adminMenuData, dealerMenuData, salerpersonMenuData } from "@/staticData/sidebarData";
 import { usePathname } from "next/navigation";
 
 const AccountMenu = ({ user }: any) => {
 	const pathname = usePathname();
-	const sidebarData = user?.role === "DEALER" || user?.role === "SALESPERSON" ? dealerMenuData : userMenuData;
+	// const sidebarData = user?.role === "DEALER" || user?.role === "SALESPERSON" ? dealerMenuData : userMenuData;
+	const sidebarData = user?.role === "ADMIN" ? adminMenuData : user?.role === "DEALER" ? dealerMenuData : user?.role === "SALESPERSON" ? salerpersonMenuData : userMenuData;
 
 	const profilePic = user?.image
 		? user.image.includes("http")

@@ -24,4 +24,5 @@ export interface IUser {
   phone: string;
   role: string;
   companyId: number;
+  status: string;
 }

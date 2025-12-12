@@ -173,7 +173,7 @@ const Hero = () => {
               </svg>
             </div>
 
-            <div className="relative z-10 mx-auto max-w-[70%] mb-8 mt-45">
+            <div className="relative z-10 mx-auto max-w-[70%] mb-8 mt-25">
               <h1 className="mb-[35px] text-center font-satoshi text-4xl font-bold leading-tight tracking-tight text-black dark:text-foreground md:text-5xl lg:text-6xl xl:text-[58px] xl:leading-[1.12]">
                 Drive Into a Better Future
               </h1>

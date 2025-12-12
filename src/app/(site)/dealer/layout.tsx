@@ -2,7 +2,6 @@
 import { useState } from "react";
 import Sidebar from "@/components/Common/Dashboard/Sidebar";
 
-import { dealerMenuData, userMenuData } from "@/staticData/sidebarData";
 import { Provider } from "react-redux";
 
 import store from "../../redux/store";

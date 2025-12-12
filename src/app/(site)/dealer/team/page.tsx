@@ -1,21 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { MoreHorizontal, Edit, Mail, UserMinus, UserPlus, Search } from "lucide-react";
+import { Edit, Mail, UserMinus, UserPlus, Search } from "lucide-react";
+import { useSession } from "next-auth/react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -25,30 +14,38 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 
 import { getUsers } from "./actions";
-import { searchMap } from "./utils";
 import { setUsers } from "../../../redux/usersSlice";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import AddNewModal from "./components/AddNewModal";
 import EditUserModal from "./components/EditUserModal";
 import InviteModal from "./components/InviteModal";
 import RemoveUserModal from "./components/RemoveUserModal";
-import { IGetAndSetLeads } from "../leads/types";
 import { IUser } from "../types";
+import { CircularCheckbox } from "@/components/ui/circular-checkbox";
 
 const columnMap = {
   email: "Email",
-  make: "Make",
   name: "Full Name",
   role: "Role",
   status: "Status",
 };
 
-const columnOrder = ["name", "email", "status", "role"];
+const columnOrder = ["name", "email", "role", "status"];
+
+// ✅ Define searchable fields (like in Listings)
+const searchMap = {
+  name: "Name",
+  email: "Email",
+  role: "Role",
+};
 
 const Team = () => {
+  // ✅ Get current session to check if user is selecting themselves
+  const { data: session } = useSession();
+  const currentUserId = session?.user?.id;
+
   // Modal state
   const [activeRow, setActiveRow] = useState<IUser | undefined>(undefined);
   const [showAddNewModal, setShowAddNewModal] = useState(false);
@@ -64,30 +61,44 @@ const Team = () => {
   const [displayData, setDisplayData] = useState<IUser[]>([]);
   const [paginateTo, setPaginateTo] = useState<number>(1);
   const [search, setSearch] = useState("");
-  const [searchKeys, setSearchKeys] = useState<string[]>([]);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchKeys, setSearchKeys] = useState<string[]>(Object.keys(searchMap));
   const [sortBy, _] = useState({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (users.length === 0) {
-      getAndSetUsers({ page: currentPage, search, searchKeys, sortBy });
-    }
-  }, [users]);
+  // Selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
+  const isSingleSelection = selectedIds.size === 1;
+  
+  // ✅ Check if the selected user is the current user
+  const selectedRow = isSingleSelection ? getFirstSelectedRow() : undefined;
+  const isSelectingSelf = selectedRow?.id === currentUserId;
+
+  // Debounce search
   useEffect(() => {
-    if (users.length > 0) {
-      const newDisplayData = users.map((d) => {
-        const obj = Object.assign({}, d);
-        return obj;
-      });
-      setDisplayData(newDisplayData);
-    }
+    const t = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  // ✅ Fetch users on mount and when search/page changes
+  useEffect(() => {
+    getAndSetUsers({ page: currentPage, search: debouncedSearch, searchKeys, sortBy });
+  }, [currentPage, debouncedSearch]);
+
+  // ✅ Update display data whenever users Redux state changes
+  useEffect(() => {
+    setDisplayData(users);
   }, [users]);
 
   useEffect(() => {
     if (paginateTo) {
-      getAndSetUsers({ page: paginateTo, search, searchKeys, sortBy });
+      setCurrentPage(paginateTo);
     }
   }, [paginateTo]);
 
@@ -96,220 +107,308 @@ const Team = () => {
     search,
     searchKeys,
     sortBy,
-  }: IGetAndSetLeads) => {
-    const { currentPage, data, totalCount, totalPages } = await getUsers({
-      page,
-      search,
-      searchKeys,
-      sortBy,
-    });
+  }: {
+    page?: number;
+    search?: string;
+    searchKeys?: string[];
+    sortBy?: any;
+  }) => {
+    setIsLoading(true);
+    try {
+      const { currentPage, data, totalCount, totalPages } = await getUsers({
+        page,
+        search,
+        searchKeys,
+        sortBy,
+      });
 
-    currentPage && setCurrentPage(currentPage);
-    data && dispatch(setUsers(data));
-    totalCount && setTotalCount(totalCount);
-    totalPages && setTotalPages(totalPages);
+      currentPage && setCurrentPage(currentPage);
+      data && dispatch(setUsers(data));
+      totalCount !== undefined && setTotalCount(totalCount);
+      totalPages !== undefined && setTotalPages(totalPages);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allIds = new Set(displayData.map((row: IUser) => row.id));
+      setSelectedIds(allIds);
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleSelectRow = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelectedIds(next);
+  };
+
+  const isAllSelected =
+    displayData.length > 0 && selectedIds.size === displayData.length;
+
+  function getFirstSelectedRow() {
+    const firstId = Array.from(selectedIds)[0];
+    return displayData.find((row: IUser) => row.id === firstId);
+  }
+
+  const handleEditUser = () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+    setActiveRow(row);
+    setShowEditUserModal(true);
+  };
+
+  const handleResendInvite = () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+    setActiveRow(row);
+    setShowInviteModal(true);
+  };
+
+  const handleRemoveUser = () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+    setActiveRow(row);
+    setShowRemoveUserModal(true);
+  };
+
+  const renderStatusBadge = (status?: string | null) => {
+    if (!status || status === "Not Verified" || status === "Email Verification Pending") {
+      return (
+        <span className="inline-flex items-center px-4 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
+          PENDING
+        </span>
+      );
+    }
+
+    const label = status.toUpperCase();
+    let classes = "inline-flex items-center px-4 py-1 text-xs font-semibold rounded-full";
+
+    if (label === "ACTIVE") {
+      classes += " bg-[#10B981] text-white";
+    } else if (label === "INACTIVE") {
+      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+    } else {
+      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+    }
+
+    return <span className={classes}>{label}</span>;
   };
 
   return (
-    <div className="space-y-4 mt-15">
-      {/* Header with Search and Add Button */}
-      <Card>
-        <CardContent className="flex items-center justify-between gap-4 pt-6">
-          {/* Search with filters */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Search team members..."
-                  className="pl-10"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      getAndSetUsers({
-                        page: currentPage,
-                        search,
-                        searchKeys,
-                        sortBy,
-                      });
-                    }
-                  }}
-                />
-              </div>
-            </PopoverTrigger>
-            <PopoverContent className="w-64">
-              <div className="space-y-4">
-                <h4 className="font-medium text-sm">Search in:</h4>
-                <div className="space-y-2">
-                  {Object.entries(searchMap).map(([key, val]) => (
-                    <div key={key} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={key}
-                        checked={searchKeys.includes(key)}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setSearchKeys([...searchKeys, key]);
-                          } else {
-                            const searchKeysCopy = [...searchKeys];
-                            const matchIdx = searchKeysCopy.findIndex(
-                              (k) => key === k
-                            );
-                            searchKeysCopy.splice(matchIdx, 1);
-                            setSearchKeys(searchKeysCopy);
-                          }
-                        }}
-                      />
-                      <label
-                        htmlFor={key}
-                        className="text-sm font-normal cursor-pointer"
-                      >
-                        {val}
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+    <div className="space-y-4 mt-6">
+      {/* Header bar */}
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl dark:bg-[#282828] dark:border-[#424242]">
+        <CardContent className="flex items-center justify-between gap-4 pt-5 pb-5">
+          {/* Search */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
+            <Input
+              placeholder="Search by name, email, or role..."
+              className="pl-11 h-11 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
 
-          {/* Add New Member Button */}
-          <Button onClick={() => setShowAddNewModal(true)}>
-            <UserPlus className="mr-2 h-4 w-4" />
-            Add New Member
-          </Button>
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!isSingleSelection}
+              onClick={handleEditUser}
+              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Edit className="h-4 w-4" />
+              Edit User
+            </Button>
+
+            {/* ✅ Disable if selecting self */}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!isSingleSelection || isSelectingSelf}
+              onClick={handleResendInvite}
+              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
+              title={isSelectingSelf ? "You cannot resend invite to yourself" : ""}
+            >
+              <Mail className="h-4 w-4" />
+              Resend Invite
+            </Button>
+
+            {/* ✅ Disable if selecting self */}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!isSingleSelection || isSelectingSelf}
+              onClick={handleRemoveUser}
+              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
+              title={isSelectingSelf ? "You cannot remove yourself" : ""}
+            >
+              <UserMinus className="h-4 w-4" />
+              Remove User
+            </Button>
+
+            <Button
+              onClick={() => setShowAddNewModal(true)}
+              className="h-11 rounded-xl bg-[#008CFF] text-white text-sm font-medium px-4 flex items-center gap-2 hover:bg-[#0077DD]"
+            >
+              <UserPlus className="h-4 w-4" />
+              Add New Member
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
       {/* Table */}
-      {displayData.length > 0 && (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
-                  {columnOrder.map((key) => (
-                    <TableHead key={key}>
-                      {columnMap[key as keyof typeof columnMap]}
-                    </TableHead>
-                  ))}
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {displayData.map((row: IUser, index: number) => (
-                  <TableRow key={row.id || index}>
-                    <TableCell>{index + 1}</TableCell>
-                    {columnOrder.map((key) => (
-                      <TableCell key={key}>
-                        {key === "status" ? (
-                          <Badge
-                            variant={
-                              row[key as keyof IUser] === "active"
-                                ? "default"
-                                : "secondary"
-                            }
-                          >
-                            {row[key as keyof IUser] as string === null ? "Not Verified" : (row[key as keyof IUser] as string)}
-                          </Badge>
-                        ) : (
-                          (row[key as keyof IUser] as string)
-                        )}
-                      </TableCell>
-                    ))}
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowEditUserModal(true);
-                            }}
-                          >
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit User
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowInviteModal(true);
-                            }}
-                          >
-                            <Mail className="mr-2 h-4 w-4" />
-                            Resend Invite
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setActiveRow(row);
-                              setShowRemoveUserModal(true);
-                            }}
-                            className="text-destructive"
-                          >
-                            <UserMinus className="mr-2 h-4 w-4" />
-                            Remove User
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-
-            {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 border-t">
-              <div className="text-sm text-muted-foreground">
-                Showing {displayData.length} of {totalCount} results
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (currentPage > 1) {
-                      setPaginateTo(currentPage - 1);
-                    }
-                  }}
-                  disabled={currentPage === 1}
-                >
-                  Previous
-                </Button>
-                <span className="text-sm">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (currentPage < totalPages) {
-                      setPaginateTo(currentPage + 1);
-                    }
-                  }}
-                  disabled={currentPage === totalPages}
-                >
-                  Next
-                </Button>
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl dark:bg-[#282828] dark:border-[#424242]">
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">
+                Loading...
               </div>
             </div>
-          </CardContent>
-        </Card>
-      )}
+          ) : displayData.length > 0 ? (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b border-[#E5E7EB] bg-[#F9FAFB] dark:bg-[#333333] dark:border-[#424242]">
+                    <TableHead className="w-10 px-6">
+                      <CircularCheckbox
+                        checked={isAllSelected}
+                        onCheckedChange={handleSelectAll}
+                      />
+                    </TableHead>
+                    {columnOrder.map((key) => (
+                      <TableHead
+                        key={key}
+                        className="text-xs font-medium text-[#6B7280] py-3 px-6 dark:text-[#737373]"
+                      >
+                        {columnMap[key as keyof typeof columnMap]}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {displayData.map((row: IUser, index: number) => {
+                    const isSelected = selectedIds.has(row.id);
+                    const isCurrentUser = row.id === currentUserId;
+                    
+                    return (
+                      <TableRow
+                        key={row.id || index}
+                        className={`border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e] ${
+                          isCurrentUser ? "bg-blue-50 dark:bg-blue-900/10" : ""
+                        }`}
+                      >
+                        <TableCell className="px-6">
+                          <CircularCheckbox
+                            checked={isSelected}
+                            onCheckedChange={(checked: any) =>
+                              handleSelectRow(row.id, checked)
+                            }
+                          />
+                        </TableCell>
+                        {columnOrder.map((key) => (
+                          <TableCell
+                            key={key}
+                            className="whitespace-nowrap text-sm text-[#111827] py-3 px-6 dark:text-white"
+                          >
+                            {key === "name" && isCurrentUser ? (
+                              <span className="flex items-center gap-2">
+                                {row[key as keyof IUser] as string}
+                                <span className="text-xs text-blue-600 dark:text-blue-400 font-semibold">(You)</span>
+                              </span>
+                            ) : key === "status" ? (
+                              renderStatusBadge(row[key as keyof IUser] as string)
+                            ) : (
+                              (row[key as keyof IUser] as string) ?? "—"
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+
+              {/* Pagination */}
+              <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E7EB] bg-white rounded-b-2xl dark:bg-[#282828] dark:border-[#424242]">
+                <div className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">
+                  Showing {displayData.length} of {totalCount} entries
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (currentPage > 1) {
+                        setPaginateTo(currentPage - 1);
+                      }
+                    }}
+                    disabled={currentPage === 1}
+                    className="h-8 rounded-lg px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  >
+                    Prev
+                  </Button>
+                  <span className="text-xs text-white px-3 py-1 rounded-md bg-[#008CFF]">
+                    {currentPage}
+                  </span>
+                  <span className="text-xs mr-1 text-[#6B7280] dark:text-[#B1B1B1]">
+                    of {totalPages || 1}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (currentPage < totalPages) {
+                        setPaginateTo(currentPage + 1);
+                      }
+                    }}
+                    disabled={currentPage === totalPages}
+                    className="h-8 rounded-lg px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12">
+              <p className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">
+                {search ? "No team members found matching your search." : "No team members found."}
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Modals */}
       {showAddNewModal && (
-        <AddNewModal setShowAddNewModal={setShowAddNewModal} users={users} />
+        <AddNewModal
+          setShowAddNewModal={setShowAddNewModal}
+          users={users}
+          onSuccess={() => {
+            getAndSetUsers({ page: currentPage, search: debouncedSearch, searchKeys, sortBy });
+          }}
+        />
       )}
       {showEditUserModal && (
         <EditUserModal
           row={activeRow}
           setShowEditUserModal={setShowEditUserModal}
           users={users}
+          onSuccess={() => {
+            getAndSetUsers({ page: currentPage, search: debouncedSearch, searchKeys, sortBy });
+          }}
         />
       )}
       {showInviteModal && (
@@ -320,6 +419,10 @@ const Team = () => {
           row={activeRow}
           setShowRemoveUserModal={setShowRemoveUserModal}
           users={users}
+          onSuccess={() => {
+            getAndSetUsers({ page: currentPage, search: debouncedSearch, searchKeys, sortBy });
+            setSelectedIds(new Set());
+          }}
         />
       )}
     </div>
