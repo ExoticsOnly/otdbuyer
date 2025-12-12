@@ -9,15 +9,15 @@ export default withAuth(
     const token = req.nextauth.token;
 
     console.log("Middleware Pathname:", pathname);
-    console.log("Middleware Search Params:", searchParams); // Add this
-    console.log("Full URL:", req.nextUrl.href); // Add this
+    console.log("Middleware Search Params:", searchParams);
+    console.log("Full URL:", req.nextUrl.href);
 
     const role =
       typeof token?.role === "string" ? token.role.toUpperCase() : undefined;
 
     const userId = token?.userId as string | undefined;
 
-    // 1) Logged in but missing user id or role -> always go to dealer step 3
+    // 1) Logged in but missing user id or role -> always go to dealer step 1
     if (token && !role && !pathname.startsWith("/auth")) {
       return NextResponse.redirect(
         new URL("/auth/signup/dealer?step=1", req.url)
@@ -35,8 +35,13 @@ export default withAuth(
       return NextResponse.redirect(new URL("/", req.url));
     }
 
-    // Block non-users from user routes
-    if (pathname.startsWith("/user") && !isUser && !isDealer) {
+    // Block non-dealers/non-admins from dealer routes
+    if (pathname.startsWith("/dealer") && !isDealer && !isAdmin) {
+      return NextResponse.redirect(new URL("/", req.url));
+    }
+
+    // Block non-users/non-admins from user routes (UPDATED)
+    if (pathname.startsWith("/user") && !isUser && !isAdmin) {
       return NextResponse.redirect(new URL("/", req.url));
     }
 
@@ -79,6 +84,7 @@ export const config = {
     "/",
     "/user/:path*",
     "/admin/:path*",
+    "/dealer/:path*",
     "/find-your-car/:path*",
     "/sell-your-car/:path*",
     "/dashboard/:path*",
