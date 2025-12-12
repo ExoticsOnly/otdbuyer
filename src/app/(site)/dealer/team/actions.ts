@@ -405,7 +405,7 @@ export async function deleteUser(id: string) {
         },
         data: {
           userId: null,
-          status: "UNASSIGNED", // Optional: update status to indicate unassigned
+          status: "NEW", // Optional: update status to indicate unassigned
         },
       });
 

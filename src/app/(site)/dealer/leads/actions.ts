@@ -12,16 +12,42 @@ const getLeads = async ({
     let res;
 
     if (page && pageSize) {
-      res = await get("leads", {
-        params: { page, pageSize, search, searchKeys, sortBy },
+      // ✅ Build query string manually instead of using params object
+      const queryParams = new URLSearchParams({
+        page: page.toString(),
+        pageSize: pageSize.toString(),
       });
+
+      // ✅ Add search if it exists
+      if (search && search.trim().length > 0) {
+        queryParams.append('search', search.trim());
+        
+        // ✅ Add searchKeys
+        if (searchKeys && Array.isArray(searchKeys) && searchKeys.length > 0) {
+          queryParams.append('searchKeys', searchKeys.join(','));
+        }
+      }
+
+      // ✅ Add sortBy params
+      if (sortBy && Object.keys(sortBy).length > 0) {
+        Object.entries(sortBy).forEach(([key, value]) => {
+          queryParams.append(`sortBy_${key}`, value as string);
+        });
+      }
+
+      console.log('🔍 Query string:', queryParams.toString());
+
+      // ✅ Call API with query string
+      res = await get(`leads?${queryParams.toString()}`);
     } else {
       res = await get("leads");
     }
 
     return res.data;
   } catch (err) {
+    console.error('❌ Error in getLeads:', err);
     dispatchNotification({ message: (err as Error)?.message, type: "ERROR" });
+    return { data: [], totalCount: 0, totalPages: 0, currentPage: 1 };
   }
 };
 
@@ -37,6 +63,7 @@ const putAssignedLead = async ({ formData }: any) => {
     return res.data;
   } catch (err) {
     dispatchNotification({ message: (err as Error)?.message, type: "ERROR" });
+    throw err;
   }
 };
 
@@ -52,6 +79,7 @@ const getUsers = async (query = {}) => {
     return res.data;
   } catch (err) {
     dispatchNotification({ message: (err as Error)?.message, type: "ERROR" });
+    throw err;
   }
 };
 

@@ -1,47 +1,65 @@
-const searchMap = {
+// app/(site)/dealer/leads/utils.ts
+
+export const searchMap = {
+  name: "Name",
   email: "Email",
+  phone: "Phone",
+  year: "Year",
   make: "Make",
   model: "Model",
-  name: "Name",
-  priority: "Priority"
+  assignedTo: "Assigned To", // ✅ Added
+  status: "Status", // ✅ Added
+  priority: "Priority",
 };
 
-const sortByOptions = [
+export const sortByOptions = [
   {
     type: {
-      email: "desc",
+      createdAt: "desc",
     },
-    value: "Email (Last to First)",
+    value: "Newest First",
   },
   {
     type: {
-      email: "asc",
+      createdAt: "asc",
     },
-    value: "Email (First to Last)",
+    value: "Oldest First",
   },
   {
     type: {
       name: "asc",
     },
-    value: "Name (First To Last)",
+    value: "Name (A-Z)",
   },
   {
     type: {
       name: "desc",
     },
-    value: "Name (Last to First)",
+    value: "Name (Z-A)",
   },
   {
     type: {
-      make: "desc",
+      email: "asc",
     },
-    value: "Make (Z-A)",
+    value: "Email (A-Z)",
+  },
+  {
+    type: {
+      email: "desc",
+    },
+    value: "Email (Z-A)",
   },
   {
     type: {
       make: "asc",
     },
     value: "Make (A-Z)",
+  },
+  {
+    type: {
+      make: "desc",
+    },
+    value: "Make (Z-A)",
   },
   {
     type: {
@@ -69,27 +87,32 @@ const sortByOptions = [
   },
 ];
 
-const statusOptions = [
+export const statusOptions = [
   {
     key: 0,
-    text: "OPEN",
-    value: "open",
+    text: "NEW",
+    value: "NEW",
   },
   {
     key: 1,
-    text: "IN PROGRESS",
-    value: "in progress",
+    text: "ASSIGNED",
+    value: "ASSIGNED",
   },
   {
     key: 2,
     text: "CONTACTED",
-    value: "contacted",
+    value: "CONTACTED",
   },
   {
     key: 3,
+    text: "IN PROGRESS",
+    value: "IN PROGRESS",
+  },
+  {
+    key: 4,
     text: "CLOSED",
-    value: "closed",
+    value: "CLOSED",
   },
 ];
 
-export { searchMap, sortByOptions, statusOptions };
+export { searchMap as default };

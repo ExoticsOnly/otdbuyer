@@ -12,7 +12,10 @@ export async function GET(req: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1");
     const pageSize = parseInt(searchParams.get("pageSize") || "10");
     const search = searchParams.get("search");
+    const searchKeysParam = searchParams.get("searchKeys");
     const sortBy = searchParams.get("sortBy");
+
+    console.log('🔍 Leads API - Received:', { page, pageSize, search, searchKeysParam });
 
     if (isNaN(page) || page < 1) {
       return NextResponse.json(
@@ -32,16 +35,12 @@ export async function GET(req: NextRequest) {
     let queryFilters: any = {};
 
     if (context.role === "SALESPERSON") {
-      // ✅ SALESPERSON: Only see leads assigned to them
       queryFilters.userId = context.id;
     } else if (context.role === "DEALER" || context.role === "ADMIN") {
-      // ✅ DEALER/ADMIN: See all leads in their company
       queryFilters.companyId = context.companyId;
     } else if (context.role === "USER") {
-      // User: get leads only for their own listings
       queryFilters.userId = context.id;
     } else {
-      // Fallback: use companyId if available, otherwise userId
       if (context.companyId) {
         queryFilters.companyId = context.companyId;
       } else if (context.id) {
@@ -49,20 +48,74 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // ✅ Add search filters
-    if (search) {
-      queryFilters.OR = [
-        { email: { contains: search, mode: "insensitive" } },
-        { make: { contains: search, mode: "insensitive" } },
-        { model: { contains: search, mode: "insensitive" } },
-        { name: { contains: search, mode: "insensitive" } },
-        { priority: { contains: search, mode: "insensitive" } },
-      ];
+    // ✅ Add search filters with proper field type handling
+    if (search && search.trim().length > 0) {
+      const searchTerm = search.trim();
+      
+      // Parse searchKeys or use defaults
+      let searchKeys = ['name', 'email', 'phone', 'year', 'make', 'model', 'status', 'priority'];
+      if (searchKeysParam) {
+        searchKeys = searchKeysParam.split(',').map(k => k.trim()).filter(Boolean);
+      }
+
+      const searchConditions: any[] = [];
+
+      // ✅ Define which fields are strings vs integers
+      const stringFields = ['name', 'email', 'phone', 'make', 'model', 'status', 'priority'];
+      const intFields = ['year'];
+
+      searchKeys.forEach((key) => {
+        if (key === 'assignedTo') {
+          // ✅ Search in User relation
+          searchConditions.push({
+            User: {
+              name: {
+                contains: searchTerm,
+                mode: 'insensitive' as const,
+              },
+            },
+          });
+        } else if (stringFields.includes(key)) {
+          // ✅ String fields - use contains
+          searchConditions.push({
+            [key]: {
+              contains: searchTerm,
+              mode: 'insensitive' as const,
+            },
+          });
+        } else if (intFields.includes(key)) {
+          // ✅ Integer fields - check if search is a number, then use equals
+          const numValue = parseInt(searchTerm);
+          if (!isNaN(numValue)) {
+            searchConditions.push({
+              [key]: numValue,
+            });
+          }
+        }
+      });
+
+      // Only add OR clause if we have conditions
+      if (searchConditions.length > 0) {
+        queryFilters.OR = searchConditions;
+      }
     }
 
-    // ✅ Parse sortBy if provided
-    let orderBy: any = { createdAt: "desc" }; // default
-    if (sortBy) {
+    console.log('🔍 Where clause:', JSON.stringify(queryFilters, null, 2));
+
+    // ✅ Parse sortBy - handle both JSON format and sortBy_ params
+    let orderBy: any = { createdAt: "desc" };
+    
+    const sortByKeys = Array.from(searchParams.keys()).filter(k => k.startsWith('sortBy_'));
+    if (sortByKeys.length > 0) {
+      orderBy = {};
+      sortByKeys.forEach(key => {
+        const field = key.replace('sortBy_', '');
+        const value = searchParams.get(key);
+        if (value) {
+          orderBy[field] = value;
+        }
+      });
+    } else if (sortBy) {
       try {
         const parsedSortBy = JSON.parse(sortBy);
         if (parsedSortBy && typeof parsedSortBy === "object") {
@@ -72,6 +125,8 @@ export async function GET(req: NextRequest) {
         console.error("Invalid sortBy JSON:", e);
       }
     }
+
+    console.log('🔍 Order by:', orderBy);
 
     const [leads, totalCount] = await prisma.$transaction([
       prisma.leads.findMany({
@@ -94,7 +149,6 @@ export async function GET(req: NextRequest) {
           type: true,
           year: true,
           userId: true,
-          // ✅ Include User relation to show assigned person's name
           User: {
             select: {
               id: true,
@@ -112,6 +166,8 @@ export async function GET(req: NextRequest) {
 
     const totalPages = Math.ceil(totalCount / size);
 
+    console.log('✅ Found:', leads.length, 'Total:', totalCount, 'Pages:', totalPages);
+
     return NextResponse.json({
       currentPage,
       data: leads,
@@ -120,7 +176,7 @@ export async function GET(req: NextRequest) {
       totalPages,
     });
   } catch (err) {
-    console.error(err instanceof Error ? err.stack : err);
+    console.error("❌ Error in GET /api/leads:", err instanceof Error ? err.stack : err);
     return NextResponse.json({ message: err }, { status: 500 });
   }
 }
