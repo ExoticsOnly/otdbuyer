@@ -4,6 +4,7 @@ export type Menu = {
 	newTab?: boolean;
 	path?: string;
 	submenu?: Submenu[];
+	icon?: React.ReactNode;
 };
 
 export type Submenu = {

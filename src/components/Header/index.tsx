@@ -146,7 +146,14 @@ const Header = (style: object) => {
                           item?.path?.startsWith("#") && "menu-scroll"
                         )}
                       >
-                        {item?.title}
+                        <span className="flex items-center gap-2">
+                          {item?.icon && (
+                            <span className="h-4 w-4 flex items-center justify-center flex-shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                              {item.icon}
+                            </span>
+                          )}
+                          {item?.title}
+                        </span>
                       </NavigationMenuLink>
                     </Link>
                   </NavigationMenuItem>
@@ -233,11 +240,16 @@ const Header = (style: object) => {
                         rel={item?.newTab ? "noopener noreferrer" : ""}
                         onClick={() => setNavbarOpen(false)}
                         className={cn(
-                          "rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
+                          "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
                           pathUrl === item?.path &&
                             "bg-primary/10 text-primary dark:bg-primary/20"
                         )}
                       >
+                        {item?.icon && (
+                          <span className="h-5 w-5 flex items-center justify-center flex-shrink-0 [&>svg]:h-5 [&>svg]:w-5">
+                            {item.icon}
+                          </span>
+                        )}
                         {item?.title}
                       </Link>
                     )
