@@ -148,7 +148,7 @@ const Header = (style: object) => {
                       >
                         <span className="flex items-center gap-2">
                           {item?.icon && (
-                            <span className="h-4 w-4 flex items-center justify-center flex-shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <span className="h-4 w-4 flex items-center justify-center flex-shrink-0 -mt-0.5 [&>svg]:h-4 [&>svg]:w-4">
                               {item.icon}
                             </span>
                           )}
