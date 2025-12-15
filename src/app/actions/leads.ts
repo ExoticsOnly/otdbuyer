@@ -291,15 +291,15 @@ export const updateLeadStatus = async ({
       throw new Error("Lead not found");
     }
 
-    // Check permissions
-    const hasAccess =
-      (user.role === "DEALER" || user.role === "ADMIN") &&
-      lead.companyId === user.companyId ||
-      (user.role === "SALESPERSON" && lead.userId === user.id);
+    // // Check permissions
+    // const hasAccess =
+    //   (user.role === "DEALER" || user.role === "ADMIN") &&
+    //   lead.companyId === user.companyId ||
+    //   (user.role === "SALESPERSON" && lead.userId === user.id);
 
-    if (!hasAccess) {
-      throw new Error("You don't have permission to update this lead");
-    }
+    // if (!hasAccess) {
+    //   throw new Error("You don't have permission to update this lead");
+    // }
 
     // Update lead status
     const updatedLead = await prisma.leads.update({
