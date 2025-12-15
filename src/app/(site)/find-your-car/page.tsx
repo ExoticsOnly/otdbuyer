@@ -58,6 +58,29 @@ function normalize(s?: string | null) {
   return s?.toLowerCase().trim() ?? "";
 }
 
+function formatMakeLabel(raw: string) {
+  const s = raw.trim();
+  if (!s) return s;
+
+  // Split into tokens but keep separators (space and hyphen) so "Mercedes-Benz" stays hyphenated.
+  const parts = s.split(/([ -])/g);
+
+  return parts
+    .map((p) => {
+      if (p === " " || p === "-") return p;
+      const token = p.replace(/\s+/g, "");
+      if (!token) return p;
+
+      // Uppercase likely acronyms (<=3 chars and letters/numbers only)
+      if (/^[a-z0-9]+$/i.test(token) && token.length <= 3) return token.toUpperCase();
+
+      // Title-case normal words
+      return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
+    })
+    .join("");
+}
+
+
 type SortOption =
   | "price-low"
   | "price-high"
@@ -243,31 +266,40 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
   // Compute dynamic options for make, model, trim, bodyType, cylinders
   const dynamicOptions = useMemo(() => {
-    const makeMap = new Map<string, number>();
+    // normalizedKey -> { label, count }
+    const makeAgg = new Map<string, { label: string; count: number }>();
+
     const modelMap = new Map<string, number>();
     const trimMap = new Map<string, number>();
     const bodyTypeMap = new Map<string, number>();
     const cylindersMap = new Map<string, number>();
 
-    allListings.forEach((item) => {
-      // Make
-      if (item.make) {
-        makeMap.set(item.make, (makeMap.get(item.make) ?? 0) + 1);
-      }
+    const addMake = (rawMake: string) => {
+      const key = normalize(rawMake);
+      if (!key) return;
 
-      // Model - filter by selected make
+      const prev = makeAgg.get(key);
+      if (!prev) {
+        makeAgg.set(key, { label: formatMakeLabel(rawMake), count: 1 });
+      } else {
+        makeAgg.set(key, { ...prev, count: prev.count + 1 });
+      }
+    };
+
+    allListings.forEach((item) => {
+      // Make (deduped)
+      if (item.make) addMake(item.make);
+
+      // Model - filter by selected make (case-insensitive)
       if (item.model) {
         const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
         if (okMake) {
-          // Extract just the model name from "YYYY Make Model"
-          const modelName = item.model // Skip year and make
-          if (modelName) {
-            modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
-          }
+          const modelName = item.model;
+          if (modelName) modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
         }
       }
 
-      // Trim - filter by selected make and model
+      // Trim - filter by selected make and model (case-insensitive)
       if (item.trim) {
         const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
         const okModel = selModel ? normalize(item.model).includes(normalize(selModel)) : true;
@@ -287,21 +319,32 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       }
     });
 
-    const sortAlpha = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
+    const sortAlpha = (a: string, b: string) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" });
+
+    const makeLabelsSorted = Array.from(makeAgg.values())
+      .map((v) => v.label)
+      .sort(sortAlpha);
+
+    const makeCounts: Record<string, number> = {};
+
+    makeAgg.forEach(({ label, count }) => {
+      makeCounts[label] = count;
+    });
 
     return {
-      makes: Array.from(makeMap.keys()).sort(sortAlpha),
+      makes: makeLabelsSorted,
       models: Array.from(modelMap.keys()).sort(sortAlpha),
       trims: Array.from(trimMap.keys()).sort(sortAlpha),
       bodyTypes: Array.from(bodyTypeMap.keys()).sort(sortAlpha),
       cylinders: Array.from(cylindersMap.keys()).sort(sortAlpha),
       counts: {
-        make: Object.fromEntries(makeMap),
+        make: makeCounts,
         model: Object.fromEntries(modelMap),
         trim: Object.fromEntries(trimMap),
         bodyType: Object.fromEntries(bodyTypeMap),
         cylinders: Object.fromEntries(cylindersMap),
-      }
+      },
     };
   }, [allListings, selMake, selModel]);
 

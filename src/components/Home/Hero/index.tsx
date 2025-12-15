@@ -20,6 +20,23 @@ import { Search, Sparkles } from "lucide-react";
 // Helper function to normalize strings for comparison
 const normalize = (s?: string | null) => s?.toLowerCase().trim() ?? "";
 
+function formatMakeLabel(raw: string) {
+  const s = raw.trim();
+  if (!s) return s;
+
+  const parts = s.split(/([ -])/g); // keep spaces/hyphens
+  return parts
+    .map((p) => {
+      if (p === " " || p === "-") return p;
+      const token = p.trim();
+      if (!token) return p;
+
+      if (/^[a-z0-9]+$/i.test(token) && token.length <= 3) return token.toUpperCase();
+      return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
+    })
+    .join("");
+}
+
 const Hero = () => {
   const [aiInput, setAiInput] = useState('');
   const [condition, setCondition] = useState('');
@@ -57,26 +74,41 @@ const Hero = () => {
   }, []);
 
   // Compute dynamic makes
+  // Compute dynamic makes (deduped case-insensitively)
   const availableMakes = useMemo(() => {
-    const makeMap = new Map<string, number>();
-    
+    const makeAgg = new Map<string, { label: string; count: number }>();
+
     allListings.forEach((item) => {
-      if (item.make) {
-        makeMap.set(item.make, (makeMap.get(item.make) ?? 0) + 1);
+      if (!item.make) return;
+
+      const key = normalize(item.make);
+      if (!key) return;
+
+      const prev = makeAgg.get(key);
+      if (!prev) {
+        makeAgg.set(key, { label: formatMakeLabel(item.make), count: 1 });
+      } else {
+        makeAgg.set(key, { ...prev, count: prev.count + 1 });
       }
     });
 
-    return Array.from(makeMap.keys()).sort((a, b) => 
-      a.localeCompare(b, undefined, { sensitivity: "base" })
-    );
+    const items = Array.from(makeAgg.entries()).map(([value, v]) => ({
+      value,          // normalized make, e.g. "mercedes-benz"
+      label: v.label, // display label, e.g. "Mercedes-Benz"
+      count: v.count,
+    }));
+
+    items.sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }));
+    return items;
   }, [allListings]);
+
 
   // Compute dynamic models based on selected make
   const availableModels = useMemo(() => {
     if (!make) return [];
 
     const modelMap = new Map<string, number>();
-    
+
     allListings.forEach((item) => {
       if (normalize(item.make) === normalize(make) && item.model) {
         // Extract model name (item.model might be "YYYY Make Model")
@@ -87,7 +119,7 @@ const Hero = () => {
       }
     });
 
-    return Array.from(modelMap.keys()).sort((a, b) => 
+    return Array.from(modelMap.keys()).sort((a, b) =>
       a.localeCompare(b, undefined, { sensitivity: "base" })
     );
   }, [allListings, make]);
@@ -96,9 +128,9 @@ const Hero = () => {
   useEffect(() => {
     if (make) {
       // Check if current model is still valid for the new make
-      const isModelValid = availableModels.length > 0 && 
+      const isModelValid = availableModels.length > 0 &&
         availableModels.some(m => normalize(m) === normalize(model));
-      
+
       if (!isModelValid) {
         setModel('');
       }
@@ -192,22 +224,22 @@ const Hero = () => {
                   </Select>
 
                   {/* Make - Dynamic */}
-                  <Select 
-                    value={make} 
+                  <Select
+                    value={make}
                     onValueChange={(value) => {
-                      setMake(value);
-                      // Model will be reset automatically by useEffect
+                      setMake(value); // now this will be normalized like "bmw"
                     }}
                     disabled={isLoadingListings}
                   >
                     <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
                       <SelectValue placeholder={isLoadingListings ? "Loading..." : "Any Makes"} />
                     </SelectTrigger>
+
                     <SelectContent className="max-h-[300px]">
                       {availableMakes.length > 0 ? (
-                        availableMakes.map((makeName) => (
-                          <SelectItem key={makeName} value={makeName}>
-                            {makeName}
+                        availableMakes.map((m) => (
+                          <SelectItem key={m.value} value={m.value}>
+                            {m.label}
                           </SelectItem>
                         ))
                       ) : (
@@ -218,23 +250,24 @@ const Hero = () => {
                     </SelectContent>
                   </Select>
 
+
                   {/* Model - Dynamic and dependent on Make */}
-                  <Select 
-                    value={model} 
+                  <Select
+                    value={model}
                     onValueChange={setModel}
                     disabled={!make || isLoadingListings || availableModels.length === 0}
                   >
                     <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
-                      <SelectValue 
+                      <SelectValue
                         placeholder={
-                          !make 
-                            ? "Select Make first" 
-                            : isLoadingListings 
-                            ? "Loading..." 
-                            : availableModels.length === 0 
-                            ? "No models available"
-                            : "Any Models"
-                        } 
+                          !make
+                            ? "Select Make first"
+                            : isLoadingListings
+                              ? "Loading..."
+                              : availableModels.length === 0
+                                ? "No models available"
+                                : "Any Models"
+                        }
                       />
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">

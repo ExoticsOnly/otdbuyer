@@ -19,7 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
-
+import ContactModal from "./components/ContactModal";
 import { formatDate } from "@/utils/format";
 import { getLeads, getUsers } from "./actions";
 import { IGetAndSetLeads } from "./types";
@@ -134,7 +134,7 @@ const Leads = () => {
   const [sortBy, setSortBy] = useState<Record<string, string | undefined>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-
+  const [showContactModal, setShowContactModal] = useState(false);
   // selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -263,7 +263,8 @@ const Leads = () => {
   const handleContact = () => {
     const row = getFirstSelectedRow();
     if (!row) return;
-    console.log("Contact lead", row.id);
+    setActiveRow(row);
+    setShowContactModal(true);
   };
 
   const handleFollowUp = () => {
@@ -273,12 +274,12 @@ const Leads = () => {
     setShowScheduleModal(true);
   };
 
-  const handleAssign = () => {
-    const row = getFirstSelectedRow();
-    if (!row) return;
-    setActiveRow(row);
-    setShowAssignModal(true);
-  };
+  // const handleAssign = () => {
+  //   const row = getFirstSelectedRow();
+  //   if (!row) return;
+  //   setActiveRow(row);
+  //   setShowAssignModal(true);
+  // };
 
   return (
     <div className="space-y-4 mt-6">
@@ -320,7 +321,7 @@ const Leads = () => {
               <FollowUpIcon />
               Follow Up
             </Button>
-
+{/* 
             <Button
               variant="outline"
               size="sm"
@@ -330,7 +331,7 @@ const Leads = () => {
             >
               <AssignIcon />
               Assign Leads
-            </Button>
+            </Button> */}
 
             {/* Sort By */}
             <Popover>
@@ -489,6 +490,12 @@ const Leads = () => {
       )}
 
       {/* Modals */}
+      {showContactModal && (
+        <ContactModal
+          row={activeRow}
+          setShowContactModal={setShowContactModal}
+        />
+      )}
       {showAssignModal && (
         <AssignModal
           row={activeRow}
@@ -502,6 +509,7 @@ const Leads = () => {
           setShowScheduleModal={setShowScheduleModal}
         />
       )}
+
     </div>
   );
 };

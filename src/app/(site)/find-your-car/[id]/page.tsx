@@ -378,7 +378,7 @@ function IndividualListing({ data }: { data: any }) {
                           href={`https://m.me/${data.facebookPageId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                          className="w-10 h-10 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
                           title="Chat on Messenger"
                         >
                           <Image
@@ -397,7 +397,7 @@ function IndividualListing({ data }: { data: any }) {
                           href={`https://wa.me/${data.whatsappBusinessNumber}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
+                          className="w-10 h-10 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
                           title="Chat on WhatsApp"
                         >
                           <Image

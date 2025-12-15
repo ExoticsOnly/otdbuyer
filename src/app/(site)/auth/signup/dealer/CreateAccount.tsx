@@ -517,7 +517,7 @@ const CreateAccount = ({
             </Button>
 
             {/* Sign In Link */}
-            <p className="font-outfit text-xs font-medium leading-4 text-black dark:text-foreground">
+            <p className="font-outfit text-xs text-center font-medium leading-4 text-black dark:text-foreground">
               Already have an account?{" "}
               <a href="/auth/signin" className="text-[#008CFF] hover:underline">
                 Sign in
