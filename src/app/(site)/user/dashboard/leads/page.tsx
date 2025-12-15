@@ -274,12 +274,12 @@ const Leads = () => {
     setShowScheduleModal(true);
   };
 
-  const handleAssign = () => {
-    const row = getFirstSelectedRow();
-    if (!row) return;
-    setActiveRow(row);
-    setShowAssignModal(true);
-  };
+  // const handleAssign = () => {
+  //   const row = getFirstSelectedRow();
+  //   if (!row) return;
+  //   setActiveRow(row);
+  //   setShowAssignModal(true);
+  // };
 
   return (
     <div className="space-y-4 mt-6">

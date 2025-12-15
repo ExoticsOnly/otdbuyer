@@ -24,6 +24,11 @@ export async function PUT(req: NextRequest) {
 
     const { id, ...updateData } = leadData;
 
+    // If follow-up is being scheduled/updated, force status to Follow-Up.
+    if (updateData.followupDate) {
+      updateData.status = "Follow-Up";
+    }
+
     const updatedLead = await prisma.leads.update({
       where: { id: parseInt(id) },
       data: updateData,

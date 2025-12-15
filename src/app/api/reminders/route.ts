@@ -34,14 +34,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validate date is in the future
+    // // Validate date is in the future
     const scheduleDate = new Date(followUpDate);
-    if (scheduleDate <= new Date()) {
-      return NextResponse.json(
-        { error: "Follow-up date must be in the future" },
-        { status: 400 }
-      );
-    }
+    // if (scheduleDate <= new Date()) {
+    //   return NextResponse.json(
+    //     { error: "Follow-up date must be in the future" },
+    //     { status: 400 }
+    //   );
+    // }
 
     // Create reminder
     const reminder = await prisma.followUpReminder.create({

@@ -17,11 +17,13 @@
     @apply text-3xl font-bold text-gray-900;
   }
 
-  /* FIXED: Exclude theme toggle and radio buttons from global button styles */
-  button:not([role="radio"]):not([data-radix-collection-item]):not(.theme-toggle) {
-    border-radius: 30px;
-    padding: 12px 24px 12px 24px;
-  }
+button:not([role="radio"], [data-radix-collection-item], .theme-toggle, .rdp-button, .rdp-day_button, .rdp-nav_button) {
+  border-radius: 30px;
+  padding: 12px 24px;
+}
+
+
+
   
   /* Force theme toggle to keep its padding */
   button.theme-toggle {
@@ -134,6 +136,8 @@ main {
     scrollbar-width: none; /* Firefox */
   }
 }
+
+
 
 /* ========= Third Party Plugins CSS ========== */
 .ql-toolbar.ql-snow {
@@ -289,31 +293,68 @@ main {
   margin-top: 0 !important;
 } */
 
-/* Compact shadcn calendar just in ScheduleModal */
-.shadcn-calendar {
-  width: 260px;
-  padding: 8px;
+/* Mini calendar styles - more compact */
+.calendar-mini {
+  font-size: 0.7rem;
+  max-width: 280px;
 }
 
-.shadcn-calendar .rdp {
-  width: 100%;
-  max-width: 260px;
+.calendar-mini .rdp-months {
+  gap: 0;
 }
 
-.shadcn-calendar .rdp-months {
-  width: 100%;
-  max-width: 260px;
-}
-
-.shadcn-calendar .rdp-month {
+.calendar-mini .rdp-month {
+  margin: 0;
+  padding: 0.5rem;
   width: 100%;
 }
 
-.shadcn-calendar .rdp-table {
-  width: 100%;
-  table-layout: fixed;
+.calendar-mini .rdp-caption {
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
-.shadcn-calendar .rdp-cell {
+.calendar-mini .rdp-caption_label {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.calendar-mini .rdp-nav {
+  gap: 0.25rem;
+}
+
+.calendar-mini .rdp-nav_button {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.calendar-mini .rdp-head_cell {
+  font-size: 0.65rem;
+  padding: 0.25rem 0;
+  font-weight: 500;
+  width: 2rem;
+}
+
+.calendar-mini .rdp-cell {
   padding: 0;
+  width: 2rem;
+  height: 2rem;
+}
+
+.calendar-mini .rdp-button {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.7rem;
+  padding: 0;
+}
+
+.calendar-mini .rdp-day_selected {
+  font-weight: 600;
+}
+
+.calendar-mini .rdp-table {
+  max-width: 100%;
 }
