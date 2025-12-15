@@ -319,7 +319,7 @@ const Signup = () => {
 		  {step === 6 && <PaymentMethod {...{ plan }} />}
 		</Layout>
 	  )}
-	  <FooterWrapper />
+	  {/* <FooterWrapper /> */}
 	</>
   );
 };
