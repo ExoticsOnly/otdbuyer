@@ -330,7 +330,8 @@ const Leads = () => {
   return (
     <div className="space-y-4 mt-6">
       {/* Header bar */}
-      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl dark:bg-[#282828] dark:border-[#424242]">
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
+
         <CardContent className="flex items-center justify-between gap-4 pt-5 pb-5">
           {/* Search */}
           <div className="relative flex-1 max-w-md">
@@ -436,7 +437,8 @@ const Leads = () => {
 
       {/* Table */}
       {displayData.length > 0 && (
-        <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl dark:bg-[#282828] dark:border-[#424242]">
+     <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
+
           <CardContent className="p-0">
             <Table>
               <TableHeader>
