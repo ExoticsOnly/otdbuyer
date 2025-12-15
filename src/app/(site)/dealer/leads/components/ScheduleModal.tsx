@@ -100,12 +100,19 @@ const ScheduleModal = ({ row, setShowScheduleModal }: any) => {
     return t;
   }, []);
 
+  
   const buildScheduledAt = (d: Date, t: string) => {
-    const [hh, mm] = t.split(":");
+    // time input should be "HH:mm" [web:236]
+    const match = /^(\d{2}):(\d{2})$/.exec(t || "");
+    const hh = match ? Number(match[1]) : 0;
+    const mm = match ? Number(match[2]) : 0;
+
     const scheduledAt = new Date(d);
-    scheduledAt.setHours(Number(hh), Number(mm), 0, 0);
+    scheduledAt.setHours(hh, mm, 0, 0);
+
     return scheduledAt;
   };
+
 
   const onClick = async () => {
     if (!date) {
@@ -175,7 +182,10 @@ const ScheduleModal = ({ row, setShowScheduleModal }: any) => {
 
   const triggerText = useMemo(() => {
     if (!date) return null;
+
     const scheduledAt = buildScheduledAt(date, time);
+    if (Number.isNaN(scheduledAt.getTime())) return "Pick a date";
+
     return format(scheduledAt, "PPP p");
   }, [date, time]);
 
