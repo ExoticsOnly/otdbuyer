@@ -103,7 +103,7 @@ const FacebookSettings = () => {
               placeholder="Enter your Facebook Page ID or username"
               className='w-full rounded-[10px] border border-stroke bg-gray-2 px-5.5 py-3.5 font-satoshi text-base font-medium text-dark outline-none transition placeholder:text-dark-5 focus:border-primary disabled:cursor-not-allowed disabled:bg-gray-2 disabled:text-dark-5 dark:border-stroke-dark dark:bg-white/5 dark:text-white dark:placeholder:text-dark-6 dark:focus:border-primary'
             />
-            <p className="mt-3 font-satoshi text-sm text-dark-5 dark:text-dark-6">
+            <p className="mt-3 font-satoshi text-sm text-black dark:text-dark-6">
               Enter your Facebook Page username (e.g., "yourpage") or Page ID. This will be used for the Messenger button on your listings.
             </p>
             {facebookPageId && (
@@ -118,7 +118,7 @@ const FacebookSettings = () => {
             <h4 className="mb-3 font-satoshi text-base font-semibold text-dark dark:text-white">
               How to find your Facebook Page ID:
             </h4>
-            <ol className="list-decimal list-inside space-y-2 font-satoshi text-sm text-dark-5 dark:text-dark-6">
+            <ol className="list-decimal list-inside space-y-2 font-satoshi text-sm text-dark dark:text-dark-6">
               <li>Go to your Facebook Business Page</li>
               <li>Click on "About" in the left menu</li>
               <li>Scroll down to find your Page ID or username</li>
@@ -138,7 +138,7 @@ const FacebookSettings = () => {
                     <path d="M12 2C6.5 2 2 6.14 2 11.25c0 2.88 1.42 5.45 3.65 7.15V22l3.45-1.89c.92.25 1.89.39 2.9.39 5.5 0 10-4.14 10-9.25S17.5 2 12 2zm1.03 12.41l-2.49-2.65-4.87 2.65 5.36-5.69 2.55 2.65 4.81-2.65-5.36 5.69z"/>
                   </svg>
                 </div>
-                <span className="font-satoshi text-sm text-dark-5 dark:text-dark-6">
+                <span className="font-satoshi text-sm text-dark dark:text-dark-6">
                   This button will appear on your listings
                 </span>
               </div>
