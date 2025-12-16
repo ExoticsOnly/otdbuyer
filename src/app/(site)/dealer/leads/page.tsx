@@ -1,15 +1,12 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { Search, SortAsc } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -41,7 +38,7 @@ const ContactIcon = () => (
     height="16"
     viewBox="0 0 16 16"
     xmlns="http://www.w3.org/2000/svg"
-    className="mr-2"
+    className="mr-0 sm:mr-2"
   >
     <path
       fillRule="evenodd"
@@ -58,7 +55,7 @@ const FollowUpIcon = () => (
     height="16"
     viewBox="0 0 16 16"
     xmlns="http://www.w3.org/2000/svg"
-    className="mr-2"
+    className="mr-0 sm:mr-2"
   >
     <path
       fillRule="evenodd"
@@ -75,7 +72,7 @@ const AssignIcon = () => (
     height="16"
     viewBox="0 0 16 16"
     xmlns="http://www.w3.org/2000/svg"
-    className="mr-2"
+    className="mr-0 sm:mr-2"
   >
     <path
       fillRule="evenodd"
@@ -85,7 +82,6 @@ const AssignIcon = () => (
     />
   </svg>
 );
-
 
 const getColumnMap = (userRole: string) => {
   const baseColumns: any = {
@@ -99,35 +95,15 @@ const getColumnMap = (userRole: string) => {
     createdAt: "Inquiry",
   };
 
-
   if (userRole === "DEALER" || userRole === "ADMIN") {
-    return {
-      ...baseColumns,
-      assignedTo: "Assigned To",
-      status: "Status", 
-    };
+    return { ...baseColumns, assignedTo: "Assigned To", status: "Status" };
   }
 
-
-  return {
-    ...baseColumns,
-    status: "Status",
-  };
+  return { ...baseColumns, status: "Status" };
 };
 
-
 const getColumnOrder = (userRole: string) => {
-  const baseOrder = [
-    "type",
-    "name",
-    "email",
-    "phone",
-    "year",
-    "make",
-    "model",
-    "createdAt",
-  ];
-
+  const baseOrder = ["type", "name", "email", "phone", "year", "make", "model", "createdAt"];
 
   if (userRole === "DEALER" || userRole === "ADMIN") {
     return [...baseOrder, "assignedTo", "status"];
@@ -141,7 +117,7 @@ const formatType = (type?: string | null) => {
   if (!type) return "—";
   if (type === "FAST_PASS") return "Fast Pass";
   if (type === "MESSAGE") return "Message";
-  return type; // fallback to original value
+  return type;
 };
 
 const Leads = () => {
@@ -163,12 +139,11 @@ const Leads = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
-  const [showContactModal, setShowContactModal] = useState(false); // ✅ Add state
+  const [showContactModal, setShowContactModal] = useState(false);
 
   // selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const hasSelection = selectedIds.size > 0;
   const isSingleSelection = selectedIds.size === 1;
 
   const { data: session } = useSession();
@@ -210,18 +185,13 @@ const Leads = () => {
         const leadCopy: any = { ...lead };
 
         // ✅ Add "assignedTo" field for display
-        if (lead.User) {
-          leadCopy.assignedTo = lead.User.name;
-        } else {
-          leadCopy.assignedTo = "Unassigned";
-        }
+        if (lead.User) leadCopy.assignedTo = lead.User.name;
+        else leadCopy.assignedTo = "Unassigned";
 
         // Keep userId for backward compatibility if needed
         if (users) {
           const userMatch = users.find((user: IUser) => lead.userId === user.id);
-          if (userMatch) {
-            leadCopy.userId = userMatch.name;
-          }
+          if (userMatch) leadCopy.userId = userMatch.name;
         }
 
         return leadCopy;
@@ -235,12 +205,7 @@ const Leads = () => {
     if (paginateTo) setCurrentPage(paginateTo);
   }, [paginateTo]);
 
-  const getAndSetLeads = async ({
-    page,
-    search,
-    searchKeys,
-    sortBy,
-  }: IGetAndSetLeads) => {
+  const getAndSetLeads = async ({ page, search, searchKeys, sortBy }: IGetAndSetLeads) => {
     const { currentPage, data, totalCount, totalPages } = await getLeads({
       page,
       search,
@@ -268,18 +233,11 @@ const Leads = () => {
   const renderStatusPill = (value?: string | null) => {
     if (!value) return "—";
     const label = value.toUpperCase();
-    let classes =
-      "inline-flex items-center px-4 py-1 text-xs font-semibold rounded-full";
-    if (label === "CONTACTED") {
-      classes += " bg-[#5C6CFF] text-white";
-    } else if (label === "IN PROGRESS") {
-      classes += " bg-[#E7EBFF] text-[#1F3BB3]";
-    } else if (label === "ASSIGNED") {
-      classes += " bg-[#10B981] text-white";
-    } else {
-      classes +=
-        " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
-    }
+    let classes = "inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full";
+    if (label === "CONTACTED") classes += " bg-[#5C6CFF] text-white";
+    else if (label === "IN PROGRESS") classes += " bg-[#E7EBFF] text-[#1F3BB3]";
+    else if (label === "ASSIGNED") classes += " bg-[#10B981] text-white";
+    else classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
     return <span className={classes}>{label}</span>;
   };
 
@@ -299,8 +257,7 @@ const Leads = () => {
     setSelectedIds(next);
   };
 
-  const isAllSelected =
-    displayData.length > 0 && selectedIds.size === displayData.length;
+  const isAllSelected = displayData.length > 0 && selectedIds.size === displayData.length;
 
   const getFirstSelectedRow = () => {
     const firstId = Array.from(selectedIds)[0];
@@ -311,8 +268,9 @@ const Leads = () => {
     const row = getFirstSelectedRow();
     if (!row) return;
     setActiveRow(row);
-    setShowContactModal(true); // ✅ Open contact modal
+    setShowContactModal(true);
   };
+
   const handleFollowUp = () => {
     const row = getFirstSelectedRow();
     if (!row) return;
@@ -331,206 +289,202 @@ const Leads = () => {
     <div className="space-y-4 mt-6">
       {/* Header bar */}
       <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
-
-        <CardContent className="flex items-center justify-between gap-4 pt-5 pb-5">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-4 pb-4">
           {/* Search */}
-          <div className="relative flex-1 max-w-md">
+          <div className="relative w-full sm:flex-1 sm:max-w-md">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
             <Input
               placeholder="Search"
-              className="pl-11 h-11 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
+              className="pl-11 h-11 rounded-none bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
 
           {/* Actions + Sort */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection}
-              onClick={handleContact}
-              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ContactIcon />
-              Contact
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection}
-              onClick={handleFollowUp}
-              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FollowUpIcon />
-              Follow Up
-            </Button>
-
-            {(userRole === "DEALER" || userRole === "ADMIN") && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!isSingleSelection}
-                onClick={handleAssign}
-                className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <AssignIcon />
-                Assign Leads
-              </Button>
-            )}
-
-            {/* Sort By */}
-            <Popover>
-              <PopoverTrigger asChild>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            {/* On mobile: allow horizontal scroll instead of squishing */}
+            <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-gutter:stable] pb-1">
+              <div className="flex items-center gap-2 flex-nowrap sm:flex-wrap">
                 <Button
                   variant="outline"
-                  className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  size="sm"
+                  disabled={!isSingleSelection}
+                  onClick={handleContact}
+                  className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                 >
-                  <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
-                  Sort By
+                  <ContactIcon />
+                  <span className="hidden sm:inline">Contact</span>
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-64 rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
-                <div className="space-y-4">
-                  <h4 className="font-medium text-sm text-[#111827] dark:text-white">
-                    Sort by
-                  </h4>
-                  <div className="space-y-2">
-                    {sortByOptions.map(({ type, value }) => (
-                      <div key={value} className="flex items-center space-x-2">
-                        <CircularCheckbox
-                          id={value}
-                          checked={
-                            sortBy[Object.keys(type)[0]] ===
-                            Object.values(type)[0]
-                          }
-                          onCheckedChange={(checked: any) => {
-                            if (checked) {
-                              setSortBy({
-                                ...sortBy,
-                                ...type,
-                              });
-                            } else {
-                              const sortByCopy = { ...sortBy };
-                              delete sortByCopy[Object.keys(type)[0]];
-                              setSortBy(sortByCopy);
-                            }
-                          }}
-                        />
-                        <label
-                          htmlFor={value}
-                          className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
-                        >
-                          {value}
-                        </label>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!isSingleSelection}
+                  onClick={handleFollowUp}
+                  className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                >
+                  <FollowUpIcon />
+                  <span className="hidden sm:inline">Follow Up</span>
+                </Button>
+
+                {(userRole === "DEALER" || userRole === "ADMIN") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!isSingleSelection}
+                    onClick={handleAssign}
+                    className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                  >
+                    <AssignIcon />
+                    <span className="hidden sm:inline">Assign Leads</span>
+                  </Button>
+                )}
+
+                {/* Sort By */}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0"
+                    >
+                      <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
+                      <span className="hidden sm:inline">Sort By</span>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64 rounded-none border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
+                    <div className="space-y-4">
+                      <h4 className="font-medium text-sm text-[#111827] dark:text-white">Sort by</h4>
+                      <div className="space-y-2">
+                        {sortByOptions.map(({ type, value }) => (
+                          <div key={value} className="flex items-center space-x-2">
+                            <CircularCheckbox
+                              id={value}
+                              checked={
+                                sortBy[Object.keys(type)[0]] === Object.values(type)[0]
+                              }
+                              onCheckedChange={(checked: any) => {
+                                if (checked) {
+                                  setSortBy({ ...sortBy, ...type });
+                                } else {
+                                  const sortByCopy = { ...sortBy };
+                                  delete sortByCopy[Object.keys(type)[0]];
+                                  setSortBy(sortByCopy);
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor={value}
+                              className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
+                            >
+                              {value}
+                            </label>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Table */}
       {displayData.length > 0 && (
-     <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
-
+        <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b border-[#E5E7EB] bg-[#F9FAFB] dark:bg-[#333333] dark:border-[#424242]">
-                  <TableHead className="w-10 px-6">
-                    <CircularCheckbox
-                      checked={isAllSelected}
-                      onCheckedChange={handleSelectAll}
-                    />
-                  </TableHead>
-                  {columnOrder.map((key) => (
-                    <TableHead
-                      key={key}
-                      className="text-xs font-medium text-[#6B7280] py-3 px-6 dark:text-[#737373]"
-                    >
-                      {columnMap[key]}
+            {/* Mobile-safe horizontal scroll wrapper */}
+            <div className="w-full overflow-x-auto">
+              <Table className="min-w-[980px]">
+                <TableHeader>
+                  <TableRow className="border-b border-[#E5E7EB] bg-[#F9FAFB] dark:bg-[#333333] dark:border-[#424242]">
+                    <TableHead className="w-10 px-3 sm:px-6">
+                      <CircularCheckbox checked={isAllSelected} onCheckedChange={handleSelectAll} />
                     </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {displayData.map((row: any, index: number) => {
-                  const isSelected = selectedIds.has(row.id);
-                  return (
-                    <TableRow
-                      key={row.id || index}
-                      className="border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e]"
-                    >
-                      <TableCell className="px-6">
-                        <CircularCheckbox
-                          checked={isSelected}
-                          onCheckedChange={(checked: any) =>
-                            handleSelectRow(row.id, checked)
-                          }
-                        />
-                      </TableCell>
-                      {columnOrder.map((key) => (
-                        <TableCell
-                          key={key}
-                          className="whitespace-nowrap text-sm text-[#111827] py-3 px-6 dark:text-white"
-                        >
-                          {/* ✅ Format type field */}
-                          {key === "type"
-                            ? formatType(row[key])
-                            : key === "status"
-                              ? renderStatusPill(row[key])
-                              : key === "assignedTo"
-                                ? row[key] || "Unassigned"
-                                : row[key] ?? "—"}
+                    {columnOrder.map((key) => (
+                      <TableHead
+                        key={key}
+                        className="text-xs font-medium text-[#6B7280] py-3 px-3 sm:px-6 dark:text-[#737373]"
+                      >
+                        {columnMap[key]}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody>
+                  {displayData.map((row: any, index: number) => {
+                    const isSelected = selectedIds.has(row.id);
+                    return (
+                      <TableRow
+                        key={row.id || index}
+                        className="border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e]"
+                      >
+                        <TableCell className="px-3 sm:px-6">
+                          <CircularCheckbox
+                            checked={isSelected}
+                            onCheckedChange={(checked: any) => handleSelectRow(row.id, checked)}
+                          />
                         </TableCell>
-                      ))}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+
+                        {columnOrder.map((key) => (
+                          <TableCell
+                            key={key}
+                            className="whitespace-nowrap text-sm text-[#111827] py-3 px-3 sm:px-6 dark:text-white"
+                          >
+                            {key === "type"
+                              ? formatType(row[key])
+                              : key === "status"
+                                ? renderStatusPill(row[key])
+                                : key === "assignedTo"
+                                  ? row[key] || "Unassigned"
+                                  : row[key] ?? "—"}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E7EB] bg-white rounded-b-2xl dark:bg-[#282828] dark:border-[#424242]">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4 border-t border-[#E5E7EB] bg-white dark:bg-[#282828] dark:border-[#424242]">
               <div className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">
                 Showing {displayData.length} of {totalCount} entries
               </div>
-              <div className="flex items-center gap-2">
+
+              <div className="flex items-center justify-between sm:justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (currentPage > 1) {
-                      setPaginateTo(currentPage - 1);
-                    }
+                    if (currentPage > 1) setPaginateTo(currentPage - 1);
                   }}
                   disabled={currentPage === 1}
-                  className="h-8 rounded-lg px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="h-9 rounded-none px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Prev
                 </Button>
-                <span className="text-xs text-white px-3 py-1 rounded-md bg-[#008CFF]">
+
+                <span className="text-xs text-white px-3 py-1 rounded-none bg-[#008CFF]">
                   {currentPage}
                 </span>
+
                 <span className="text-xs mr-1 text-[#6B7280] dark:text-[#B1B1B1]">
                   of {totalPages || 1}
                 </span>
+
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (currentPage < totalPages) {
-                      setPaginateTo(currentPage + 1);
-                    }
+                    if (currentPage < totalPages) setPaginateTo(currentPage + 1);
                   }}
                   disabled={currentPage === totalPages}
-                  className="h-8 rounded-lg px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="h-9 rounded-none px-3 border-[#E5E7EB] text-xs text-[#4B5563] dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Next
                 </Button>
@@ -540,24 +494,12 @@ const Leads = () => {
         </Card>
       )}
 
-      {showContactModal && (
-        <ContactModal
-          row={activeRow}
-          setShowContactModal={setShowContactModal}
-        />
-      )}
+      {showContactModal && <ContactModal row={activeRow} setShowContactModal={setShowContactModal} />}
       {showAssignModal && (
-        <AssignModal
-          row={activeRow}
-          setShowAssignModal={setShowAssignModal}
-          users={users}
-        />
+        <AssignModal row={activeRow} setShowAssignModal={setShowAssignModal} users={users} />
       )}
       {showScheduleModal && (
-        <ScheduleModal
-          row={activeRow}
-          setShowScheduleModal={setShowScheduleModal}
-        />
+        <ScheduleModal row={activeRow} setShowScheduleModal={setShowScheduleModal} />
       )}
     </div>
   );
