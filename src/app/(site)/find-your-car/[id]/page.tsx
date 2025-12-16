@@ -146,7 +146,7 @@ function IndividualListing({ data }: { data: any }) {
                 <div className="flex gap-2 sm:gap-4 items-center w-full min-w-0">
                   <button
                     onClick={handlePrevImage}
-                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors flex-shrink-0"
+                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-none hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors flex-shrink-0"
                     aria-label="Previous image"
                   >
                     <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-slate-300" />
@@ -157,21 +157,26 @@ function IndividualListing({ data }: { data: any }) {
                     {data?.images?.slice(0, 10).map((img: string, idx: number) => (
                       <button
                         key={idx}
+                        type="button"
                         onClick={() => setCurrentImageIndex(idx)}
-                        className={`flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24 rounded-lg border-2 overflow-hidden transition-colors ${idx === currentImageIndex
-                          ? "border-[#008CFF] dark:border-blue-400"
-                          : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
-                          } bg-white dark:bg-slate-800 cursor-pointer`}
+                        className={`relative flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24
+    overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
+    border-0 bg-transparent
+    ${idx === currentImageIndex
+                            ? "ring-2 ring-[#008CFF] dark:ring-blue-400"
+                            : "ring-2 ring-[#E8E8E8] dark:ring-slate-700 hover:ring-[#008CFF] dark:hover:ring-blue-400"
+                          }`}
                         aria-label={`View image ${idx + 1}`}
                       >
                         <Image
                           src={img}
                           alt={`View ${idx + 1}`}
-                          width={128}
-                          height={96}
-                          className="w-full h-full object-cover"
+                          fill
+                          sizes="(max-width: 640px) 80px, (max-width: 768px) 112px, 128px"
+                          className="object-cover"
                         />
                       </button>
+
                     ))}
                   </div>
 
@@ -186,7 +191,7 @@ function IndividualListing({ data }: { data: any }) {
               )}
 
               {/* Actions */}
-            <div className="flex gap-3 justify-center">
+              <div className="flex gap-3 justify-center">
                 <button className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
                   <Share2 className="w-5 h-5 text-gray-600 dark:text-slate-300" />
                 </button>
@@ -596,7 +601,7 @@ function IndividualListing({ data }: { data: any }) {
                   <button
                     key={idx}
                     onClick={() => setCurrentImageIndex(idx)}
-                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-lg border-2 overflow-hidden transition-all ${idx === currentImageIndex
+                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${idx === currentImageIndex
                       ? "border-[#008CFF] dark:border-blue-400 ring-2 ring-[#008CFF] dark:ring-blue-400"
                       : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
                       }`}
