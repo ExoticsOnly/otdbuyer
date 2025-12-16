@@ -9,7 +9,7 @@ import TermsAndConditions from "./TermsAndConditions";
 import BuyerDetails from "./BuyerDetails";
 import SetAppointment from "./SetAppointment";
 import PaymentMethod from "./PaymentMethod";
-// import FastPassStep4 from "./FastPassStep4"; // <-- pick ONE for step 4
+
 import FastPassStep5 from "./FastPassStep5";
 import FastPassStep6 from "./FastPassStep6";
 import FastPassStep7 from "./FastPassStep7";
@@ -84,17 +84,17 @@ export default function FastPassModalManager({
           />
         );
 
-      case 4:
-        // IMPORTANT: only render ONE "step 4" component
-        return (
-          <PaymentMethod
-            isOpen={true}
-            onClose={onClose}
-            vehicleData={vehicleData}
-          />
-        );
+      // case 4:
+      //   // IMPORTANT: only render ONE "step 4" component
+      //   return (
+      //     <PaymentMethod
+      //       isOpen={true}
+      //       onClose={onClose}
+      //       vehicleData={vehicleData}
+      //     />
+      //   );
 
-      case 5:
+      case 4:
         return (
           <FastPassStep5
             isOpen={true}
@@ -105,7 +105,7 @@ export default function FastPassModalManager({
           />
         );
 
-      case 6:
+      case 5:
         return (
           <FastPassStep6
             isOpen={true}
@@ -117,7 +117,7 @@ export default function FastPassModalManager({
           />
         );
 
-      case 7:
+      case 6:
         return <FastPassStep7 isOpen={true} onClose={onClose} />;
 
       default:

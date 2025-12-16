@@ -66,7 +66,7 @@ export default function FastPassStep5({ isOpen, onClose, vehicleData, cosignerId
             cosignerPhone,
             cosignerAddress,
         });
-        setCurrentStep(4);
+        setCurrentStep(3);
     };
 
     const isFormValid = () => {

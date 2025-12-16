@@ -186,20 +186,15 @@ function IndividualListing({ data }: { data: any }) {
               )}
 
               {/* Actions */}
-              <div className="flex gap-3 justify-center">
-                <button
-                  className="h-11 w-11 flex items-center justify-center border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
-                  aria-label="Share"
-                >
+            <div className="flex gap-3 justify-center">
+                <button className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
                   <Share2 className="w-5 h-5 text-gray-600 dark:text-slate-300" />
                 </button>
-                <button
-                  className="h-11 w-11 flex items-center justify-center border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
-                  aria-label="Save"
-                >
+                <button className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
                   <Heart className="w-5 h-5 text-gray-600 dark:text-slate-300" />
                 </button>
               </div>
+
 
               {/* Quick Stats */}
               <div className="bg-white dark:bg-slate-900 rounded-lg p-4 sm:p-3 border border-[#E8E8E8] dark:border-slate-700 min-w-0">
