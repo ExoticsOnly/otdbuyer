@@ -36,7 +36,7 @@ const Integrations = ({ setStep }: any) => {
         ))}
       </div>
 
-      <Button onClick={handleClick} className="w-full" size="lg">
+      <Button onClick={handleClick} className="w-full bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#008CFF] hover:dark:bg-[#008CFF] text-white" size="lg">
         Next
       </Button>
 

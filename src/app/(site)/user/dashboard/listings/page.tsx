@@ -1,15 +1,12 @@
 "use client";
+
 import { useEffect, useState } from "react";
-import { Edit, Pause, Play, Trash2, Search, SortAsc, CheckCircle, Check } from "lucide-react";
+import { Edit, Pause, Trash2, Search, SortAsc, CheckCircle, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -37,7 +34,6 @@ import MarkSoldModal from "@/components/Listings/MarkAsSoldModal";
 import { useRouter } from "next/navigation";
 
 const columnMap = {
-  // virtual image column (no header text)
   thumbnail: "",
   dateAdded: "Date Added",
   inquiries: "Inquiries",
@@ -67,13 +63,12 @@ const columnOrder: Array<keyof typeof columnMap> = [
   "status",
 ];
 
-// ✅ Status pill helper (same as dealer listings)
+// ✅ Status pill helper
 const renderStatusPill = (value?: string | null) => {
   if (!value) return "—";
 
   const status = value.toLowerCase();
-  let classes =
-    "inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full";
+  let classes = "inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full";
 
   switch (status) {
     case "sold":
@@ -86,12 +81,10 @@ const renderStatusPill = (value?: string | null) => {
       classes += " bg-[#5C6CFF] text-white";
       break;
     case "draft":
-      classes +=
-        " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
       break;
     default:
-      classes +=
-        " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
+      classes += " bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100";
   }
 
   return <span className={classes}>{value.toUpperCase()}</span>;
@@ -119,7 +112,7 @@ const Listings = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [searchKeys, setSearchKeys] = useState<string[]>(Object.keys(searchMap));
+  const [searchKeys] = useState<string[]>(Object.keys(searchMap));
   const [sortBy, setSortBy] = useState<Record<string, any>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -130,25 +123,22 @@ const Listings = () => {
   const hasSelection = selectedRows.size > 0;
   const isSingleSelection = selectedRows.size === 1;
 
-  // ✅ Get all selected rows
   const getSelectedRows = () => {
     const selectedIds = Array.from(selectedRows);
     return data.filter((row: any) => selectedIds.includes(row.id));
   };
 
-  // ✅ Check if any selected listing is already paused
   const hasAlreadyPausedListing = () => {
     const selectedListings = getSelectedRows();
-    return selectedListings.some((listing: IListing) => 
-      listing.status?.toLowerCase() === "paused"
+    return selectedListings.some(
+      (listing: IListing) => listing.status?.toLowerCase() === "paused"
     );
   };
 
-  // ✅ Check if any selected listing is already sold
   const hasAlreadySoldListing = () => {
     const selectedListings = getSelectedRows();
-    return selectedListings.some((listing: IListing) => 
-      listing.status?.toLowerCase() === "sold"
+    return selectedListings.some(
+      (listing: IListing) => listing.status?.toLowerCase() === "sold"
     );
   };
 
@@ -170,34 +160,23 @@ const Listings = () => {
       searchKeys,
       sortBy,
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, debouncedSearch, sortBy]);
 
-  const getAndSetListings = async ({
-    page,
-    search,
-    searchKeys,
-    sortBy,
-  }: IGetAndSetLeads) => {
+  const getAndSetListings = async ({ page, search, searchKeys, sortBy }: IGetAndSetLeads) => {
     const searchParams: Record<string, string> = {};
     if (page !== undefined && page !== null) searchParams.page = String(page);
     if (search) searchParams.search = search;
-    if (searchKeys && searchKeys.length)
-      searchParams.searchKeys = JSON.stringify(searchKeys);
-    if (sortBy && Object.keys(sortBy).length)
-      searchParams.sortBy = JSON.stringify(sortBy);
+    if (searchKeys && searchKeys.length) searchParams.searchKeys = JSON.stringify(searchKeys);
+    if (sortBy && Object.keys(sortBy).length) searchParams.sortBy = JSON.stringify(sortBy);
 
-    const { currentPage, data, totalCount, totalPages } = await getListings({
-      searchParams,
-    });
+    const { currentPage, data, totalCount, totalPages } = await getListings({ searchParams });
 
     currentPage && setCurrentPage(currentPage);
     if (data) {
       const normalizedData = data.map((row: any) => ({
         ...row,
-        dateAdded:
-          row.dateAdded instanceof Date
-            ? row.dateAdded.toISOString()
-            : row.dateAdded,
+        dateAdded: row.dateAdded instanceof Date ? row.dateAdded.toISOString() : row.dateAdded,
         subscriptionEndsAt:
           row.subscriptionEndsAt instanceof Date
             ? row.subscriptionEndsAt.toISOString()
@@ -213,9 +192,7 @@ const Listings = () => {
   };
 
   const formatRowData = (row: any) => {
-    const matchedManufacturer = manufacturerOptions.find((opt) => {
-      return opt.value === row.make;
-    });
+    const matchedManufacturer = manufacturerOptions.find((opt) => opt.value === row.make);
 
     return {
       ...row,
@@ -223,19 +200,11 @@ const Listings = () => {
       dateAdded: row.dateAdded ? formatDate(row.dateAdded) : row.dateAdded,
       listingPrice:
         row.listingPrice !== undefined && row.listingPrice !== null
-          ? formatCurrency(
-            typeof row.listingPrice === "number"
-              ? row.listingPrice
-              : Number(row.listingPrice)
-          )
+          ? formatCurrency(typeof row.listingPrice === "number" ? row.listingPrice : Number(row.listingPrice))
           : row.listingPrice,
       otdPrice:
         row.otdPrice !== undefined && row.otdPrice !== null
-          ? formatCurrency(
-            typeof row.otdPrice === "number"
-              ? row.otdPrice
-              : Number(row.otdPrice)
-          )
+          ? formatCurrency(typeof row.otdPrice === "number" ? row.otdPrice : Number(row.otdPrice))
           : row.otdPrice,
     };
   };
@@ -252,17 +221,13 @@ const Listings = () => {
 
   const handleSelectRow = (id: string, checked: boolean) => {
     const newSelected = new Set(selectedRows);
-    if (checked) {
-      newSelected.add(id);
-    } else {
-      newSelected.delete(id);
-    }
+    if (checked) newSelected.add(id);
+    else newSelected.delete(id);
     setSelectedRows(newSelected);
   };
 
   const isAllSelected = data.length > 0 && selectedRows.size === data.length;
 
-  // Get first selected row for actions
   const getFirstSelectedRow = () => {
     const firstId = Array.from(selectedRows)[0];
     return data.find((row: any) => row.id === firstId);
@@ -270,28 +235,15 @@ const Listings = () => {
 
   const handleEdit = async () => {
     const row = getFirstSelectedRow();
-    if (!row) {
-      console.log("No row selected");
-      return;
-    }
+    if (!row) return;
 
-    console.log("Fetching full listing for ID:", row.id);
     setIsLoadingEdit(true);
 
     try {
       const fullListingData = await getFullListing(row.id);
-      console.log("Full listing data received:", fullListingData);
-
-      if (fullListingData) {
-        setActiveRow(fullListingData);
-        setShowEditModal(true);
-      } else {
-        console.error("No data returned from getFullListing");
-        setActiveRow(row);
-        setShowEditModal(true);
-      }
+      setActiveRow(fullListingData || row);
+      setShowEditModal(true);
     } catch (error) {
-      console.error("Error fetching full listing:", error);
       setActiveRow(row);
       setShowEditModal(true);
     } finally {
@@ -321,117 +273,108 @@ const Listings = () => {
     <div className="space-y-4">
       {/* Header with Search and Actions */}
       <Card className="dark:bg-[#282828] dark:border-[#424242]">
-        <CardContent className="flex items-center justify-between gap-4 pt-6">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-4 sm:pt-6 pb-4">
           {/* Search input */}
-          <div className="relative flex-1 max-w-md">
+          <div className="relative w-full sm:flex-1 sm:max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-[#BBBEC9]" />
             <Input
               placeholder="Search listings..."
-              className="pl-10 dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
+              className="pl-10 h-11 rounded-none dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
 
-          {/* Actions + Sort/Add always visible */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection || isLoadingEdit}
-              onClick={handleEdit}
-              className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Edit className="mr-2 h-4 w-4" />
-              {isLoadingEdit ? "Loading..." : "Edit"}
-            </Button>
+          {/* Actions toolbar (mobile: horizontal scroll) */}
+          <div className="w-full sm:w-auto overflow-x-auto [scrollbar-gutter:stable] pb-1">
+            <div className="flex items-center gap-2 flex-nowrap sm:flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!isSingleSelection || isLoadingEdit}
+                onClick={handleEdit}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <Edit className="sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">{isLoadingEdit ? "Loading..." : "Edit"}</span>
+              </Button>
 
-            {/* ✅ Pause button - disabled if already paused or sold */}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!hasSelection || hasAlreadyPausedListing() || hasAlreadySoldListing()}
-              onClick={handlePause}
-              className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Pause className="mr-2 h-4 w-4" />
-              Pause
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!hasSelection || hasAlreadyPausedListing() || hasAlreadySoldListing()}
+                onClick={handlePause}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <Pause className="sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Pause</span>
+              </Button>
 
-            {/* ✅ Mark Sold button - disabled if already sold */}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!hasSelection || hasAlreadySoldListing()}
-              onClick={handleMarkAsSold}
-              className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <CheckCircle className="mr-2 h-4 w-4" />
-              Mark Sold
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!hasSelection || hasAlreadySoldListing()}
+                onClick={handleMarkAsSold}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <CheckCircle className="sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Mark Sold</span>
+              </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!hasSelection}
-              onClick={handleDelete}
-              className="dark:bg-[#424242] dark:border-[#424242] dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Trash2 className="mr-2 h-4 w-4" color="red" />
-              Delete
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!hasSelection}
+                onClick={handleDelete}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <Trash2 className="sm:mr-2 h-4 w-4 text-red-500" />
+                <span className="hidden sm:inline">Delete</span>
+              </Button>
 
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
-                >
-                  <SortAsc className="mr-2 h-4 w-4" />
-                  Sort By
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242]">
-                <div className="space-y-4">
-                  <h4 className="font-medium text-sm dark:text-white">
-                    Sort by:
-                  </h4>
-                  <div className="space-y-2">
-                    {sortByOptions.map(({ type, value }) => {
-                      const isSelected = sortBy[Object.keys(type)[0]] === Object.values(type)[0];
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0 h-11"
+                  >
+                    <SortAsc className="sm:mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">Sort By</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242] rounded-none">
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-sm dark:text-white">Sort by:</h4>
+                    <div className="space-y-1">
+                      {sortByOptions.map(({ type, value }) => {
+                        const isSelected =
+                          sortBy[Object.keys(type)[0]] === Object.values(type)[0];
 
-                      return (
-                        <div
-                          key={value}
-                          className="flex items-center justify-between cursor-pointer hover:bg-[#3a3a3a] dark:hover:bg-[#3a3a3a] p-2 rounded"
-                          onClick={() => {
-                            setSortBy(type);
-                          }}
-                        >
-                          <label
-                            htmlFor={value}
-                            className="text-sm font-normal cursor-pointer dark:text-[#B1B1B1]"
+                        return (
+                          <div
+                            key={value}
+                            className="flex items-center justify-between cursor-pointer hover:bg-[#3a3a3a] dark:hover:bg-[#3a3a3a] p-2 rounded-none"
+                            onClick={() => setSortBy(type)}
                           >
-                            {value}
-                          </label>
-                          {isSelected && (
-                            <Check className="h-4 w-4 text-blue-500" />
-                          )}
-                        </div>
-                      );
-                    })}
+                            <span className="text-sm font-normal dark:text-[#B1B1B1]">
+                              {value}
+                            </span>
+                            {isSelected && <Check className="h-4 w-4 text-blue-500" />}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+                </PopoverContent>
+              </Popover>
 
-            <Button
-              onClick={() => {
-                router.push("/sell-your-car");
-              }}
-            >
-              Add New Car
-            </Button>
+              <Button
+                className="rounded-none flex-shrink-0 h-11 bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#008CFF] hover:dark:bg-[#008CFF] text-white"
+                onClick={() => router.push("/sell-your-car")}
+              >
+                Add New Car
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -440,104 +383,104 @@ const Listings = () => {
       {data.length > 0 && (
         <Card className="dark:bg-[#282828] dark:border-[#424242]">
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="dark:border-[#424242] dark:hover:bg-transparent">
-                  <TableHead className="w-12 dark:text-[#737373]">
-                    <CircularCheckbox
-                      checked={isAllSelected}
-                      onCheckedChange={handleSelectAll}
-                    />
-                  </TableHead>
-                  {columnOrder.map((key) => (
-                    <TableHead key={key} className="dark:text-[#737373]">
-                      {columnMap[key]}
+            {/* Mobile-safe horizontal scroll wrapper */}
+            <div className="w-full overflow-x-auto">
+              <Table className="min-w-[1200px]">
+                <TableHeader>
+                  <TableRow className="dark:border-[#424242] dark:hover:bg-transparent">
+                    <TableHead className="w-12 dark:text-[#737373] px-3 sm:px-6">
+                      <CircularCheckbox checked={isAllSelected} onCheckedChange={handleSelectAll} />
                     </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
+                    {columnOrder.map((key) => (
+                      <TableHead key={key} className="dark:text-[#737373] px-3 sm:px-6">
+                        {columnMap[key]}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
 
-              <TableBody>
-                {data.map((row: any, index: number) => {
-                  const formattedRow = formatRowData(row);
-                  const isSelected = selectedRows.has(row.id);
+                <TableBody>
+                  {data.map((row: any, index: number) => {
+                    const formattedRow = formatRowData(row);
+                    const isSelected = selectedRows.has(row.id);
 
-                  return (
-                    <TableRow
-                      key={row.id || index}
-                      className="dark:border-[#424242] dark:hover:bg-[#2e2e2e] cursor-pointer"
-                      onClick={() => router.push(`/find-your-car/${row.id}`)}
-                    >
-                      <TableCell>
-                        <div
-                          onClick={(e: any) => {
-                            e.stopPropagation();
-                          }}
-                        >
-                          <CircularCheckbox
-                            checked={isSelected}
-                            onCheckedChange={(checked) =>
-                              handleSelectRow(row.id, checked)
-                            }
-                          />
-                        </div>
-                      </TableCell>
-
-                      {columnOrder.map((key: any) => (
-                        <TableCell key={key} className="dark:text-white">
-                          {key === "thumbnail" ? (
-                            row.thumbnail && (
-                              <img
-                                src={row.thumbnail}
-                                alt={row.make || "Car"}
-                                className="h-20 w-20 rounded object-cover"
-                              />
-                            )
-                          ) : key === "status" ? (
-                            renderStatusPill(row.status)
-                          ) : (
-                            formattedRow[key] ?? "—"
-                          )}
+                    return (
+                      <TableRow
+                        key={row.id || index}
+                        className="dark:border-[#424242] dark:hover:bg-[#2e2e2e] cursor-pointer"
+                        onClick={() => router.push(`/find-your-car/${row.id}`)}
+                      >
+                        <TableCell className="px-3 sm:px-6">
+                          <div
+                            onClick={(e: any) => {
+                              e.stopPropagation();
+                            }}
+                          >
+                            <CircularCheckbox
+                              checked={isSelected}
+                              onCheckedChange={(checked) => handleSelectRow(row.id, checked as boolean)}
+                            />
+                          </div>
                         </TableCell>
-                      ))}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+
+                        {columnOrder.map((key: any) => (
+                          <TableCell key={key} className="dark:text-white px-3 sm:px-6 whitespace-nowrap">
+                            {key === "thumbnail" ? (
+                              row.thumbnail ? (
+                                <img
+                                  src={row.thumbnail}
+                                  alt={row.make || "Car"}
+                                  className="h-16 w-16 rounded-none object-cover"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                "—"
+                              )
+                            ) : key === "status" ? (
+                              renderStatusPill(row.status)
+                            ) : (
+                              formattedRow[key] ?? "—"
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 border-t dark:border-[#424242]">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4 border-t dark:border-[#424242]">
               <div className="text-sm text-muted-foreground dark:text-[#B1B1B1]">
                 Showing {data.length} of {totalCount} results
               </div>
-              <div className="flex items-center gap-2">
+
+              <div className="flex items-center justify-between sm:justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (currentPage > 1) {
-                      setCurrentPage(currentPage - 1);
-                    }
+                    if (currentPage > 1) setCurrentPage(currentPage - 1);
                   }}
                   disabled={currentPage === 1}
-                  className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="rounded-none h-9 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Previous
                 </Button>
+
                 <span className="text-sm dark:text-white">
-                  Page {currentPage} of {totalPages}
+                  Page {currentPage} of {totalPages || 1}
                 </span>
+
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (currentPage < totalPages) {
-                      setCurrentPage(currentPage + 1);
-                    }
+                    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
                   }}
                   disabled={currentPage === totalPages}
-                  className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="rounded-none h-9 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Next
                 </Button>
@@ -551,11 +494,7 @@ const Listings = () => {
       {activeRow && (
         <>
           {showCreateModal && (
-            <CreateModal
-              row={activeRow}
-              setActiveRow={setActiveRow}
-              setShowCreateModal={setShowCreateModal}
-            />
+            <CreateModal row={activeRow} setActiveRow={setActiveRow} setShowCreateModal={setShowCreateModal} />
           )}
           {showEditModal && (
             <EditModal

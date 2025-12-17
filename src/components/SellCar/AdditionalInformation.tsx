@@ -21,7 +21,7 @@ export default function AdditionalInformation({
   updateFormData,
   onNext,
   onBack,
-  isDealerFlow = false
+  isDealerFlow = false,
 }: Props) {
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -64,54 +64,61 @@ export default function AdditionalInformation({
     onNext();
   };
 
-  const selectClass = `w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight appearance-none ${isDark
+  const selectClass = `w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight appearance-none ${
+    isDark
       ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
       : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-    }`;
+  }`;
 
   const selectStyle = {
     backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
     backgroundRepeat: "no-repeat",
     backgroundPosition: "right 16px center",
-  };
+  } as const;
 
-  const labelClass = `font-medium text-sm leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-    }`;
+  const labelClass = `font-medium text-sm leading-5 tracking-tight ${
+    isDark ? "text-white" : "text-[#424242]"
+  }`;
 
-  const helperClass = `text-xs leading-4 tracking-tight ${isDark ? "text-[#8E8E93]" : "text-[#B1B1B1]"
-    }`;
+  const helperClass = `text-xs leading-4 tracking-tight ${
+    isDark ? "text-[#8E8E93]" : "text-[#B1B1B1]"
+  }`;
 
-  const baseBtn = "flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
+  const baseBtn =
+    "w-full sm:w-auto flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
 
   return (
-    <div className="min-h-screen flex items-start justify-center">
-      <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1500px]">
-        {/* Progress Sidebar */}
-        <div className="w-[280px] flex-shrink-0">
-          <ProgressSidebar currentStep={5} vehicleInfo={vehicleInfo} onEdit={onBack} isDealerFlow={isDealerFlow} />
+    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5">
+      <div className="flex w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1500px] flex-col lg:flex-row justify-start items-start p-4 sm:p-5 gap-4 sm:gap-6">
+        {/* Progress Sidebar: top on mobile, left on desktop */}
+        <div className="w-full lg:w-[280px] flex-shrink-0 order-1 lg:order-none">
+          <ProgressSidebar
+            currentStep={5}
+            vehicleInfo={vehicleInfo}
+            onEdit={onBack}
+            isDealerFlow={isDealerFlow}
+          />
         </div>
 
         {/* Main Form */}
         <div
-          className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-[500px] border rounded-xl ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
-            }`}
+          className={`flex flex-col items-start p-4 sm:p-6 gap-6 flex-1 w-full min-w-0 border rounded-xl order-2 lg:order-none ${
+            isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+          }`}
         >
           <div className="flex flex-col items-start gap-5 w-full">
-            {/* Heading */}
             <h2
-              className={`font-bold text-xl leading-7 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                }`}
+              className={`font-bold text-xl leading-7 tracking-tight ${
+                isDark ? "text-white" : "text-[#424242]"
+              }`}
             >
               Additional information
             </h2>
 
-            {/* Form Content */}
             <div className="flex flex-col items-start gap-5 w-full">
               {/* Number of Keys */}
               <div className="flex flex-col items-start gap-2 w-full">
-                <label className={labelClass}>
-                  How many keys do you have?
-                </label>
+                <label className={labelClass}>How many keys do you have?</label>
                 <select
                   value={numberOfKeys}
                   onChange={(e) => setNumberOfKeys(e.target.value)}
@@ -126,13 +133,9 @@ export default function AdditionalInformation({
 
               {/* Has Open Recall */}
               <div className="flex flex-col items-start gap-2 w-full">
-                <label className={labelClass}>
-                  Is there an open recall for the vehicle?
-                </label>
+                <label className={labelClass}>Is there an open recall for the vehicle?</label>
                 <select
-                  value={
-                    hasOpenRecall === null ? "I don't know" : hasOpenRecall ? "Yes" : "No"
-                  }
+                  value={hasOpenRecall === null ? "I don't know" : hasOpenRecall ? "Yes" : "No"}
                   onChange={(e) => {
                     const val = e.target.value;
                     setHasOpenRecall(val === "I don't know" ? null : val === "Yes");
@@ -163,17 +166,13 @@ export default function AdditionalInformation({
                     <option value="More than 24k miles ago">More than 24k miles ago</option>
                   </select>
                 </div>
-                <p className={helperClass}>
-                  The average person drives between 12k - 15k miles per year.
-                </p>
+                <p className={helperClass}>The average person drives between 12k - 15k miles per year.</p>
               </div>
 
               {/* Has Tire Issues */}
               <div className="flex flex-col items-start gap-2.5 w-full">
                 <div className="flex flex-col items-start gap-2 w-full">
-                  <label className={labelClass}>
-                    Are there any issues with the tires?
-                  </label>
+                  <label className={labelClass}>Are there any issues with the tires?</label>
                   <select
                     value={hasTireIssues ? "Yes" : "No"}
                     onChange={(e) => setHasTireIssues(e.target.value === "Yes")}
@@ -184,16 +183,12 @@ export default function AdditionalInformation({
                     <option value="Yes">Yes</option>
                   </select>
                 </div>
-                <p className={helperClass}>
-                  Example: Mismatched, flat, worn
-                </p>
+                <p className={helperClass}>Example: Mismatched, flat, worn</p>
               </div>
 
               {/* Has Wheel Issues */}
               <div className="flex flex-col items-start gap-2 w-full">
-                <label className={labelClass}>
-                  Are there any issues with the wheels?
-                </label>
+                <label className={labelClass}>Are there any issues with the wheels?</label>
                 <select
                   value={hasWheelIssues ? "Yes" : "No"}
                   onChange={(e) => setHasWheelIssues(e.target.value === "Yes")}
@@ -207,23 +202,28 @@ export default function AdditionalInformation({
             </div>
           </div>
 
-          {/* Buttons */}
-          <div className="flex flex-row justify-center items-start gap-4 w-full">
-            <button
-              onClick={onBack}
-              className={`${baseBtn} ${isDark
-                  ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                  : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-                }`}
-            >
-              Back
-            </button>
+          {/* Buttons: Next above Back on small screens */}
+          <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
             <button
               onClick={handleNext}
-              className={`${baseBtn} text-white ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
-                }`}
+              className={`${baseBtn} order-1 sm:order-none text-white ${
+                isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
+              }`}
+              type="button"
             >
               Next
+            </button>
+
+            <button
+              onClick={onBack}
+              className={`${baseBtn} order-2 sm:order-none ${
+                isDark
+                  ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                  : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+              }`}
+              type="button"
+            >
+              Back
             </button>
           </div>
         </div>

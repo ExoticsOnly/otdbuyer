@@ -62,8 +62,8 @@ const Team = () => {
   const [paginateTo, setPaginateTo] = useState<number>(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [searchKeys, setSearchKeys] = useState<string[]>(Object.keys(searchMap));
-  const [sortBy, _] = useState({});
+  const [searchKeys] = useState<string[]>(Object.keys(searchMap));
+  const [sortBy] = useState({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -72,7 +72,7 @@ const Team = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const isSingleSelection = selectedIds.size === 1;
-  
+
   // ✅ Check if the selected user is the current user
   const selectedRow = isSingleSelection ? getFirstSelectedRow() : undefined;
   const isSelectingSelf = selectedRow?.id === currentUserId;
@@ -89,6 +89,7 @@ const Team = () => {
   // ✅ Fetch users on mount and when search/page changes
   useEffect(() => {
     getAndSetUsers({ page: currentPage, search: debouncedSearch, searchKeys, sortBy });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, debouncedSearch]);
 
   // ✅ Update display data whenever users Redux state changes
@@ -149,8 +150,7 @@ const Team = () => {
     setSelectedIds(next);
   };
 
-  const isAllSelected =
-    displayData.length > 0 && selectedIds.size === displayData.length;
+  const isAllSelected = displayData.length > 0 && selectedIds.size === displayData.length;
 
   function getFirstSelectedRow() {
     const firstId = Array.from(selectedIds)[0];
@@ -204,11 +204,10 @@ const Team = () => {
   return (
     <div className="space-y-4 mt-6">
       {/* Header bar */}
-<Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
-
-        <CardContent className="flex items-center justify-between gap-4 pt-5 pb-5">
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-4 sm:pt-5 pb-4">
           {/* Search */}
-          <div className="relative flex-1 max-w-md">
+          <div className="relative w-full sm:flex-1 sm:max-w-md">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
             <Input
               placeholder="Search by name, email, or role..."
@@ -218,136 +217,135 @@ const Team = () => {
             />
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection}
-              onClick={handleEditUser}
-              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Edit className="h-4 w-4" />
-              Edit User
-            </Button>
+          {/* Action Buttons (mobile: horizontal scroll) */}
+          <div className="w-full sm:w-auto overflow-x-auto [scrollbar-gutter:stable] pb-1">
+            <div className="flex items-center gap-2 flex-nowrap sm:flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!isSingleSelection}
+                onClick={handleEditUser}
+                className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+              >
+                <Edit className="h-4 w-4" />
+                <span className="hidden sm:inline">Edit User</span>
+              </Button>
 
-            {/* ✅ Disable if selecting self */}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection || isSelectingSelf}
-              onClick={handleResendInvite}
-              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-              title={isSelectingSelf ? "You cannot resend invite to yourself" : ""}
-            >
-              <Mail className="h-4 w-4" />
-              Resend Invite
-            </Button>
+              {/* ✅ Disable if selecting self */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!isSingleSelection || isSelectingSelf}
+                onClick={handleResendInvite}
+                className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                title={isSelectingSelf ? "You cannot resend invite to yourself" : ""}
+              >
+                <Mail className="h-4 w-4" />
+                <span className="hidden sm:inline">Resend Invite</span>
+              </Button>
 
-            {/* ✅ Disable if selecting self */}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection || isSelectingSelf}
-              onClick={handleRemoveUser}
-              className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed"
-              title={isSelectingSelf ? "You cannot remove yourself" : ""}
-            >
-              <UserMinus className="h-4 w-4" />
-              Remove User
-            </Button>
+              {/* ✅ Disable if selecting self */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!isSingleSelection || isSelectingSelf}
+                onClick={handleRemoveUser}
+                className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                title={isSelectingSelf ? "You cannot remove yourself" : ""}
+              >
+                <UserMinus className="h-4 w-4" />
+                <span className="hidden sm:inline">Remove User</span>
+              </Button>
 
-            <Button
-              onClick={() => setShowAddNewModal(true)}
-              className="h-11 rounded-xl bg-[#008CFF] text-white text-sm font-medium px-4 flex items-center gap-2 hover:bg-[#0077DD]"
-            >
-              <UserPlus className="h-4 w-4" />
-              Add New Member
-            </Button>
+              <Button
+                onClick={() => setShowAddNewModal(true)}
+                className="h-11 rounded-xl bg-[#008CFF] text-white text-sm font-medium px-3 sm:px-4 flex items-center gap-2 hover:bg-[#0077DD] flex-shrink-0"
+              >
+                <UserPlus className="h-4 w-4" />
+                <span className="hidden sm:inline">Add New Member</span>
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Table */}
       <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
-
         <CardContent className="p-0">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">
-                Loading...
-              </div>
+              <div className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">Loading...</div>
             </div>
           ) : displayData.length > 0 ? (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b border-[#E5E7EB] bg-[#F9FAFB] dark:bg-[#333333] dark:border-[#424242]">
-                    <TableHead className="w-10 px-6">
-                      <CircularCheckbox
-                        checked={isAllSelected}
-                        onCheckedChange={handleSelectAll}
-                      />
-                    </TableHead>
-                    {columnOrder.map((key) => (
-                      <TableHead
-                        key={key}
-                        className="text-xs font-medium text-[#6B7280] py-3 px-6 dark:text-[#737373]"
-                      >
-                        {columnMap[key as keyof typeof columnMap]}
+              {/* ✅ Wrap table in overflow-x-auto for horizontal scroll */}
+              <div className="w-full overflow-x-auto">
+                <Table className="min-w-[800px]">
+                  <TableHeader>
+                    <TableRow className="border-b border-[#E5E7EB] bg-[#F9FAFB] dark:bg-[#333333] dark:border-[#424242]">
+                      <TableHead className="w-10 px-3 sm:px-6">
+                        <CircularCheckbox checked={isAllSelected} onCheckedChange={handleSelectAll} />
                       </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {displayData.map((row: IUser, index: number) => {
-                    const isSelected = selectedIds.has(row.id);
-                    const isCurrentUser = row.id === currentUserId;
-                    
-                    return (
-                      <TableRow
-                        key={row.id || index}
-                        className={`border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e] ${
-                          isCurrentUser ? "bg-blue-50 dark:bg-blue-900/10" : ""
-                        }`}
-                      >
-                        <TableCell className="px-6">
-                          <CircularCheckbox
-                            checked={isSelected}
-                            onCheckedChange={(checked: any) =>
-                              handleSelectRow(row.id, checked)
-                            }
-                          />
-                        </TableCell>
-                        {columnOrder.map((key) => (
-                          <TableCell
-                            key={key}
-                            className="whitespace-nowrap text-sm text-[#111827] py-3 px-6 dark:text-white"
-                          >
-                            {key === "name" && isCurrentUser ? (
-                              <span className="flex items-center gap-2">
-                                {row[key as keyof IUser] as string}
-                                <span className="text-xs text-blue-600 dark:text-blue-400 font-semibold">(You)</span>
-                              </span>
-                            ) : key === "status" ? (
-                              renderStatusBadge(row[key as keyof IUser] as string)
-                            ) : (
-                              (row[key as keyof IUser] as string) ?? "—"
-                            )}
+                      {columnOrder.map((key) => (
+                        <TableHead
+                          key={key}
+                          className="text-xs font-medium text-[#6B7280] py-3 px-3 sm:px-6 dark:text-[#737373] whitespace-nowrap"
+                        >
+                          {columnMap[key as keyof typeof columnMap]}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {displayData.map((row: IUser, index: number) => {
+                      const isSelected = selectedIds.has(row.id);
+                      const isCurrentUser = row.id === currentUserId;
+
+                      return (
+                        <TableRow
+                          key={row.id || index}
+                          className={`border-b border-[#F3F4F6] hover:bg-[#F9FAFB] dark:border-[#424242] dark:hover:bg-[#2e2e2e] ${
+                            isCurrentUser ? "bg-blue-50 dark:bg-blue-900/10" : ""
+                          }`}
+                        >
+                          <TableCell className="px-3 sm:px-6">
+                            <CircularCheckbox
+                              checked={isSelected}
+                              onCheckedChange={(checked: any) => handleSelectRow(row.id, checked)}
+                            />
                           </TableCell>
-                        ))}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                          {columnOrder.map((key) => (
+                            <TableCell
+                              key={key}
+                              className="whitespace-nowrap text-sm text-[#111827] py-3 px-3 sm:px-6 dark:text-white"
+                            >
+                              {key === "name" && isCurrentUser ? (
+                                <span className="flex items-center gap-2">
+                                  {row[key as keyof IUser] as string}
+                                  <span className="text-xs text-blue-600 dark:text-blue-400 font-semibold">
+                                    (You)
+                                  </span>
+                                </span>
+                              ) : key === "status" ? (
+                                renderStatusBadge(row[key as keyof IUser] as string)
+                              ) : (
+                                (row[key as keyof IUser] as string) ?? "—"
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
 
               {/* Pagination */}
-              <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E7EB] bg-white rounded-b-2xl dark:bg-[#282828] dark:border-[#424242]">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4 border-t border-[#E5E7EB] bg-white rounded-b-2xl dark:bg-[#282828] dark:border-[#424242]">
                 <div className="text-sm text-[#6B7280] dark:text-[#B1B1B1]">
                   Showing {displayData.length} of {totalCount} entries
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between sm:justify-end gap-2">
                   <Button
                     variant="outline"
                     size="sm"
@@ -413,9 +411,7 @@ const Team = () => {
           }}
         />
       )}
-      {showInviteModal && (
-        <InviteModal row={activeRow} setShowInviteModal={setShowInviteModal} />
-      )}
+      {showInviteModal && <InviteModal row={activeRow} setShowInviteModal={setShowInviteModal} />}
       {showRemoveUserModal && (
         <RemoveUserModal
           row={activeRow}

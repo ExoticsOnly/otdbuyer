@@ -133,21 +133,35 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose} modal={true}>
-            <DialogContent className="max-w-[670px] p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700 max-h-[90vh] overflow-hidden flex flex-col">
-                {/* Header */}
-                <DialogHeader className="px-8 pt-6">
-                    <div className="flex flex-row justify-between items-start gap-1">
-                        <div className="flex flex-col items-start gap-0.5">
-                            <DialogTitle className="text-[28px] font-bold leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50">
+            <DialogContent
+                className={[
+                    // Fit viewport on mobile
+                    "w-[95vw] sm:w-full max-w-[670px]",
+                    // Keep modal inside screen and scroll content inside
+                    "max-h-[90dvh] overflow-hidden",
+                    // Prevent accidental horizontal scroll from inner flex rows
+                    "overflow-x-hidden",
+                    // Layout
+                    "p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700 flex flex-col",
+                ].join(" ")}
+            >
+                {/* Header (shorter) */}
+                <DialogHeader className="px-4 sm:px-8 pt-3 pb-2">
+                    <div className="flex flex-row justify-between items-start gap-2 min-w-0">
+                        <div className="flex flex-col items-start gap-0.5 min-w-0">
+                            <DialogTitle className="text-[24px] sm:text-[28px] font-bold leading-9 sm:leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50">
                                 Fast Pass
                             </DialogTitle>
-                            <DialogDescription className="text-lg font-normal leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-slate-400 opacity-80">
+                            <DialogDescription className="text-base sm:text-lg font-normal leading-6 sm:leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-slate-400 opacity-80">
                                 Lorem Ipsme
                             </DialogDescription>
                         </div>
+
                         <button
                             onClick={onClose}
-                            className="w-6 h-6 flex items-center justify-center hover:opacity-70 transition-opacity"
+                            className="w-6 h-6 flex items-center justify-center hover:opacity-70 transition-opacity flex-shrink-0"
+                            aria-label="Close"
+                            type="button"
                         >
                             <X className="w-6 h-6 text-[#1C274C] dark:text-slate-400" />
                         </button>
@@ -155,12 +169,12 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                 </DialogHeader>
 
                 {/* Content - Scrollable */}
-                <div className="px-8 flex flex-col gap-6 overflow-y-auto flex-1">
+                <div className="px-4 sm:px-8 flex flex-col gap-6 overflow-y-scroll flex-1 min-w-0 [scrollbar-gutter:stable]">
                     {/* Divider */}
                     <div className="w-full h-px bg-[#E8E8E8] dark:bg-slate-700" />
 
                     {/* Vehicle Info */}
-                    <div className="flex items-center gap-8">
+                    <div className="flex flex-col sm:flex-row items-center gap-8">
                         <div className="w-[216px] h-[99px] bg-white dark:bg-slate-800 rounded-lg flex items-center justify-center overflow-hidden">
                             {vehicleData?.image ? (
                                 <Image
@@ -213,8 +227,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                                 />
                                 <span
                                     className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hopeToPurchase === 'yes'
-                                            ? "bg-[#008CFF]"
-                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                        ? "bg-[#008CFF]"
+                                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
                                         }`}
                                 >
                                     {hopeToPurchase === 'yes' && (
@@ -238,8 +252,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                                 />
                                 <span
                                     className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hopeToPurchase === 'no'
-                                            ? "bg-[#008CFF]"
-                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                        ? "bg-[#008CFF]"
+                                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
                                         }`}
                                 >
                                     {hopeToPurchase === 'no' && (
@@ -416,8 +430,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                                             key={`${time}-${index}`}
                                             onClick={() => setSelectedTime(time)}
                                             className={`px-3 py-1 rounded-full text-sm font-normal leading-5 tracking-[-0.1px] transition-all ${selectedTime === time
-                                                    ? "bg-[#008CFF] border border-[#008CFF] text-white font-medium"
-                                                    : "bg-white dark:bg-slate-800 border border-[#D1D5DB] dark:border-slate-600 text-[#737373] dark:text-slate-400"
+                                                ? "bg-[#008CFF] border border-[#008CFF] text-white font-medium"
+                                                : "bg-white dark:bg-slate-800 border border-[#D1D5DB] dark:border-slate-600 text-[#737373] dark:text-slate-400"
                                                 }`}
                                         >
                                             {time}
@@ -445,8 +459,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                                     />
                                     <span
                                         className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${paymentMethod === 'cash'
-                                                ? "bg-[#008CFF]"
-                                                : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                            ? "bg-[#008CFF]"
+                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
                                             }`}
                                     >
                                         {paymentMethod === 'cash' && (
@@ -470,8 +484,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                                     />
                                     <span
                                         className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${paymentMethod === 'finance'
-                                                ? "bg-[#008CFF]"
-                                                : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                            ? "bg-[#008CFF]"
+                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
                                             }`}
                                     >
                                         {paymentMethod === 'finance' && (
@@ -505,8 +519,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                                     />
                                     <span
                                         className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hasPreapprovedCheck === 'yes'
-                                                ? "bg-[#008CFF]"
-                                                : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                            ? "bg-[#008CFF]"
+                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
                                             }`}
                                     >
                                         {hasPreapprovedCheck === 'yes' && (
@@ -530,8 +544,8 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                                     />
                                     <span
                                         className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${hasPreapprovedCheck === 'no'
-                                                ? "bg-[#008CFF]"
-                                                : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
+                                            ? "bg-[#008CFF]"
+                                            : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-slate-800 dark:border-slate-600"
                                             }`}
                                     >
                                         {hasPreapprovedCheck === 'no' && (
@@ -549,23 +563,28 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                     )}
                 </div>
 
-                {/* Footer Buttons */}
-                <div className="px-8 pb-8 flex gap-6">
-                    <Button
-                        onClick={handleBack}
-                        variant="outline"
-                        className="flex-1 h-12 bg-white dark:bg-slate-800 border border-[#008CFF] dark:border-blue-500 text-[#008CFF] dark:text-blue-400 rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-blue-500/10"
-                    >
-                        Back
-                    </Button>
+
+                {/* Footer Buttons (wrap on mobile) */}
+                <div className="px-4 sm:px-8 pb-8 flex flex-col sm:flex-row gap-3 sm:gap-6">
                     <Button
                         onClick={handleNext}
+                        type="button"
                         disabled={!isFormValid()}
-                        className="flex-1 h-12 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full sm:flex-1 h-12 order-1 sm:order-none bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Next
                     </Button>
+
+                    <Button
+                        onClick={handleBack}
+                        type="button"
+                        variant="outline"
+                        className="w-full sm:flex-1 h-12 order-2 sm:order-none bg-white dark:bg-slate-800 border border-[#008CFF] dark:border-blue-500 text-[#008CFF] dark:text-blue-400 rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-blue-500/10"
+                    >
+                        Back
+                    </Button>
                 </div>
+
             </DialogContent>
         </Dialog>
     );

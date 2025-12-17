@@ -1,44 +1,74 @@
 "use client";
+
 import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { useTheme } from "next-themes";
+import { CloudUpload } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { CloudUpload } from "lucide-react";
-import { IDealerFormData } from "../../../../../types/dealerFormData";
-import { postCompanyCreate } from "./actions";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+import type { IDealerFormData } from "../../../../../types/dealerFormData";
 import { statesOptions } from "./utils";
 import { cn } from "@/lib/utils";
-import { useTheme } from "next-themes";
+import { dispatchNotification } from "../../../api"; // <-- keep your correct path
+
+async function createCompanyClient(formData: IDealerFormData) {
+  const fileData = new FormData();
+
+  Object.entries(formData).forEach(([key, val]) => {
+    if (val instanceof File) {
+      fileData.append("file", val); // must match route handler key
+    } else if (Array.isArray(val) || (typeof val === "object" && val !== null)) {
+      fileData.append(key, JSON.stringify(val));
+    } else if (val !== undefined && val !== null) {
+      fileData.append(key, String(val));
+    }
+  });
+
+  const res = await fetch("/api/v1/company", {
+    method: "POST",
+    body: fileData,
+    credentials: "include",
+  });
+
+  console.log("Create company response status:", res);
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.message || "Failed to create company");
+  return data;
+}
 
 const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
-  const [formData, setFormData] = useState<IDealerFormData>({
-    type: "used",
-  } as IDealerFormData);
+  const [formData, setFormData] = useState<IDealerFormData>({ type: "used" } as IDealerFormData);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { theme } = useTheme();
+  const { update } = useSession();
 
   const submit = async () => {
-    const company = await postCompanyCreate({ formData });
-
-    console.log("Company created:", company);
-    if (company) {
+    setIsSubmitting(true);
+    try {
+      await createCompanyClient(formData);
+      dispatchNotification({ message: "Company Created", type: "SUCCESS" });
+      await update();
       setStep(4);
+    } catch (err: any) {
+      dispatchNotification({ message: err?.message || "Something went wrong", type: "ERROR" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
+
   return (
-    <div className="w-full">
+    <div className="w-full max-w-full pb-16 sm:pb-20 overflow-x-hidden">
       {/* Header */}
-      <div className="text-center mb-8">
+      <div className="text-center mb-6 sm:mb-8">
         <h1
           className={cn(
-            "text-3xl font-bold mb-2",
+            "text-2xl sm:text-3xl font-bold mb-2",
             theme === "dark" ? "text-foreground" : "text-[#424242]"
           )}
         >
@@ -46,24 +76,24 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
         </h1>
         <p
           className={cn(
-            "text-base",
+            "text-sm sm:text-base px-4",
             theme === "dark"
               ? "text-muted-foreground"
               : "text-[#696D8C]"
           )}
         >
           Provide your dealership details and point of contact information
-          <br />
+          <br className="hidden sm:block" />
           to help us assist you better.
         </p>
       </div>
 
-      <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+      <form className="space-y-4 sm:space-y-6 pb-8 w-full max-w-full" onSubmit={(e) => e.preventDefault()}>
         {/* Dealer Name */}
-        <div className="space-y-2">
+        <div className="space-y-2 w-full">
           <Label
             className={cn(
-              "text-base font-semibold",
+              "text-sm sm:text-base font-semibold",
               theme === "dark" ? "text-foreground" : "text-[#424242]"
             )}
           >
@@ -76,7 +106,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
               setFormData({ ...formData, name: e.target.value })
             }
             className={cn(
-              "h-11 rounded-lg border text-base",
+              "h-11 rounded-lg border text-sm sm:text-base w-full",
               theme === "dark"
                 ? "bg-background border-input text-foreground placeholder:text-muted-foreground"
                 : "bg-white border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
@@ -84,12 +114,12 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           />
         </div>
 
-        {/* Phone and Email Row */}
-        <div className="grid grid-cols-2 gap-6">
-          <div className="space-y-2">
+        {/* Phone and Email Row - Stack on mobile */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full">
+          <div className="space-y-2 min-w-0">
             <Label
               className={cn(
-                "text-base font-semibold",
+                "text-sm sm:text-base font-semibold",
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
@@ -103,7 +133,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 setFormData({ ...formData, phone: e.target.value })
               }
               className={cn(
-                "h-11 rounded-lg border text-base",
+                "h-11 rounded-lg border text-sm sm:text-base w-full",
                 theme === "dark"
                   ? "bg-background border-input text-foreground placeholder:text-muted-foreground"
                   : "bg-white border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
@@ -111,10 +141,10 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Label
               className={cn(
-                "text-base font-semibold",
+                "text-sm sm:text-base font-semibold",
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
@@ -128,7 +158,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 setFormData({ ...formData, email: e.target.value })
               }
               className={cn(
-                "h-11 rounded-lg border text-base",
+                "h-11 rounded-lg border text-sm sm:text-base w-full",
                 theme === "dark"
                   ? "bg-background border-input text-foreground placeholder:text-muted-foreground"
                   : "bg-white border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
@@ -137,12 +167,12 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           </div>
         </div>
 
-        {/* Street, State, Zipcode Row */}
-        <div className="grid grid-cols-3 gap-6">
-          <div className="space-y-2">
+        {/* Street, State, Zipcode Row - Stack on mobile */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full">
+          <div className="space-y-2 min-w-0">
             <Label
               className={cn(
-                "text-base font-semibold",
+                "text-sm sm:text-base font-semibold",
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
@@ -155,7 +185,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 setFormData({ ...formData, street: e.target.value })
               }
               className={cn(
-                "h-11 rounded-lg border text-base",
+                "h-11 rounded-lg border text-sm sm:text-base w-full",
                 theme === "dark"
                   ? "bg-background border-input text-foreground placeholder:text-muted-foreground"
                   : "bg-white border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
@@ -163,10 +193,10 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Label
               className={cn(
-                "text-base font-semibold",
+                "text-sm sm:text-base font-semibold",
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
@@ -180,7 +210,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
             >
               <SelectTrigger
                 className={cn(
-                  "h-11 rounded-lg border text-base",
+                  "h-11 rounded-lg border text-sm sm:text-base w-full",
                   theme === "dark"
                     ? "bg-background border-input text-muted-foreground"
                     : "bg-white border-[#E2E2E2] text-[#B1B1B1]"
@@ -198,10 +228,10 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
             </Select>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Label
               className={cn(
-                "text-base font-semibold",
+                "text-sm sm:text-base font-semibold",
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
@@ -215,7 +245,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 setFormData({ ...formData, zipcode: e.target.value })
               }
               className={cn(
-                "h-11 rounded-lg border text-base",
+                "h-11 rounded-lg border text-sm sm:text-base w-full",
                 theme === "dark"
                   ? "bg-background border-input text-foreground placeholder:text-muted-foreground"
                   : "bg-white border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
@@ -224,12 +254,12 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           </div>
         </div>
 
-        {/* Dealer License and Total Fees Row */}
-        <div className="grid grid-cols-2 gap-6">
-          <div className="space-y-2">
+        {/* Dealer License and Total Fees Row - Stack on mobile */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full">
+          <div className="space-y-2 min-w-0">
             <Label
               className={cn(
-                "text-base font-semibold",
+                "text-sm sm:text-base font-semibold",
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
@@ -242,7 +272,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 setFormData({ ...formData, license: e.target.value })
               }
               className={cn(
-                "h-11 rounded-lg border text-base",
+                "h-11 rounded-lg border text-sm sm:text-base w-full",
                 theme === "dark"
                   ? "bg-background border-input text-foreground placeholder:text-muted-foreground"
                   : "bg-white border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
@@ -250,10 +280,10 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Label
               className={cn(
-                "text-base font-semibold",
+                "text-sm sm:text-base font-semibold",
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
@@ -263,7 +293,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
               type="number"
               placeholder="0"
               className={cn(
-                "h-11 rounded-lg border text-base",
+                "h-11 rounded-lg border text-sm sm:text-base w-full",
                 theme === "dark"
                   ? "bg-background border-input text-foreground placeholder:text-muted-foreground"
                   : "bg-white border-[#E2E2E2] text-[#424242] placeholder:text-[#B1B1B1]"
@@ -275,7 +305,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
         {/* Helper Text */}
         <p
           className={cn(
-            "text-sm",
+            "text-xs sm:text-sm",
             theme === "dark"
               ? "text-muted-foreground"
               : "text-[#696D8C]"
@@ -286,10 +316,10 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
         </p>
 
         {/* Dealer License Upload */}
-        <div className="space-y-2">
+        <div className="space-y-2 w-full">
           <Label
             className={cn(
-              "text-base font-semibold",
+              "text-sm sm:text-base font-semibold",
               theme === "dark" ? "text-foreground" : "text-[#424242]"
             )}
           >
@@ -297,7 +327,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           </Label>
           <div
             className={cn(
-              "border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center gap-3 cursor-pointer transition",
+              "border-2 border-dashed rounded-lg p-6 sm:p-8 flex flex-col items-center justify-center gap-3 cursor-pointer transition w-full",
               theme === "dark"
                 ? "border-input bg-background hover:border-[#008CFF]"
                 : "border-[#D4D4D8] bg-[#F9FAFB] hover:border-[#008CFF]"
@@ -305,7 +335,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           >
             <CloudUpload
               className={cn(
-                "w-6 h-6",
+                "w-5 h-5 sm:w-6 sm:h-6",
                 theme === "dark"
                   ? "text-muted-foreground"
                   : "text-[#B1B1B1]"
@@ -313,7 +343,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
             />
             <span
               className={cn(
-                "text-sm font-medium text-center",
+                "text-xs sm:text-sm font-medium text-center",
                 theme === "dark"
                   ? "text-muted-foreground"
                   : "text-[#696D8C]"
@@ -347,16 +377,16 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
         </div>
 
         {/* Car Type Selection */}
-        <div className="space-y-3">
+        <div className="space-y-3 w-full">
           <Label
             className={cn(
-              "text-base font-semibold",
+              "text-sm sm:text-base font-semibold",
               theme === "dark" ? "text-foreground" : "text-[#424242]"
             )}
           >
             Select Car Type
           </Label>
-          <div className="flex gap-8">
+          <div className="flex flex-col sm:flex-row gap-4 sm:gap-8">
             <div className="flex items-center gap-3">
               <input
                 type="radio"
@@ -367,12 +397,12 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 onChange={(e) =>
                   setFormData({ ...formData, type: e.target.value })
                 }
-                className="w-5 h-5 cursor-pointer"
+                className="w-4 h-4 sm:w-5 sm:h-5 cursor-pointer flex-shrink-0"
               />
               <label
                 htmlFor="used"
                 className={cn(
-                  "text-base cursor-pointer",
+                  "text-sm sm:text-base cursor-pointer",
                   theme === "dark" ? "text-foreground" : "text-[#424242]"
                 )}
               >
@@ -389,12 +419,12 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 onChange={(e) =>
                   setFormData({ ...formData, type: e.target.value })
                 }
-                className="w-5 h-5 cursor-pointer"
+                className="w-4 h-4 sm:w-5 sm:h-5 cursor-pointer flex-shrink-0"
               />
               <label
                 htmlFor="new"
                 className={cn(
-                  "text-base cursor-pointer",
+                  "text-sm sm:text-base cursor-pointer",
                   theme === "dark" ? "text-foreground" : "text-[#424242]"
                 )}
               >
@@ -405,18 +435,18 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
         </div>
 
         {/* Submit Button */}
-        <div className="flex justify-center pt-6">
+        <div className="flex justify-center pt-4 sm:pt-6 pb-8 w-full">
           <Button
             type="button"
             onClick={submit}
-            className="bg-[#008CFF] hover:bg-[#0077d9] text-white px-12 py-3 rounded-full text-base font-medium"
+            className="bg-[#008CFF] hover:bg-[#0077d9] text-white px-8 sm:px-12 py-3 rounded-full text-sm sm:text-base font-medium w-full sm:w-auto max-w-full"
           >
             Next
           </Button>
         </div>
 
         {/* Sign In Link */}
-        <div className="text-center text-sm">
+        <div className="text-center text-xs sm:text-sm pb-8 w-full">
           <span
             className={cn(
               theme === "dark" ? "text-muted-foreground" : "text-[#696D8C]"

@@ -12,7 +12,7 @@ const Packages = ({ setPlan, setStep }: any) => {
   return (
     <>
       <Header />
-      <div className="mt-20 flex min-h-screen items-center justify-center bg-[#F7F7F7] dark:bg-background p-6">
+      <div className="pt-30 flex min-h-screen items-center justify-center bg-[#F7F7F7] dark:bg-background p-6">
         <Card className="w-full max-w-[1100px] rounded-2xl bg-white dark:bg-card p-8 shadow-lg">
           {/* Header */}
           <div className="mb-8">

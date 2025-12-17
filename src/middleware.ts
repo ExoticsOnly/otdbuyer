@@ -20,7 +20,7 @@ export default withAuth(
     // 1) Logged in but missing user id or role -> always go to dealer step 1
     if (token && !role && !pathname.startsWith("/auth")) {
       return NextResponse.redirect(
-        new URL("/auth/signup/dealer?step=1", req.url)
+        new URL("/auth/signup?step=1", req.url)
       );
     }
 

@@ -14,6 +14,7 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import GoogleSigninButton from "@/components/Auth/GoogleSigninButton";
 
+
 const codeInitialState = {
   "0": "",
   "1": "",
@@ -22,6 +23,7 @@ const codeInitialState = {
   "4": "",
   "5": "",
 };
+
 
 const CreateAccount = ({
   setStep,
@@ -60,7 +62,6 @@ const CreateAccount = ({
       setIsCreatingUser(true);
 
       try {
-        // Create user immediately after email verification
         const fullName = `${firstName.trim()} ${lastName.trim()}`;
         const created = await postSignUpCreateUser({
           email,
@@ -70,7 +71,6 @@ const CreateAccount = ({
 
         console.log("IsCreated:", created);
         if (created) {
-          // // Auto-login the user after successful account creation
           const result = await signIn("credentials", {
             email,
             password,
@@ -89,8 +89,6 @@ const CreateAccount = ({
               type: "SUCCESS"
             });
 
-            // setStep(2)
-            // Redirect to dashboard
             router.push("/");
           }
         } else {
@@ -119,7 +117,7 @@ const CreateAccount = ({
     setCode(codeCopy);
   };
 
-  // Email Verified Success Screen (shown only if auto-login fails)
+  // Email Verified Success Screen
   if (emailVerified) {
     return (
       <div className="flex min-h-screen w-full bg-white dark:bg-background">
@@ -131,23 +129,23 @@ const CreateAccount = ({
         </div>
 
         {/* Right Side - Success Message */}
-        <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-8 py-10 lg:w-1/2 lg:ml-auto min-h-screen">
+        <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-4 sm:px-6 md:px-8 py-6 sm:py-8 md:py-10 lg:w-1/2 lg:ml-auto min-h-screen">
           {/* Header - Logo & Theme */}
           <div className="flex w-full justify-between items-center mb-3">
             <img
               src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
               alt="Logo"
-              className="h-[26px]"
+              className="h-[22px] sm:h-[26px]"
             />
             <ThemeToggler />
           </div>
 
           {/* Main Content - Centered */}
-          <div className="flex flex-col items-center justify-center gap-10 flex-1">
+          <div className="flex flex-col items-center justify-center gap-6 sm:gap-8 md:gap-10 flex-1">
             {/* Title and Description */}
-            <div className="flex flex-col items-center gap-6 text-center max-w-[440px]">
+            <div className="flex flex-col items-center gap-4 sm:gap-6 text-center max-w-[440px] px-4">
               <div className="flex flex-col items-center gap-1.5">
-                <h1 className="font-satoshi text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
+                <h1 className="font-satoshi text-2xl sm:text-[28px] font-bold leading-tight sm:leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
                   Account Created Successfully
                 </h1>
                 <p className="font-satoshi text-sm leading-5 tracking-[-0.2px] text-gray-600 dark:text-muted-foreground">
@@ -187,22 +185,22 @@ const CreateAccount = ({
         </div>
 
         {/* Right Side - Form */}
-        <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-8 py-10 lg:w-1/2 lg:ml-auto min-h-screen">
+        <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-4 sm:px-6 md:px-8 py-6 sm:py-8 md:py-10 lg:w-1/2 lg:ml-auto min-h-screen">
           {/* Header - Logo & Theme */}
           <div className="flex w-full justify-between items-center mb-3">
             <img
               src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
               alt="Logo"
-              className="h-[26px]"
+              className="h-[22px] sm:h-[26px]"
             />
             <ThemeToggler />
           </div>
 
           {/* Main Content - Centered */}
-          <div className="flex flex-col items-center justify-center gap-10 flex-1">
+          <div className="flex flex-col items-center justify-center gap-6 sm:gap-8 md:gap-10 flex-1 px-4">
             {/* Title and Description */}
-            <div className="flex flex-col items-center gap-1.5 text-center max-w-[440px]">
-              <h1 className="font-satoshi text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
+            <div className="flex flex-col items-center gap-1.5 text-center max-w-[440px] w-full">
+              <h1 className="font-satoshi text-2xl sm:text-[28px] font-bold leading-tight sm:leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
                 Confirm Your Email
               </h1>
               <p className="font-satoshi text-sm leading-5 tracking-[-0.2px] text-gray-600 dark:text-muted-foreground">
@@ -212,14 +210,14 @@ const CreateAccount = ({
             </div>
 
             {/* Code Inputs Container */}
-            <div className="flex flex-col items-center gap-8 w-full max-w-[440px]">
-              {/* Code Input Boxes */}
-              <div className="flex justify-center gap-2 w-full">
+            <div className="flex flex-col items-center gap-6 sm:gap-8 w-full max-w-[440px]">
+              {/* Code Input Boxes - Responsive sizing */}
+              <div className="flex justify-center gap-1.5 sm:gap-2 w-full">
                 {[0, 1, 2, 3, 4, 5].map((idx) => (
                   <Input
                     key={idx}
                     className={cn(
-                      "h-[60px] w-[60px] rounded-[8px] text-center text-lg font-bold",
+                      "h-12 w-12 sm:h-[60px] sm:w-[60px] rounded-[8px] text-center text-base sm:text-lg font-bold",
                       "border-2 transition-all",
                       code[`${idx}` as keyof ICode]
                         ? "border-[#008CFF] bg-white dark:bg-card text-black dark:text-foreground"
@@ -321,22 +319,22 @@ const CreateAccount = ({
       </div>
 
       {/* Right Side - Form */}
-      <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-8 py-10 lg:w-1/2 lg:ml-auto min-h-screen">
+      <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-4 sm:px-6 md:px-8 py-6 sm:py-8 md:py-10 lg:w-1/2 lg:ml-auto min-h-screen">
         {/* Header - Logo & Theme */}
-        <div className="flex justify-between">
+        <div className="flex justify-between items-center">
           <img
             src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
             alt="Logo"
-            className="h-[26px]"
+            className="h-[22px] sm:h-[26px]"
           />
           <ThemeToggler />
         </div>
 
         {/* Main Content - Centered */}
-        <div className="flex flex-col items-center justify-center gap-10">
+        <div className="flex flex-col items-center justify-center gap-6 sm:gap-8 md:gap-10">
           {/* Title and Description */}
-          <div className="flex flex-col items-center gap-1.5 text-center">
-            <h1 className="font-satoshi text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
+          <div className="flex flex-col items-center gap-1.5 text-center px-4">
+            <h1 className="font-satoshi text-2xl sm:text-[28px] font-bold leading-tight sm:leading-[36px] tracking-[-0.5px] text-black dark:text-foreground">
               Sign Up
             </h1>
             <p className="font-satoshi text-sm leading-5 tracking-[-0.2px] text-gray-600 dark:text-muted-foreground">
@@ -344,12 +342,13 @@ const CreateAccount = ({
             </p>
           </div>
 
-          <div className="space-y-3 min-w-[500px]">
+          {/* Google Sign In Button - Responsive width */}
+          <div className="w-full max-w-[440px] px-4 sm:px-0">
             <GoogleSigninButton text="Sign up" />
           </div>
 
-          {/* Divider */}
-          <div className="flex items-center justify-center gap-3 min-w-[500px]">
+          {/* Divider - Responsive width */}
+          <div className="flex items-center justify-center gap-3 w-full max-w-[440px] px-4 sm:px-0">
             <span className="block h-px flex-1 bg-border dark:bg-border border-1"></span>
             <div className="inline-block bg-white px-3 text-base text-muted-foreground dark:bg-background dark:text-muted-foreground">
               OR
@@ -357,13 +356,12 @@ const CreateAccount = ({
             <span className="block h-px flex-1 bg-border dark:bg-border border-1"></span>
           </div>
 
-
-          {/* Form */}
-          <form className="w-full max-w-[440px] space-y-8">
+          {/* Form - Responsive width and spacing */}
+          <form className="w-full max-w-[440px] space-y-6 sm:space-y-8 px-4 sm:px-0">
             {/* Input Fields */}
-            <div className="space-y-3.5">
-              {/* First Name and Last Name */}
-              <div className="grid grid-cols-2 gap-3.5">
+            <div className="space-y-3 sm:space-y-3.5">
+              {/* First Name and Last Name - Stack on mobile, side by side on larger screens */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
                 <div className="space-y-2">
                   <Label className="font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-black dark:text-foreground">
                     First Name
@@ -487,12 +485,10 @@ const CreateAccount = ({
                 !passwordConfirmation ||
                 password !== passwordConfirmation
               }
-
               onClick={async () => {
                 const result = await postSignUp({ email, password });
                 console.log("postSignUp result", result);
 
-                // result is { code: 253469 } based on your log
                 if (!result || !result.code) {
                   dispatchNotification({
                     message: "Failed to send code",
@@ -508,8 +504,6 @@ const CreateAccount = ({
                   type: "SUCCESS",
                 });
               }}
-
-
               className="h-11 w-full rounded-[30px] bg-[#008CFF] px-6 font-satoshi text-sm font-medium leading-5 tracking-[-0.2px] text-white hover:bg-[#0077d9] disabled:opacity-50"
               size="lg"
             >
@@ -527,7 +521,7 @@ const CreateAccount = ({
         </div>
 
         {/* Footer */}
-        <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground">
+        <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground px-4">
           Copyright © 2024 OutTheDoor- All Rights Reserved
         </p>
       </div>

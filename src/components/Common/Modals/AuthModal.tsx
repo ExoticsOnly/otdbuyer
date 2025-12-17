@@ -53,7 +53,7 @@ export default function AuthModal() {
                     <Button
                         onClick={handleSignUp}
                         variant="outline"
-                        className="w-full h-11 text-base font-medium"
+                        className="w-full h-11 text-white font-medium bg-[#008CFF] dark:bg-[#008CFF]"
                         size="lg"
                     >
                         Sign Up

@@ -3,41 +3,56 @@ import { prisma } from "@/lib/prisma";
 import { uploadToS3 } from "@/lib/s3";
 import { getAuthContext } from "@/lib/auth";
 import jwt from "jsonwebtoken";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/libs/auth";
 
 const SECRET = process.env.SECRET || "your-secret-key";
 
-export async function GET(req: NextRequest) {
-  try {
-    const context = await getAuthContext(req);
-
-    const company = await prisma.company.findUnique({
-      where: { id: context.companyId },
-    });
-
-    return NextResponse.json(company);
-  } catch (err) {
-    console.error(err);
-    return NextResponse.json(
-      { message: err instanceof Error ? err.message : err },
-      { status: 500 }
-    );
-  }
-}
-
 export async function POST(req: NextRequest) {
   try {
-    const context = await getAuthContext(req);
-    console.log("Context:", context);
+    const session = await getServerSession(authOptions);
 
-    // Verify user exists before proceeding
+    if (!session?.user?.email) {
+      return NextResponse.json(
+        { message: "Unauthorized. Please sign in." },
+        { status: 401 }
+      );
+    }
+
+    const userEmail = session.user.email;
+
     const existingUser = await prisma.user.findUnique({
-      where: { email: context.email },
+      where: { email: userEmail },
     });
 
     if (!existingUser) {
       return NextResponse.json(
         { message: "User not found. Please sign up first." },
         { status: 404 }
+      );
+    }
+
+    // ✅ If company already exists, return it with 200
+    if (existingUser.companyId) {
+      const existingCompany = await prisma.company.findUnique({
+        where: { id: existingUser.companyId },
+      });
+
+      // edge case: user has companyId but company row missing
+      if (!existingCompany) {
+        return NextResponse.json(
+          { message: "Company not found for this user." },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          company: existingCompany,
+          message: "Company already exists.",
+        },
+        { status: 200 }
       );
     }
 
@@ -57,37 +72,22 @@ export async function POST(req: NextRequest) {
           license: body.license,
           fees: parseFloat(body.fees) || 0,
           type: body.type,
-          brands: body.brands,
+          brands: body.brands || [],
         },
       });
 
-      const user = await prisma.user.update({
-        where: { email: context.email },
+      await prisma.user.update({
+        where: { email: userEmail },
         data: { companyId: company.id, status: "Email Verified" },
       });
 
-      const token = jwt.sign(
-        {
-          companyId: company.id,
-          email: user.email,
-          id: user.id,
-          role: user.role,
-        },
-        SECRET,
-        { expiresIn: "24h" }
+      return NextResponse.json(
+        { success: true, company, message: "Company created successfully" },
+        { status: 201 } // (optional) keep as 200 if you prefer
       );
-
-      const response = NextResponse.json(company);
-      response.cookies.set("otdjwt", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        maxAge: 86400000,
-      });
-
-      return response;
     }
 
-    // Handle multipart form data with file upload
+    // multipart branch unchanged...
     const formData = await req.formData();
     const file = formData.get("file") as File;
 
@@ -104,9 +104,7 @@ export async function POST(req: NextRequest) {
       brands: JSON.parse((formData.get("brands") as string) || "[]"),
     };
 
-    const company = await prisma.company.create({
-      data: fields,
-    });
+    const company = await prisma.company.create({ data: fields });
 
     if (file) {
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -127,30 +125,43 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const user = await prisma.user.update({
-      where: { email: context.email },
+    await prisma.user.update({
+      where: { email: userEmail },
       data: { companyId: company.id, status: "Email Verified" },
     });
 
-    const token = jwt.sign(
-      {
-        companyId: company.id,
-        email: user.email,
-        id: user.id,
-        role: user.role,
-      },
-      SECRET,
-      { expiresIn: "24h" }
+    return NextResponse.json(
+      { success: true, company, message: "Company created successfully" },
+      { status: 201 }
     );
+  } catch (err) {
+    console.error("Company creation error:", err);
+    return NextResponse.json(
+      { message: err instanceof Error ? err.message : "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
 
-    const response = NextResponse.json(company);
-    response.cookies.set("otdjwt", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 86400000,
+
+
+
+export async function GET(req: NextRequest) {
+  try {
+    const context = await getAuthContext(req);
+
+    if (!context.companyId) {
+      return NextResponse.json(
+        { message: "No company associated with this user" },
+        { status: 404 }
+      );
+    }
+
+    const company = await prisma.company.findUnique({
+      where: { id: context.companyId },
     });
 
-    return response;
+    return NextResponse.json(company);
   } catch (err) {
     console.error(err);
     return NextResponse.json(
@@ -163,6 +174,14 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const context = await getAuthContext(req);
+    
+    if (!context.companyId) {
+      return NextResponse.json(
+        { message: "No company associated with this user" },
+        { status: 404 }
+      );
+    }
+
     const contentType = req.headers.get("content-type") || "";
 
     if (contentType.includes("application/json")) {

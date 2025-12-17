@@ -450,7 +450,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                     Filters
                   </Button>
                 )}
-                <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
+                <h1 className="text-sm md:text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
                   Available Vehicles
                 </h1>
                 <Badge

@@ -30,10 +30,10 @@ export default function RootLayout({
 		pathname.includes('/settings') ||
 		pathname.startsWith('/user/') ||
 		pathname.startsWith('/dealer/') ||
-		pathname.startsWith('/admin/')
+		pathname.startsWith('/admin/') ||
+		pathname.startsWith('/auth/')
 	);
 
-	console.log("Should hide footer:", shouldHideFooter);
 
 	return (
 		<>

@@ -44,23 +44,19 @@ const Header = (style: object) => {
   // Determine which menu data to use based on user role
   const currentMenuData = useMemo(() => {
     if (!session?.user) {
-      // User is not logged in
       return menuData;
     }
     
     const userRole = session.user.role;
     
     if (userRole === "USER") {
-      // User is logged in with USER role
       return privateSellerMenuData;
     } else if (userRole === "DEALER") {
-      // User is logged in with DEALER or SALESMAN role
       return dealerMenuData;
-    } else if( userRole === "SALESPERSON"){
+    } else if(userRole === "SALESPERSON"){
       return salesPersonMenuData; 
     }
     
-    // Fallback to default menu data
     return menuData;
   }, [session]);
 
@@ -90,8 +86,8 @@ const Header = (style: object) => {
         className={cn(
           "fixed left-0 top-0 z-50 w-full transition-all duration-300 ease-in-out",
           stickyMenu
-            ? "border-b bg-white/95 py-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:bg-gray-950/95 dark:supports-[backdrop-filter]:bg-gray-950/60"
-            : "bg-transparent py-6"
+            ? "border-b bg-white/95 py-3 sm:py-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:bg-gray-950/95 dark:supports-[backdrop-filter]:bg-gray-950/60"
+            : "bg-transparent py-4 sm:py-6"
         )}
       >
         <div
@@ -103,12 +99,12 @@ const Header = (style: object) => {
             <Image
               src={logo}
               alt="Logo"
-              className="hidden h-8 w-auto dark:block"
+              className="hidden h-7 sm:h-8 w-auto dark:block"
             />
             <Image
               src={logoLight}
               alt="Logo"
-              className="h-8 w-auto dark:hidden"
+              className="h-7 sm:h-8 w-auto dark:hidden"
             />
           </Link>
 
@@ -163,19 +159,7 @@ const Header = (style: object) => {
           </NavigationMenu>
 
           {/* Right Side Actions */}
-          <div className="flex items-center gap-2">
-            {/* Search Button */}
-            {/* <Button
-              variant="ghost"
-              size="icon"
-              className="hidden sm:flex"
-              onClick={() => setSearchModalOpen(true)}
-              aria-label="Search"
-            >
-              <Search className="h-5 w-5" />
-            </Button> */}
-
-            {/* Theme Switcher */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <ThemeToggler />
 
             {/* Auth Buttons / Account */}
@@ -188,7 +172,7 @@ const Header = (style: object) => {
                 <Button variant="ghost" asChild>
                   <Link href="/auth/signin">Sign In</Link>
                 </Button>
-                <Button asChild>
+                <Button asChild className="bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#008CFF] hover:dark:bg-[#008CFF] text-white">
                   <Link href="/auth/signup">Sign Up</Link>
                 </Button>
               </div>
@@ -197,27 +181,35 @@ const Header = (style: object) => {
             {/* Mobile Menu */}
             <Sheet open={navbarOpen} onOpenChange={setNavbarOpen}>
               <SheetTrigger asChild className="xl:hidden">
-                <Button variant="ghost" size="icon" aria-label="Toggle menu">
-                  <Menu className="h-6 w-6" />
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  aria-label="Toggle menu"
+                  className="h-10 w-10 sm:h-9 sm:w-9"
+                >
+                  <Menu className="h-6 w-6 sm:h-5 sm:w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] sm:w-[400px]">
-                <SheetHeader>
-                  <SheetTitle>
-                    <Image
-                      src={logoLight}
-                      alt="Logo"
-                      className="hidden h-8 w-auto dark:block"
-                    />
+              <SheetContent 
+                side="right" 
+                className="w-[85vw] sm:w-[350px] md:w-[400px] overflow-y-auto"
+              >
+                <SheetHeader className="mb-6">
+                  <SheetTitle className="flex items-start">
                     <Image
                       src={logo}
                       alt="Logo"
-                      className="h-8 w-auto dark:hidden"
+                      className="h-7 sm:h-8 w-auto dark:block hidden"
+                    />
+                    <Image
+                      src={logoLight}
+                      alt="Logo"
+                      className="h-7 sm:h-8 w-auto dark:hidden"
                     />
                   </SheetTitle>
                 </SheetHeader>
 
-                <nav className="mt-8 flex flex-col gap-4">
+                <nav className="flex flex-col gap-2">
                   {currentMenuData?.map((item: MenuType, key) =>
                     !item?.path && item?.submenu ? (
                       <Dropdown
@@ -240,7 +232,7 @@ const Header = (style: object) => {
                         rel={item?.newTab ? "noopener noreferrer" : ""}
                         onClick={() => setNavbarOpen(false)}
                         className={cn(
-                          "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
+                          "flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] sm:text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
                           pathUrl === item?.path &&
                             "bg-primary/10 text-primary dark:bg-primary/20"
                         )}
@@ -250,21 +242,28 @@ const Header = (style: object) => {
                             {item.icon}
                           </span>
                         )}
-                        {item?.title}
+                        <span className="truncate">{item?.title}</span>
                       </Link>
                     )
                   )}
 
                   <div className="mt-4 border-t pt-4">
                     {session?.user ? (
-                      <Account navbarOpen={navbarOpen} />
+                      <Account navbarOpen={navbarOpen} /> 
                     ) : (
-                      <div className="flex flex-col gap-2">
-                        <Button variant="outline" asChild className="w-full">
+                      <div className="flex flex-col gap-3">
+                        <Button 
+                          variant="outline" 
+                          asChild 
+                          className="w-full h-11 text-base sm:text-sm sm:h-10"
+                        >
                           <Link href="/auth/signin">Sign In</Link>
                         </Button>
-                        <Button asChild className="w-full">
-                          <Link href="/auth/signup">Sign Up</Link>
+                        <Button 
+                          asChild 
+                          className="w-full h-11 text-base sm:text-sm sm:h-10 bg-[#008CFF] dark:bg-[#008CFF]"
+                        >
+                          <Link href="/auth/signup">Sign Ups</Link>
                         </Button>
                       </div>
                     )}

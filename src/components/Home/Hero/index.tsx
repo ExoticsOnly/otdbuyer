@@ -73,7 +73,6 @@ const Hero = () => {
     };
   }, []);
 
-  // Compute dynamic makes
   // Compute dynamic makes (deduped case-insensitively)
   const availableMakes = useMemo(() => {
     const makeAgg = new Map<string, { label: string; count: number }>();
@@ -102,7 +101,6 @@ const Hero = () => {
     return items;
   }, [allListings]);
 
-
   // Compute dynamic models based on selected make
   const availableModels = useMemo(() => {
     if (!make) return [];
@@ -111,7 +109,6 @@ const Hero = () => {
 
     allListings.forEach((item) => {
       if (normalize(item.make) === normalize(make) && item.model) {
-        // Extract model name (item.model might be "YYYY Make Model")
         const modelName = item.model;
         if (modelName) {
           modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
@@ -127,7 +124,6 @@ const Hero = () => {
   // Reset model when make changes
   useEffect(() => {
     if (make) {
-      // Check if current model is still valid for the new make
       const isModelValid = availableModels.length > 0 &&
         availableModels.some(m => normalize(m) === normalize(model));
 
@@ -173,9 +169,9 @@ const Hero = () => {
   return (
     <>
       <Header />
-      <section className="relative overflow-hidden bg-white dark:bg-background pb-20 pt-5 lg:pb-10 lg:pt-5 xl:pb-30 xl:pt-5 flex items-center justify-center min-h-screen">
-        <div className="container relative z-10 flex items-center justify-center px-4 md:px-6 lg:px-8">
-          <div className="relative w-[95vw] min-w-[95vw] rounded-[24px] bg-[#F7F7F7] dark:bg-card px-8 pb-[80px] pt-8 shadow-xl md:px-12 lg:px-16 xl:pb-[120px] overflow-hidden">
+      <section className="relative overflow-hidden bg-white dark:bg-background pb-12 pt-20 sm:pt-10 sm:pb-16 lg:pb-10 lg:pt-5 xl:pb-30 xl:pt-5 flex items-center justify-center min-h-screen">
+        <div className="container relative z-10 flex items-center justify-center px-3 sm:px-4 md:px-6 lg:px-8">
+          <div className="relative w-full max-w-[95vw] rounded-2xl sm:rounded-[24px] bg-[#F7F7F7] dark:bg-card px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 pb-12 sm:pb-16 md:pb-20 lg:pb-[80px] xl:pb-[120px] pt-6 sm:pt-8 shadow-xl overflow-hidden">
             {/* Background grid pattern */}
             <div className="absolute inset-0 pointer-events-none opacity-30">
               <svg
@@ -205,16 +201,16 @@ const Hero = () => {
               </svg>
             </div>
 
-            <div className="relative z-10 mx-auto max-w-[70%] mb-8 mt-25">
-              <h1 className="mb-[35px] text-center font-satoshi text-4xl font-bold leading-tight tracking-tight text-black dark:text-foreground md:text-5xl lg:text-6xl xl:text-[58px] xl:leading-[1.12]">
+            <div className="relative z-10 mx-auto w-full sm:max-w-[90%] md:max-w-[85%] lg:max-w-[75%] xl:max-w-[70%] mb-6 sm:mb-8 mt-4 sm:mt-8 md:mt-16 lg:mt-25">
+              <h1 className="mb-6 sm:mb-8 md:mb-[35px] text-center font-satoshi text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[58px] font-bold leading-tight tracking-tight text-black dark:text-foreground xl:leading-[1.12]">
                 Drive Into a Better Future
               </h1>
 
-              <div className="mb-4 rounded-lg bg-white dark:bg-secondary p-4 md:p-6">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mb-3 sm:mb-4 rounded-lg bg-white dark:bg-secondary p-3 sm:p-4 md:p-6">
+                <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {/* Condition */}
                   <Select value={condition} onValueChange={setCondition}>
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
+                    <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
                       <SelectValue placeholder="Condition" />
                     </SelectTrigger>
                     <SelectContent>
@@ -227,11 +223,11 @@ const Hero = () => {
                   <Select
                     value={make}
                     onValueChange={(value) => {
-                      setMake(value); // now this will be normalized like "bmw"
+                      setMake(value);
                     }}
                     disabled={isLoadingListings}
                   >
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
+                    <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
                       <SelectValue placeholder={isLoadingListings ? "Loading..." : "Any Makes"} />
                     </SelectTrigger>
 
@@ -250,14 +246,13 @@ const Hero = () => {
                     </SelectContent>
                   </Select>
 
-
                   {/* Model - Dynamic and dependent on Make */}
                   <Select
                     value={model}
                     onValueChange={setModel}
                     disabled={!make || isLoadingListings || availableModels.length === 0}
                   >
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
+                    <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
                       <SelectValue
                         placeholder={
                           !make
@@ -287,7 +282,7 @@ const Hero = () => {
 
                   {/* Price */}
                   <Select value={price} onValueChange={setPrice}>
-                    <SelectTrigger className="w-full bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground">
+                    <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
                       <SelectValue placeholder="Price" />
                     </SelectTrigger>
                     <SelectContent>
@@ -300,7 +295,7 @@ const Hero = () => {
                 </div>
 
                 <Button
-                  className="mt-4 w-full bg-[#008CFF] hover:bg-[#0077d9] text-white"
+                  className="mt-3 sm:mt-4 w-full h-11 sm:h-10 bg-[#008CFF] hover:bg-[#0077d9] text-white text-base sm:text-sm"
                   size="lg"
                   onClick={handleSearch}
                   disabled={isLoadingListings}
@@ -311,7 +306,7 @@ const Hero = () => {
               </div>
 
               {/* AI Search Card */}
-              <div className="rounded-lg bg-white dark:bg-secondary p-4">
+              <div className="rounded-lg bg-white dark:bg-secondary p-3 sm:p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center">
                   <div className="relative flex-1">
                     <Sparkles className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-muted-foreground" />
@@ -319,11 +314,14 @@ const Hero = () => {
                       value={aiInput}
                       onChange={(e) => setAiInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAiSearch())}
-                      placeholder="Not sure what your looking for? Get Ai recommendations"
-                      className="bg-gray-100 dark:bg-muted border-gray-300 dark:border-border pl-10 text-black dark:text-foreground placeholder:text-gray-500 dark:placeholder:text-muted-foreground"
+                      placeholder="Not sure what you're looking for? Get AI recommendations"
+                      className="bg-gray-100 dark:bg-muted border-gray-300 dark:border-border pl-10 h-11 sm:h-10 text-base sm:text-sm text-black dark:text-foreground placeholder:text-gray-500 dark:placeholder:text-muted-foreground"
                     />
                   </div>
-                  <Button className="bg-[#008CFF] hover:bg-[#0077d9] text-white md:w-auto shrink-0" onClick={handleAiSearch}>
+                  <Button 
+                    className="bg-[#008CFF] hover:bg-[#0077d9] text-white w-full md:w-auto h-11 sm:h-10 text-base sm:text-sm shrink-0" 
+                    onClick={handleAiSearch}
+                  >
                     <Search className="mr-2 h-5 w-5" />
                     Search
                   </Button>
@@ -332,8 +330,8 @@ const Hero = () => {
             </div>
 
             {/* Car Image */}
-            <div className="relative z-10 mt-8 flex justify-center items-center overflow-hidden rounded-lg bg-[#F7F7F7] dark:bg-card">
-              <div className="relative flex justify-center items-center w-full translate-x-28 md:translate-x-32 lg:translate-x-36 py-8">
+            <div className="relative z-10 mt-6 sm:mt-8 flex justify-center items-center overflow-hidden rounded-lg bg-[#F7F7F7] dark:bg-card">
+              <div className="relative flex justify-center items-center w-full translate-x-8 sm:translate-x-16 md:translate-x-24 lg:translate-x-32 xl:translate-x-36 py-4 sm:py-6 md:py-8">
                 <Image
                   src="/images/hero/car.png"
                   alt="Luxury Sports Car"
