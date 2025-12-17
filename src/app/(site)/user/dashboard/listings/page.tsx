@@ -369,7 +369,7 @@ const Listings = () => {
               </Popover>
 
               <Button
-                className="rounded-none flex-shrink-0 h-11"
+                className="rounded-none flex-shrink-0 h-11 bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#008CFF] hover:dark:bg-[#008CFF] text-white"
                 onClick={() => router.push("/sell-your-car")}
               >
                 Add New Car
