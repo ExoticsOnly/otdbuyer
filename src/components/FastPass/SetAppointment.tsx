@@ -564,24 +564,27 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                 </div>
 
 
-                {/* Footer (shorter + wraps on mobile) */}
-                <div className="px-4 sm:px-8 pt-2 pb-4 flex flex-col sm:flex-row gap-3 sm:gap-4">
-                    <Button
-                        onClick={handleBack}
-                        variant="outline"
-                        className="w-full sm:flex-1 h-10 bg-white dark:bg-slate-800 border border-[#008CFF] dark:border-blue-500 text-[#008CFF] dark:text-blue-400 rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-blue-500/10"
-                    >
-                        Back
-                    </Button>
-
+                {/* Footer Buttons (wrap on mobile) */}
+                <div className="px-4 sm:px-8 pb-8 flex flex-col sm:flex-row gap-3 sm:gap-6">
                     <Button
                         onClick={handleNext}
+                        type="button"
                         disabled={!isFormValid()}
-                        className="w-full sm:flex-1 h-10 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full sm:flex-1 h-12 order-1 sm:order-none bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Next
                     </Button>
+
+                    <Button
+                        onClick={handleBack}
+                        type="button"
+                        variant="outline"
+                        className="w-full sm:flex-1 h-12 order-2 sm:order-none bg-white dark:bg-slate-800 border border-[#008CFF] dark:border-blue-500 text-[#008CFF] dark:text-blue-400 rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-blue-500/10"
+                    >
+                        Back
+                    </Button>
                 </div>
+
             </DialogContent>
         </Dialog>
     );

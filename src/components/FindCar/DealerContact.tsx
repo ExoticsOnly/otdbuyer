@@ -73,7 +73,7 @@ const ContactModal = ({
                     Contact Seller
                   </h3>
                 </div>
-                <p>Send the seller your query</p>
+                {/* <p>Send the seller your query</p> */}
               </div>
               <button
                 type="button"

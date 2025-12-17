@@ -110,9 +110,9 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
                   Contact Seller
                 </DialogTitle>
 
-                <DialogDescription className="text-sm sm:text-lg font-normal leading-6 sm:leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-slate-400 opacity-80">
+                {/* <DialogDescription className="text-sm sm:text-lg font-normal leading-6 sm:leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-slate-400 opacity-80">
                   Send the seller your query
-                </DialogDescription>
+                </DialogDescription> */}
               </div>
 
               <button
