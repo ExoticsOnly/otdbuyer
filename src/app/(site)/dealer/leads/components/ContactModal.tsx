@@ -1,14 +1,9 @@
 "use client";
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Mail, MessageSquare, Phone } from "lucide-react";
 import { updateLeadStatus } from "@/app/actions/leads";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
@@ -38,7 +33,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
       });
 
       // Update Redux state
-      let leadsCopy = JSON.parse(JSON.stringify(leads));
+      const leadsCopy = JSON.parse(JSON.stringify(leads));
       const idx = leadsCopy.findIndex((lead: any) => lead.id === updatedLead.id);
 
       if (idx !== -1) {
@@ -59,72 +54,68 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
   };
 
   const handleEmailClick = async () => {
-    if (row?.email) {
-      const subject = encodeURIComponent(
-        `Re: ${row.year || ""} ${row.make || ""} ${row.model || ""} Inquiry`
-      );
+    if (!row?.email) return;
 
-      const body = encodeURIComponent(
-        `Hi ${row.name || "there"},\n\nThank you for your interest in our ${row.year || ""} ${row.make || ""} ${row.model || ""}.\n\nBest regards`
-      );
+    const subject = encodeURIComponent(`Re: ${row.year || ""} ${row.make || ""} ${row.model || ""} Inquiry`);
+    const body = encodeURIComponent(
+      `Hi ${row.name || "there"},\n\nThank you for your interest in our ${row.year || ""} ${row.make || ""} ${row.model || ""}.\n\nBest regards`,
+    );
 
-      // ✅ Gmail compose URL
-      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-        row.email
-      )}&su=${subject}&body=${body}`;
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(row.email)}&su=${subject}&body=${body}`;
+    window.open(gmailUrl, "_blank");
 
-      window.open(gmailUrl, "_blank");
-
-      // ✅ Update status to CONTACTED
-      await updateStatus();
-
-      // Close modal after a short delay
-      setTimeout(() => {
-        setShowContactModal(false);
-      }, 500);
-    }
+    await updateStatus();
+    setTimeout(() => setShowContactModal(false), 500);
   };
 
   const handleCallClick = async () => {
-    if (row?.phone) {
-      window.location.href = `tel:${row.phone}`;
+    if (!row?.phone) return;
 
-      // ✅ Update status to CONTACTED
-      await updateStatus();
-
-      // Close modal after a short delay
-      setTimeout(() => {
-        setShowContactModal(false);
-      }, 500);
-    }
+    window.location.href = `tel:${row.phone}`;
+    await updateStatus();
+    setTimeout(() => setShowContactModal(false), 500);
   };
 
   const handleTextClick = async () => {
-    if (row?.phone) {
-      const phoneNumber = row.phone.replace(/\D/g, "");
-      const message = encodeURIComponent(
-        `Hi ${row.name || "there"}, thank you for your interest in our ${row.year || ""} ${row.make || ""} ${row.model || ""}.`
-      );
-      window.location.href = `sms:${phoneNumber}${
-        navigator.userAgent.includes("iPhone") ? "&" : "?"
-      }body=${message}`;
+    if (!row?.phone) return;
 
-      // ✅ Update status to CONTACTED
-      await updateStatus();
+    const phoneNumber = row.phone.replace(/\D/g, "");
+    const message = encodeURIComponent(
+      `Hi ${row.name || "there"}, thank you for your interest in our ${row.year || ""} ${row.make || ""} ${row.model || ""}.`,
+    );
 
-      // Close modal after a short delay
-      setTimeout(() => {
-        setShowContactModal(false);
-      }, 500);
-    }
+    window.location.href = `sms:${phoneNumber}${navigator.userAgent.includes("iPhone") ? "&" : "?"}body=${message}`;
+
+    await updateStatus();
+    setTimeout(() => setShowContactModal(false), 500);
   };
+
+  const cardBase =
+    "group relative overflow-hidden rounded-lg border-2 p-4 sm:p-5 transition-all duration-200 select-none";
+  const cardDisabled =
+    "border-[#E8E8E8] dark:border-[#424242] bg-[#F9FAFB] dark:bg-[#333333] opacity-50 cursor-not-allowed";
+  const cardEmailEnabled =
+    "border-blue-200 dark:border-blue-800/50 bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-[#282828] hover:border-blue-400 dark:hover:border-blue-600 hover:shadow-lg cursor-pointer";
+  const cardCallEnabled =
+    "border-green-200 dark:border-green-800/50 bg-gradient-to-br from-green-50 to-white dark:from-green-950/30 dark:to-[#282828] hover:border-green-400 dark:hover:border-green-600 hover:shadow-lg cursor-pointer";
+  const cardTextEnabled =
+    "border-purple-200 dark:border-purple-800/50 bg-gradient-to-br from-purple-50 to-white dark:from-purple-950/30 dark:to-[#282828] hover:border-purple-400 dark:hover:border-purple-600 hover:shadow-lg cursor-pointer";
 
   return (
     <Dialog open={true} onOpenChange={setShowContactModal}>
-      <DialogContent className="max-w-[700px] p-0 dark:bg-[#282828] dark:border-[#424242] flex flex-col">
-        <div className="flex flex-col h-full">
-          <DialogHeader className="flex-shrink-0 p-6 pb-4">
-            <DialogTitle className="font-satoshi font-bold text-[28px] leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-white">
+      <DialogContent
+        className="
+          w-[calc(100%-1.5rem)] sm:w-full
+          max-w-[calc(100%-1.5rem)] sm:max-w-[640px] lg:max-w-[700px]
+          p-0
+          dark:bg-[#282828] dark:border-[#424242]
+          flex flex-col
+          max-h-[85vh] sm:max-h-[80vh]
+        "
+      >
+        <div className="flex flex-col h-full min-h-0">
+          <DialogHeader className="flex-shrink-0 px-4 sm:px-6 pt-5 sm:pt-6 pb-3 sm:pb-4">
+            <DialogTitle className="font-satoshi font-bold text-xl sm:text-[28px] leading-7 sm:leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-white">
               Contact Lead
             </DialogTitle>
             <p className="font-satoshi text-sm text-[#6B7280] dark:text-[#B1B1B1] mt-2">
@@ -133,16 +124,16 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
           </DialogHeader>
 
           {/* Scrollable Content Area */}
-          <div className="flex-1 overflow-y-auto px-6">
-            <div className="flex flex-col gap-4 pb-6">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6">
+            <div className="flex flex-col gap-4 pb-5 sm:pb-6">
               {/* Lead Information Card */}
               <div className="flex flex-col gap-3 p-4 bg-[#F9FAFB] dark:bg-[#333333] rounded-lg border border-[#E8E8E8] dark:border-[#424242]">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-2">
                     <Label className="font-satoshi font-medium text-xs text-[#424242] dark:text-[#B1B1B1]">
                       Lead Name
                     </Label>
-                    <p className="font-satoshi font-semibold text-base text-[#2E2E2E] dark:text-white">
+                    <p className="font-satoshi font-semibold text-base text-[#2E2E2E] dark:text-white break-words">
                       {row?.name || "—"}
                     </p>
                   </div>
@@ -152,7 +143,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
                       <Label className="font-satoshi font-medium text-xs text-[#424242] dark:text-[#B1B1B1]">
                         Vehicle Interest
                       </Label>
-                      <p className="font-satoshi font-semibold text-base text-[#2E2E2E] dark:text-white">
+                      <p className="font-satoshi font-semibold text-base text-[#2E2E2E] dark:text-white break-words">
                         {`${row?.year || ""} ${row?.make || ""} ${row?.model || ""}`.trim() || "—"}
                       </p>
                     </div>
@@ -161,15 +152,11 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
               </div>
 
               {/* Contact Methods Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                 {/* Email Card */}
                 <div
-                  onClick={handleEmailClick}
-                  className={`group relative overflow-hidden rounded-lg border-2 p-5 transition-all duration-200 ${
-                    row?.email && !isUpdating
-                      ? "border-blue-200 dark:border-blue-800/50 bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-[#282828] hover:border-blue-400 dark:hover:border-blue-600 hover:shadow-lg cursor-pointer"
-                      : "border-[#E8E8E8] dark:border-[#424242] bg-[#F9FAFB] dark:bg-[#333333] opacity-50 cursor-not-allowed"
-                  }`}
+                  onClick={row?.email && !isUpdating ? handleEmailClick : undefined}
+                  className={`${cardBase} ${row?.email && !isUpdating ? cardEmailEnabled : cardDisabled}`}
                 >
                   <div className="flex flex-col items-center text-center space-y-3">
                     <div
@@ -181,9 +168,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
                     >
                       <Mail
                         className={`h-6 w-6 ${
-                          row?.email
-                            ? "text-blue-600 dark:text-blue-400"
-                            : "text-gray-400 dark:text-gray-500"
+                          row?.email ? "text-blue-600 dark:text-blue-400" : "text-gray-400 dark:text-gray-500"
                         }`}
                       />
                     </div>
@@ -200,12 +185,8 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
 
                 {/* Call Card */}
                 <div
-                  onClick={handleCallClick}
-                  className={`group relative overflow-hidden rounded-lg border-2 p-5 transition-all duration-200 ${
-                    row?.phone && !isUpdating
-                      ? "border-green-200 dark:border-green-800/50 bg-gradient-to-br from-green-50 to-white dark:from-green-950/30 dark:to-[#282828] hover:border-green-400 dark:hover:border-green-600 hover:shadow-lg cursor-pointer"
-                      : "border-[#E8E8E8] dark:border-[#424242] bg-[#F9FAFB] dark:bg-[#333333] opacity-50 cursor-not-allowed"
-                  }`}
+                  onClick={row?.phone && !isUpdating ? handleCallClick : undefined}
+                  className={`${cardBase} ${row?.phone && !isUpdating ? cardCallEnabled : cardDisabled}`}
                 >
                   <div className="flex flex-col items-center text-center space-y-3">
                     <div
@@ -217,9 +198,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
                     >
                       <Phone
                         className={`h-6 w-6 ${
-                          row?.phone
-                            ? "text-green-600 dark:text-green-400"
-                            : "text-gray-400 dark:text-gray-500"
+                          row?.phone ? "text-green-600 dark:text-green-400" : "text-gray-400 dark:text-gray-500"
                         }`}
                       />
                     </div>
@@ -227,7 +206,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
                       <h3 className="font-satoshi font-semibold text-sm text-[#2E2E2E] dark:text-white">
                         Call
                       </h3>
-                      <p className="font-satoshi text-xs text-[#6B7280] dark:text-[#B1B1B1]">
+                      <p className="font-satoshi text-xs text-[#6B7280] dark:text-[#B1B1B1] break-all">
                         {row?.phone || "Not provided"}
                       </p>
                     </div>
@@ -236,12 +215,8 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
 
                 {/* Text Card */}
                 <div
-                  onClick={handleTextClick}
-                  className={`group relative overflow-hidden rounded-lg border-2 p-5 transition-all duration-200 ${
-                    row?.phone && !isUpdating
-                      ? "border-purple-200 dark:border-purple-800/50 bg-gradient-to-br from-purple-50 to-white dark:from-purple-950/30 dark:to-[#282828] hover:border-purple-400 dark:hover:border-purple-600 hover:shadow-lg cursor-pointer"
-                      : "border-[#E8E8E8] dark:border-[#424242] bg-[#F9FAFB] dark:bg-[#333333] opacity-50 cursor-not-allowed"
-                  }`}
+                  onClick={row?.phone && !isUpdating ? handleTextClick : undefined}
+                  className={`${cardBase} ${row?.phone && !isUpdating ? cardTextEnabled : cardDisabled}`}
                 >
                   <div className="flex flex-col items-center text-center space-y-3">
                     <div
@@ -253,9 +228,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
                     >
                       <MessageSquare
                         className={`h-6 w-6 ${
-                          row?.phone
-                            ? "text-purple-600 dark:text-purple-400"
-                            : "text-gray-400 dark:text-gray-500"
+                          row?.phone ? "text-purple-600 dark:text-purple-400" : "text-gray-400 dark:text-gray-500"
                         }`}
                       />
                     </div>
@@ -263,7 +236,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
                       <h3 className="font-satoshi font-semibold text-sm text-[#2E2E2E] dark:text-white">
                         Text
                       </h3>
-                      <p className="font-satoshi text-xs text-[#6B7280] dark:text-[#B1B1B1]">
+                      <p className="font-satoshi text-xs text-[#6B7280] dark:text-[#B1B1B1] break-all">
                         {row?.phone || "Not provided"}
                       </p>
                     </div>
@@ -273,7 +246,7 @@ const ContactModal = ({ row, setShowContactModal }: ContactModalProps) => {
             </div>
           </div>
 
-          <DialogFooter className="flex-shrink-0 p-6 pt-4">
+          <DialogFooter className="flex-shrink-0 px-4 sm:px-6 pt-3 sm:pt-4 pb-5 sm:pb-6">
             <Button
               variant="outline"
               onClick={() => setShowContactModal(false)}
