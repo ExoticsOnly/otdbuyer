@@ -21,7 +21,7 @@ export default function VehicleDetails({
     updateFormData,
     onNext,
     onBack,
-    isDealerFlow = false
+    isDealerFlow = false,
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -48,7 +48,7 @@ export default function VehicleDetails({
             make: formData.make || "—",
             model: formData.model || "—",
         }),
-        [formData.year, formData.make, formData.model]
+        [formData.year, formData.make, formData.model],
     );
 
     const handleNext = () => {
@@ -64,107 +64,111 @@ export default function VehicleDetails({
     const labelClass = `font-medium text-sm leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
         }`;
 
-    const baseBtn = "flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
+    const baseBtn =
+        "flex-1 flex justify-center items-center py-2 px-5 h-10 sm:h-9 rounded-full font-medium text-sm transition-all";
 
     return (
-        <div className="min-h-screen flex items-start justify-center">
-            <div className="flex flex-row justify-start items-start p-5 gap-6 w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1400px]">
-                {/* Fixed width sidebar */}
-                <div className="w-[280px] flex-shrink-0">
-                    <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} isDealerFlow={isDealerFlow} />
-                </div>
-
-                {/* Expanded form panel */}
-                <div
-                    className={`flex flex-col items-start p-6 gap-6 flex-1 min-w-0 border rounded-xl ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
-                        }`}
-                >
-                    <div className="flex flex-col items-start gap-5 w-full">
-                        {/* Heading */}
-                        <h2
-                            className={`font-bold text-xl leading-7 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                                }`}
-                        >
-                            We found your car! Let's confirm a few details.
-                        </h2>
-
-                        {/* Vehicle summary */}
-                        <div className="text-sm text-[#6B7280] dark:text-[#A1A1AA]">
-                            {[formData.year, formData.make, formData.model]
-                                .filter(Boolean)
-                                .join(" ") || "Vehicle"}
-                        </div>
-
-                        {/* Form Fields */}
-                        <div className="flex flex-col items-start gap-4 w-full">
-                            {/* Trim */}
-                            <div className="flex flex-col items-start gap-2 w-full">
-                                <label className={labelClass}>Trim</label>
-                                <input
-                                    value={trim}
-                                    onChange={(e) => setTrim(e.target.value)}
-                                    placeholder="e.g., Latitude / Longitude"
-                                    className={inputClass}
-                                />
-                            </div>
-
-                            {/* Style / Body Class */}
-                            <div className="flex flex-col items-start gap-2 w-full">
-                                <label className={labelClass}>Body / Style</label>
-                                <input
-                                    value={style}
-                                    onChange={(e) => setStyle(e.target.value)}
-                                    placeholder="e.g., Sport Utility Vehicle (SUV) / MPV"
-                                    className={inputClass}
-                                />
-                            </div>
-
-                            {/* Engine */}
-                            <div className="flex flex-col items-start gap-2 w-full">
-                                <label className={labelClass}>Engine</label>
-                                <input
-                                    value={engine}
-                                    onChange={(e) => setEngine(e.target.value)}
-                                    placeholder="e.g., 1.3L, 4-Cylinder, Gasoline, Turbo, 177 hp"
-                                    className={inputClass}
-                                />
-                            </div>
-
-                            {/* Mileage */}
-                            <div className="flex flex-col items-start gap-2 w-full">
-                                <label className={labelClass}>Mileage (mi)</label>
-                                <input
-                                    type="text"
-                                    value={mileage}
-                                    onChange={(e) => setMileage(e.target.value)}
-                                    placeholder="e.g., 40,500"
-                                    className={inputClass}
-                                />
-                            </div>
-                        </div>
+        <div className="min-h-screen w-full flex items-start justify-center px-4 py-6 sm:px-6 sm:py-8">
+            {/* Outer container: full width on mobile, capped on desktop */}
+            <div className="w-full max-w-[1400px] rounded-xl bg-white dark:bg-[#070708] p-4 sm:p-5">
+                {/* Layout: stack on mobile, side-by-side on lg+ */}
+                <div className="flex flex-col lg:flex-row justify-start items-stretch lg:items-start gap-4 sm:gap-6">
+                    {/* Sidebar */}
+                    <div className="w-full lg:w-[280px] lg:flex-shrink-0">
+                        <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} isDealerFlow={isDealerFlow} />
                     </div>
 
-                    {/* Buttons */}
-                    <div className="flex flex-row justify-center items-start gap-4 w-full">
-                        <button
-                            onClick={onBack}
-                            className={`${baseBtn} ${isDark
-                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-                                }`}
-                        >
-                            Back
-                        </button>
-                        <button
-                            onClick={handleNext}
-                            disabled={!mileage}
-                            className={`${baseBtn} text-white ${isDark
-                                    ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
-                                    : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
-                                } disabled:cursor-not-allowed`}
-                        >
-                            Next
-                        </button>
+                    {/* Form panel */}
+                    <div
+                        className={`w-full flex flex-col items-start gap-6 border rounded-xl p-4 sm:p-6 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                            }`}
+                    >
+                        <div className="flex flex-col items-start gap-5 w-full">
+                            <h2
+                                className={`font-bold text-lg sm:text-xl leading-7 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                                    }`}
+                            >
+                                We found your car! Let&apos;s confirm a few details.
+                            </h2>
+
+                            <div className="text-sm text-[#6B7280] dark:text-[#A1A1AA] break-words">
+                                {[formData.year, formData.make, formData.model].filter(Boolean).join(" ") || "Vehicle"}
+                            </div>
+
+                            <div className="flex flex-col items-start gap-4 w-full">
+                                {/* Trim */}
+                                <div className="flex flex-col items-start gap-2 w-full">
+                                    <label className={labelClass}>Trim</label>
+                                    <input
+                                        value={trim}
+                                        onChange={(e) => setTrim(e.target.value)}
+                                        placeholder="e.g., Latitude / Longitude"
+                                        className={inputClass}
+                                    />
+                                </div>
+
+                                {/* Style */}
+                                <div className="flex flex-col items-start gap-2 w-full">
+                                    <label className={labelClass}>Body / Style</label>
+                                    <input
+                                        value={style}
+                                        onChange={(e) => setStyle(e.target.value)}
+                                        placeholder="e.g., Sport Utility Vehicle (SUV) / MPV"
+                                        className={inputClass}
+                                    />
+                                </div>
+
+                                {/* Engine */}
+                                <div className="flex flex-col items-start gap-2 w-full">
+                                    <label className={labelClass}>Engine</label>
+                                    <input
+                                        value={engine}
+                                        onChange={(e) => setEngine(e.target.value)}
+                                        placeholder="e.g., 1.3L, 4-Cylinder, Gasoline, Turbo, 177 hp"
+                                        className={inputClass}
+                                    />
+                                </div>
+
+                                {/* Mileage */}
+                                <div className="flex flex-col items-start gap-2 w-full">
+                                    <label className={labelClass}>Mileage (mi)</label>
+                                    <input
+                                        type="text"
+                                        value={mileage}
+                                        onChange={(e) => setMileage(e.target.value)}
+                                        placeholder="e.g., 40,500"
+                                        className={inputClass}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Buttons: stack on mobile */}
+                        <div className="flex flex-col-reverse sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
+                            <button
+                                type="button"
+                                onClick={onBack}
+                                className={`${baseBtn} ${isDark
+                                        ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                        : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                    }`}
+                            >
+                                Back
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleNext}
+                                disabled={!mileage}
+                                className={`${baseBtn} text-white ${isDark
+                                        ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
+                                        : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
+                                    } disabled:cursor-not-allowed`}
+                            >
+                                Next
+                            </button>
+                        </div>
+
                     </div>
                 </div>
             </div>
