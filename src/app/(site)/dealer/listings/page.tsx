@@ -7,14 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { formatCurrency, formatDate } from "@/utils/format";
@@ -24,6 +17,7 @@ import { IGetAndSetLeads } from "../leads/types";
 import { IListing } from "@/types/listings";
 import { setListings } from "../../../redux/listingsSlice";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
+
 import CreateModal from "@/components/Listings/CreateModal";
 import DeleteModal from "@/components/Listings/DeleteModal";
 import EditModal from "@/components/Listings/EditModal";
@@ -33,6 +27,7 @@ import MarkSoldModal from "@/components/Listings/MarkAsSoldModal";
 import { useRouter } from "next/navigation";
 
 const columnMap = {
+  thumbnail: "",
   dateAdded: "Date Added",
   inquiries: "Inquiries",
   listingPrice: "Listing Price",
@@ -47,6 +42,7 @@ const columnMap = {
 };
 
 const columnOrder: Array<keyof typeof columnMap> = [
+  "thumbnail",
   "make",
   "vin",
   "year",
@@ -68,7 +64,7 @@ const getDaysBetween = (from: Date, to: Date) => {
   return Math.floor((utc2 - utc1) / msPerDay);
 };
 
-// ✅ Helper function to render status pills
+// Status pill helper
 const renderStatusPill = (value?: string | null) => {
   if (!value) return "—";
 
@@ -93,23 +89,6 @@ const renderStatusPill = (value?: string | null) => {
   }
 
   return <span className={classes}>{value.toUpperCase()}</span>;
-};
-
-// Control which columns appear at which breakpoint (to avoid overflow on md)
-const getColVisibilityClass = (key: keyof typeof columnMap) => {
-  // Keep core columns visible on md
-  const always = ["make", "year", "model", "listingPrice", "status"] as const;
-  if (always.includes(key as any)) return "";
-
-  // Medium screens get a bit more, but not everything
-  if (key === "inquiries") return "hidden lg:table-cell";
-  if (key === "otdPrice") return "hidden lg:table-cell";
-  if (key === "vin") return "hidden xl:table-cell";
-  if (key === "stock") return "hidden xl:table-cell";
-  if (key === "dateAdded") return "hidden xl:table-cell";
-  if (key === "daysListed") return "hidden xl:table-cell";
-
-  return "";
 };
 
 const Listings = () => {
@@ -165,7 +144,12 @@ const Listings = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, debouncedSearch, sortBy]);
 
-  const getAndSetListings = async ({ page, search, searchKeys, sortBy }: IGetAndSetLeads) => {
+  const getAndSetListings = async ({
+    page,
+    search,
+    searchKeys,
+    sortBy,
+  }: IGetAndSetLeads) => {
     const { currentPage, data, totalCount, totalPages } = await getListings({
       page,
       search,
@@ -174,6 +158,7 @@ const Listings = () => {
     });
 
     currentPage && setCurrentPage(currentPage);
+
     if (data) {
       const normalizedData = data.map((row: any) => ({
         ...row,
@@ -188,6 +173,7 @@ const Listings = () => {
 
       dispatch(setListings(normalizedData));
     }
+
     totalCount && setTotalCount(totalCount);
     totalPages && setTotalPages(totalPages);
   };
@@ -204,7 +190,9 @@ const Listings = () => {
       dateAdded: row.dateAdded ? formatDate(row.dateAdded) : row.dateAdded,
       listingPrice:
         row.listingPrice !== undefined && row.listingPrice !== null
-          ? formatCurrency(typeof row.listingPrice === "number" ? row.listingPrice : Number(row.listingPrice))
+          ? formatCurrency(
+            typeof row.listingPrice === "number" ? row.listingPrice : Number(row.listingPrice),
+          )
           : row.listingPrice,
       otdPrice:
         row.otdPrice !== undefined && row.otdPrice !== null
@@ -260,6 +248,7 @@ const Listings = () => {
   const handleEdit = async () => {
     const row = getFirstSelectedRow();
     if (!row) return;
+
     const fullListingData = await getFullListing(row.id);
     if (fullListingData) {
       setActiveRow(fullListingData);
@@ -268,12 +257,12 @@ const Listings = () => {
   };
 
   return (
-    <div className="space-y-4 mt-10">
+    <div className="mt-10 space-y-4">
       {/* Header with Search and Actions */}
       <Card className="dark:bg-[#282828] dark:border-[#424242]">
-        <CardContent className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4 pt-4 md:pt-6 pb-4">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-4 sm:pt-6 pb-4">
           {/* Search input */}
-          <div className="relative w-full md:flex-1 md:max-w-md">
+          <div className="relative w-full sm:flex-1 sm:max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-[#BBBEC9]" />
             <Input
               placeholder="Search listings..."
@@ -283,214 +272,122 @@ const Listings = () => {
             />
           </div>
 
-          {/* Actions (wrap on mobile, no horizontal scroll) */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!isSingleSelection}
-              onClick={handleEdit}
-              className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed h-11"
-            >
-              <Edit className="h-4 w-4 md:mr-2" />
-              <span className="hidden md:inline">Edit</span>
-            </Button>
+          {/* Actions toolbar (mobile: horizontal scroll like reference page) */}
+          <div className="w-full sm:w-auto overflow-x-auto [scrollbar-gutter:stable] pb-1">
+            <div className="flex items-center gap-2 flex-nowrap sm:flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!isSingleSelection}
+                onClick={handleEdit}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <Edit className="sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Edit</span>
+              </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!hasSelection}
-              onClick={handlePause}
-              className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed h-11"
-            >
-              <Pause className="h-4 w-4 md:mr-2" />
-              <span className="hidden md:inline">Pause</span>
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!hasSelection}
+                onClick={handlePause}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <Pause className="sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Pause</span>
+              </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!hasSelection}
-              onClick={handleMarkAsSold}
-              className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed h-11"
-            >
-              <CheckCircle className="h-4 w-4 md:mr-2" />
-              <span className="hidden md:inline">Mark Sold</span>
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!hasSelection}
+                onClick={handleMarkAsSold}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <CheckCircle className="sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Mark Sold</span>
+              </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!hasSelection}
-              onClick={handleDelete}
-              className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed h-11"
-            >
-              <Trash2 className="h-4 w-4 text-red-500 md:mr-2" />
-              <span className="hidden md:inline">Delete</span>
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!hasSelection}
+                onClick={handleDelete}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <Trash2 className="sm:mr-2 h-4 w-4 text-red-500" />
+                <span className="hidden sm:inline">Delete</span>
+              </Button>
 
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] h-11"
-                >
-                  <SortAsc className="h-4 w-4 md:mr-2" />
-                  <span className="hidden md:inline">Sort By</span>
-                </Button>
-              </PopoverTrigger>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0 h-11"
+                  >
+                    <SortAsc className="sm:mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">Sort By</span>
+                  </Button>
+                </PopoverTrigger>
 
-              <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242] rounded-none">
-                <div className="space-y-3">
-                  <h4 className="font-medium text-sm dark:text-white">Sort by:</h4>
-                  <div className="space-y-1">
-                    {sortByOptions.map(({ type, value }) => {
-                      const isSelected =
-                        sortBy[Object.keys(type)[0]] === Object.values(type)[0];
+                <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242] rounded-none">
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-sm dark:text-white">Sort by:</h4>
+                    <div className="space-y-1">
+                      {sortByOptions.map(({ type, value }) => {
+                        const isSelected =
+                          sortBy[Object.keys(type)[0]] === Object.values(type)[0];
 
-                      return (
-                        <div
-                          key={value}
-                          className="flex items-center justify-between cursor-pointer hover:bg-neutral-200 dark:hover:bg-[#3a3a3a] p-2 rounded-none"
-                          onClick={() => setSortBy(type)}
-                        >
-                          <span className="text-sm font-normal dark:text-[#B1B1B1]">
-                            {value}
-                          </span>
-                          {isSelected && <Check className="h-4 w-4 text-blue-500" />}
-                        </div>
-                      );
-                    })}
+                        return (
+                          <div
+                            key={value}
+                            className="flex items-center justify-between cursor-pointer hover:bg-neutral-200 dark:hover:bg-[#3a3a3a] p-2 rounded-none"
+                            onClick={() => setSortBy(type)}
+                          >
+                            <span className="text-sm font-normal dark:text-[#B1B1B1]">
+                              {value}
+                            </span>
+                            {isSelected && <Check className="h-4 w-4 text-blue-500" />}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+                </PopoverContent>
+              </Popover>
 
-            <Button
-              className="rounded-none h-11"
-              onClick={() => router.push("/dealer/listings/add")}
-            >
-              Add New Car
-            </Button>
+              <Button
+                className="rounded-none flex-shrink-0 h-11 bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#008CFF] hover:dark:bg-[#008CFF] text-white"
+                onClick={() => router.push("/dealer/listings/add")}
+              >
+                Add New Car
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
-
-      {/* ✅ Mobile cards (no horizontal scroll) */}
-      {data.length > 0 && (
-        <div className="md:hidden space-y-3">
-          {data.map((row: any, index: number) => {
-            const formattedRow = formatRowData(row);
-            const isSelected = selectedRows.has(row.id);
-            const thumb = row.thumbnail || row.images?.[0] || "";
-
-            return (
-              <Card
-                key={row.id || index}
-                className="dark:bg-[#282828] dark:border-[#424242] cursor-pointer"
-                onClick={() => router.push(`/find-your-car/${row.id}`)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div
-                      className="pt-1"
-                      onClick={(e: any) => e.stopPropagation()}
-                    >
-                      <CircularCheckbox
-                        checked={isSelected}
-                        onCheckedChange={(checked: any) =>
-                          handleSelectRow(row.id, checked as boolean)
-                        }
-                      />
-                    </div>
-
-                    {thumb ? (
-                      <img
-                        src={thumb}
-                        alt={row.make || "Car"}
-                        className="h-16 w-16 object-cover rounded-none flex-shrink-0"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="h-16 w-16 bg-gray-100 dark:bg-slate-800 rounded-none flex-shrink-0" />
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#111827] dark:text-white truncate">
-                            {formattedRow.make} {formattedRow.model} ({formattedRow.year ?? "—"})
-                          </p>
-                          <p className="text-xs text-[#6B7280] dark:text-[#B1B1B1] truncate">
-                            VIN: {row.vin ?? "—"}
-                          </p>
-                        </div>
-                        <div className="flex-shrink-0">{renderStatusPill(row.status)}</div>
-                      </div>
-
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <div>
-                          <p className="text-[11px] text-[#6B7280] dark:text-[#B1B1B1]">Listing</p>
-                          <p className="text-sm text-[#111827] dark:text-white">
-                            {formattedRow.listingPrice ?? "—"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-[#6B7280] dark:text-[#B1B1B1]">OTD</p>
-                          <p className="text-sm text-[#111827] dark:text-white">
-                            {formattedRow.otdPrice ?? "—"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-[#6B7280] dark:text-[#B1B1B1]">Inquiries</p>
-                          <p className="text-sm text-[#111827] dark:text-white">
-                            {formattedRow.inquiries ?? "—"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-[#6B7280] dark:text-[#B1B1B1]">Days listed</p>
-                          <p className="text-sm text-[#111827] dark:text-white">
-                            {formattedRow.daysListed ?? "—"}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
 
       {/* Table */}
       {data.length > 0 && (
         <Card className="dark:bg-[#282828] dark:border-[#424242]">
           <CardContent className="p-0">
-            {/* ✅ horizontal scroll wrapper (like previous listings page) */}
+            {/* Mobile-safe horizontal scroll wrapper */}
             <div className="w-full overflow-x-auto">
-              {/* min width ensures overflow => scroll, not compression */}
               <Table className="min-w-[1300px]">
                 <TableHeader>
                   <TableRow className="dark:border-[#424242] dark:hover:bg-transparent">
-                    {/* Select-all checkbox column */}
-                    <TableHead className="w-12 dark:text-[#737373] px-6">
+                    {/* Select-all */}
+                    <TableHead className="w-12 dark:text-[#737373] px-3 sm:px-6">
                       <div onClick={(e: any) => e.stopPropagation()}>
-                        <CircularCheckbox
-                          checked={isAllSelected}
-                          onCheckedChange={handleSelectAll}
-                        />
+                        <CircularCheckbox checked={isAllSelected} onCheckedChange={handleSelectAll} />
                       </div>
                     </TableHead>
 
-                    {/* Thumbnail column header */}
-                    <TableHead className="w-20 dark:text-[#737373] px-6">
-                      {/* Optional */}
-                    </TableHead>
-
-                    {/* Data columns */}
                     {columnOrder.map((key) => (
-                      <TableHead key={key} className="dark:text-[#737373] px-6 whitespace-nowrap">
+                      <TableHead
+                        key={key}
+                        className="dark:text-[#737373] px-3 sm:px-6 whitespace-nowrap"
+                      >
                         {columnMap[key]}
                       </TableHead>
                     ))}
@@ -509,7 +406,7 @@ const Listings = () => {
                         onClick={() => router.push(`/find-your-car/${row.id}`)}
                       >
                         {/* Row checkbox */}
-                        <TableCell className="px-6 whitespace-nowrap">
+                        <TableCell className="px-3 sm:px-6 whitespace-nowrap">
                           <div onClick={(e: any) => e.stopPropagation()}>
                             <CircularCheckbox
                               checked={isSelected}
@@ -520,24 +417,27 @@ const Listings = () => {
                           </div>
                         </TableCell>
 
-                        {/* Thumbnail cell (keeps row height stable) */}
-                        <TableCell className="px-6 whitespace-nowrap">
-                          {row.thumbnail && (
-                            <img
-                              src={row.thumbnail || row.images?.[0] || ""}
-                              alt={row.make || "Car"}
-                              className="h-20 w-20 rounded object-cover"
-                              loading="lazy"
-                            />
-                          )}
-                        </TableCell>
-
-                        {/* Data cells (no wrapping => no taller rows) */}
                         {columnOrder.map((key: any) => (
-                          <TableCell key={key} className="dark:text-white px-6 whitespace-nowrap">
-                            {key === "status"
-                              ? renderStatusPill(row[key])
-                              : formattedRow[key] ?? "—"}
+                          <TableCell
+                            key={key}
+                            className="dark:text-white px-3 sm:px-6 whitespace-nowrap"
+                          >
+                            {key === "thumbnail" ? (
+                              row.thumbnail ? (
+                                <img
+                                  src={row.thumbnail || row.images?.[0] || ""}
+                                  alt={row.make || "Car"}
+                                  className="h-20 w-20 rounded object-cover"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                "—"
+                              )
+                            ) : key === "status" ? (
+                              renderStatusPill(row.status)
+                            ) : (
+                              formattedRow[key] ?? "—"
+                            )}
                           </TableCell>
                         ))}
                       </TableRow>
@@ -547,12 +447,13 @@ const Listings = () => {
               </Table>
             </div>
 
-            {/* Pagination (unchanged) */}
-            <div className="flex items-center justify-between px-6 py-4 border-t dark:border-[#424242]">
+            {/* Pagination (mobile-friendly layout) */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-6 py-4 border-t dark:border-[#424242]">
               <div className="text-sm text-muted-foreground dark:text-[#B1B1B1]">
                 Showing {data.length} of {totalCount} results
               </div>
-              <div className="flex items-center gap-2">
+
+              <div className="flex items-center justify-between sm:justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -560,13 +461,15 @@ const Listings = () => {
                     if (currentPage > 1) setCurrentPage(currentPage - 1);
                   }}
                   disabled={currentPage === 1}
-                  className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="rounded-none h-9 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Previous
                 </Button>
+
                 <span className="text-sm dark:text-white">
-                  Page {currentPage} of {totalPages}
+                  Page {currentPage} of {totalPages || 1}
                 </span>
+
                 <Button
                   variant="outline"
                   size="sm"
@@ -574,7 +477,7 @@ const Listings = () => {
                     if (currentPage < totalPages) setCurrentPage(currentPage + 1);
                   }}
                   disabled={currentPage === totalPages}
-                  className="dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="rounded-none h-9 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   Next
                 </Button>
@@ -583,7 +486,6 @@ const Listings = () => {
           </CardContent>
         </Card>
       )}
-
 
       {/* Modals */}
       {activeRow && (
@@ -595,6 +497,7 @@ const Listings = () => {
               setShowCreateModal={setShowCreateModal}
             />
           )}
+
           {showEditModal && (
             <EditModal
               row={activeRow}
@@ -607,6 +510,7 @@ const Listings = () => {
               sortBy={sortBy}
             />
           )}
+
           {showPublishModal && (
             <PublishModal
               row={activeRow}
