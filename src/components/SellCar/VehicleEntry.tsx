@@ -344,7 +344,7 @@ export default function VehicleEntry({
                             <div className="flex flex-col gap-3 mt-2">
                                 <button
                                     onClick={() => {
-                                        window.location.href = "/auth/signup/dealer";
+                                        window.location.href = "/auth/signup";
                                     }}
                                     className={`w-full py-3 px-6 rounded-[30px] font-medium text-sm leading-5 text-white transition-all ${isDark
                                             ? "bg-[#0A84FF] hover:bg-[#0077DD]"

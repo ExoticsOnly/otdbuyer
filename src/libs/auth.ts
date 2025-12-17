@@ -8,16 +8,19 @@ import EmailProvider from "next-auth/providers/email";
 import { getServerSession } from "next-auth";
 import bcrypt from "bcrypt";
 import { User, Company } from "@prisma/client";
+import { stripe } from "@/lib/stripe";
+
+
 
 // Extend the default session and JWT types
 declare module "next-auth" {
   interface Session extends DefaultSession {
     user: User &
-      DefaultSession["user"] & {
-        companyId?: number | null;
-        company?: Company | null;
-        status?: string | null; // ✅ Add status
-      };
+    DefaultSession["user"] & {
+      companyId?: number | null;
+      company?: Company | null;
+      status?: string | null; // ✅ Add status
+    };
   }
 
   interface JWT {
@@ -165,6 +168,52 @@ export const authOptions: NextAuthOptions = {
       },
     }),
 
+    CredentialsProvider({
+      name: "stripe-session",
+      id: "stripe-session",
+      credentials: {
+        session_id: { label: "Checkout session id", type: "text" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.session_id) {
+          throw new Error("Missing session_id");
+        }
+
+        // ✅ verify with Stripe (server-side)
+        const checkout = await stripe.checkout.sessions.retrieve(credentials.session_id);
+
+        // Checkout Session object fields include `status` and `payment_status`. [web:308]
+        if (checkout.status !== "complete") {
+          throw new Error("Checkout not complete");
+        }
+
+        // payment_status is one of paid/unpaid/no_payment_required. [web:308]
+        if (checkout.payment_status !== "paid") {
+          throw new Error("Payment not successful");
+        }
+
+        const email =
+          checkout.customer_details?.email?.toLowerCase() ||
+          checkout.metadata?.email?.toLowerCase();
+
+        if (!email) {
+          throw new Error("No email on checkout session");
+        }
+
+        const user = await prisma.user.findUnique({
+          where: { email },
+          include: { Company: true },
+        });
+
+        if (!user) {
+          throw new Error("No user found for this email");
+        }
+
+        return user;
+      },
+    }),
+
+
     EmailProvider({
       server: {
         host: process.env.EMAIL_SERVER_HOST,
@@ -189,88 +238,48 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
-    jwt: async (payload: any) => {
-      const { token, trigger, session, user, account } = payload;
-
-      // Assign default role for new OAuth users
-      // if (account && user && !user.role) {
-      //   token.role = "USER";
-      // }
-
-      // Handle session updates (e.g., when company is created)
-      if (trigger === "update") {
-        // Fetch latest user data with company
-        if (session?.user?.email) {
-          const updatedUser = await prisma.user.findUnique({
-            where: { email: session.user.email },
-            include: { Company: true },
-          });
-
-          if (updatedUser) {
-            token.companyId = updatedUser.companyId;
-            token.company = updatedUser.Company;
-            token.status = updatedUser.status; // ✅ Update status
-          }
-        }
-
-        return {
-          ...token,
-          ...session.user,
-          picture: session.user.image,
-          image: session.user.image,
-          priceId: session.user.priceId,
-          currentPeriodEnd: session.user.currentPeriodEnd,
-          subscriptionId: session.user.subscriptionId,
-          customerId: session.user.customerId,
-          status: session.user.status, // ✅ Update status
-        };
+    async jwt({ token, trigger, user, session }) {
+      // Initial login
+      if (user) {
+        const u = user as any;
+        token.userId = u.id;
+        token.role = u.role ?? null;
+        token.companyId = u.companyId ?? null;
+        token.status = u.status ?? null;
       }
 
-      // Initial login - add user data including company
-      if (user) {
-        // Fetch company data if user is a DEALER
-        let companyData = null;
-        if (user.companyId) {
-          companyData = await prisma.company.findUnique({
-            where: { id: user.companyId },
-          });
+
+      // Client calls useSession().update()
+      if (trigger === "update") {
+        // IMPORTANT: session may be undefined/empty [web:89]
+        const email = token.email as string | undefined;
+        if (!email) return token;
+
+        const updatedUser = await prisma.user.findUnique({
+          where: { email },
+          include: { Company: true },
+        });
+
+        if (updatedUser) {
+          token.companyId = updatedUser.companyId;
+          token.company = updatedUser.Company;
+          token.status = updatedUser.status;
+          token.role = updatedUser.role;
         }
 
-        return {
-          ...token,
-          userId: user.id,
-          priceId: user.priceId,
-          currentPeriodEnd: user.currentPeriodEnd,
-          subscriptionId: user.subscriptionId,
-          role: user.role || null,
-          picture: user.image,
-          image: user.image,
-          companyId: user.companyId || null,
-          company: companyData || (user as any).Company || null, // From include in authorize
-          status: user.status || null, // ✅ Add status
-        };
+        return token; // don't merge session.user here
       }
 
       return token;
     },
 
-    session: async ({ session, token }) => {
-      if (session?.user) {
-        return {
-          ...session,
-          user: {
-            ...session.user,
-            id: token.sub,
-            priceId: token.priceId,
-            currentPeriodEnd: token.currentPeriodEnd,
-            subscriptionId: token.subscriptionId,
-            role: token.role || null,
-            image: token.picture,
-            companyId: token.companyId || null,
-            company: token.company || null,
-            status: token.status || null, // ✅ Add status to session
-          },
-        };
+    async session({ session, token }) {
+      if (session.user) {
+        (session.user as any).id = token.sub; // or token.userId if you prefer
+        (session.user as any).companyId = token.companyId ?? null;
+        (session.user as any).company = token.company ?? null;
+        (session.user as any).status = token.status ?? null;
+        (session.user as any).role = (token as any).role ?? null;
       }
       return session;
     },

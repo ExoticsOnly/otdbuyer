@@ -172,7 +172,7 @@ const Header = (style: object) => {
                 <Button variant="ghost" asChild>
                   <Link href="/auth/signin">Sign In</Link>
                 </Button>
-                <Button asChild>
+                <Button asChild className="bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#008CFF] hover:dark:bg-[#008CFF] text-white">
                   <Link href="/auth/signup">Sign Up</Link>
                 </Button>
               </div>
@@ -249,7 +249,7 @@ const Header = (style: object) => {
 
                   <div className="mt-4 border-t pt-4">
                     {session?.user ? (
-                      <Account navbarOpen={navbarOpen} />
+                      <Account navbarOpen={navbarOpen} /> 
                     ) : (
                       <div className="flex flex-col gap-3">
                         <Button 
@@ -261,9 +261,9 @@ const Header = (style: object) => {
                         </Button>
                         <Button 
                           asChild 
-                          className="w-full h-11 text-base sm:text-sm sm:h-10"
+                          className="w-full h-11 text-base sm:text-sm sm:h-10 bg-[#008CFF] dark:bg-[#008CFF]"
                         >
-                          <Link href="/auth/signup">Sign Up</Link>
+                          <Link href="/auth/signup">Sign Ups</Link>
                         </Button>
                       </div>
                     )}

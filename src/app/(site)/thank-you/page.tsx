@@ -83,20 +83,19 @@ const ThankYouPage = () => {
 				Thank you
 			</h2>
 			<p className='px-20'>
-				Go to account if you already logged in, If not login with the email
-				you&apos;ve purchased with
+				Log in to your account to access your dashboard.
 			</p>
 
 			<div className='mt-10'>
-				<Link
+				{/* <Link
 					href='/user/billing'
 					className='rounded-md bg-dark px-10 py-3 text-white dark:bg-white dark:text-dark'
 				>
 					Account
-				</Link>
+				</Link> */}
 
 				<Link
-					href='/auth/forgot-password'
+					href='/auth/signin'
 					className='ml-5 rounded-md bg-dark px-10 py-3 text-white dark:bg-white dark:text-dark'
 				>
 					Login

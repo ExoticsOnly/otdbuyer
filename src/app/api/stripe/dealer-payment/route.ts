@@ -12,20 +12,22 @@ export async function POST(request: Request) {
   const data = await request.json();
   const { priceId, stripeCustomerId, email } = data;
 
-  let billingUrl: string;
-  let successUrl: string;
+  // let billingUrl: string;
+  // let successUrl: string;
 
   const user = await isAuthorized();
 
-  if (user) {
-    successUrl = absoluteUrl("/user/billing");
-    billingUrl = absoluteUrl("/user/billing");
-  } else {
-    // after successful payment, go through thank-you page
-    // and let that page auto-login + redirect to /dashboard/listings
-    successUrl = absoluteUrl(`/thank-you?email=${encodeURIComponent(email)}`);
-    billingUrl = absoluteUrl("/");
-  }
+  // if (user) {
+  //   successUrl = absoluteUrl("/user/billing");
+  //   billingUrl = absoluteUrl("/user/billing");
+  // } else {
+  // after successful payment, go through thank-you page
+  // and let that page auto-login + redirect to /dashboard/listings
+  const successUrl = absoluteUrl("/thank-you?session_id={CHECKOUT_SESSION_ID}");
+
+  const cancelUrl = absoluteUrl("/");
+  const billingUrl = absoluteUrl("/user/billing");
+  // }
 
   if (stripeCustomerId) {
     const stripeSession = await stripe.billingPortal.sessions.create({
