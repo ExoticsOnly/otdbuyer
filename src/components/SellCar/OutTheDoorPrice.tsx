@@ -286,8 +286,8 @@ export default function OutTheDoorPrice({
                     isLoadingPricing
                       ? ""
                       : `$${Math.round(recommendedMin).toLocaleString()}-$${Math.round(
-                          recommendedMax
-                        ).toLocaleString()}`
+                        recommendedMax
+                      ).toLocaleString()}`
                   }
                   placeholder="$3000-$5000"
                 />
@@ -402,11 +402,27 @@ export default function OutTheDoorPrice({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3 sm:gap-6 w-full">
             <button
               type="button"
+              onClick={onBack}
+              disabled={isSubmitting}
+              className={cn(
+                baseBtn,
+                "flex-1 order-2 sm:order-1",
+                isDark
+                  ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                  : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5",
+                isSubmitting && "opacity-50 cursor-not-allowed"
+              )}
+            >
+              Back
+            </button>
+
+            <button
+              type="button"
               onClick={handlePayNow}
               disabled={!isValid || isSubmitting || isLoadingPricing}
               className={cn(
                 baseBtn,
-                "flex-1 order-1 sm:order-none",
+                "flex-1 order-1 sm:order-2",
                 !isValid || isSubmitting || isLoadingPricing
                   ? "bg-[#B1B1B1] text-white cursor-not-allowed dark:bg-[#3A3A3C]"
                   : "bg-[#008CFF] text-white hover:bg-[#0077DD]"
@@ -420,23 +436,9 @@ export default function OutTheDoorPrice({
                   ? "Processing..."
                   : "Pay Now"}
             </button>
-
-            <button
-              type="button"
-              onClick={onBack}
-              disabled={isSubmitting}
-              className={cn(
-                baseBtn,
-                "flex-1 order-2 sm:order-none",
-                isDark
-                  ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                  : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5",
-                isSubmitting && "opacity-50 cursor-not-allowed"
-              )}
-            >
-              Back
-            </button>
           </div>
+
+
         </div>
       </div>
     </div>

@@ -194,33 +194,33 @@ export default function PricingPayment({
                     </div>
 
                     {/* Bottom buttons */}
-                    <div className="flex flex-row justify-center items-start gap-4 w-full">
-                        {!isFirstStep && (
-                            <button
-                                type="button"
-                                onClick={onBack}
-                                disabled={loading}
-                                className={`${baseBtn} flex-1 ${isDark
-                                        ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                                        : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-                                    } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
-                            >
-                                Back
-                            </button>
-                        )}
-
+                    <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
                         <button
                             type="button"
                             onClick={handlePayNow}
                             disabled={loading}
                             className={cn(
                                 baseBtn,
-                                "flex-1 bg-[#008CFF] text-white hover:bg-[#0077DD]",
+                                "order-1 flex-1 bg-[#008CFF] text-white hover:bg-[#0077DD]",
                                 loading && "opacity-50 cursor-not-allowed"
                             )}
                         >
                             {loading ? "Processing..." : "Pay Now"}
                         </button>
+
+                        {!isFirstStep && (
+                            <button
+                                type="button"
+                                onClick={onBack}
+                                disabled={loading}
+                                className={`${baseBtn} order-2 flex-1 ${isDark
+                                        ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                        : "bg-white border border-[#008CFF] text-[#008CFF]/5"
+                                    } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+                            >
+                                Back
+                            </button>
+                        )}
                     </div>
 
                 </div>
