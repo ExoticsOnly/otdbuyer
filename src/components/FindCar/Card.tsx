@@ -1,3 +1,6 @@
+"use client";
+
+import type React from "react";
 import Link from "next/link";
 import { Gauge, Fuel, MapPin, Repeat } from "lucide-react";
 
@@ -79,7 +82,7 @@ View listing: ${listingUrl}
 Is this available?`;
 
       // Different URL schema for iOS vs Android
-      const separator = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?';
+      const separator = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "&" : "?";
       window.location.href = `sms:${user.phone}${separator}body=${encodeURIComponent(message)}`;
     }
   };
@@ -109,7 +112,7 @@ Is this available?`;
     const encodedMessage = encodeURIComponent(message);
     const messengerUrl = `https://m.me/${user.facebookPageId}?text=${encodedMessage}`;
 
-    window.open(messengerUrl, '_blank');
+    window.open(messengerUrl, "_blank");
   };
 
   // ✅ WhatsApp click handler
@@ -137,14 +140,14 @@ Is this available?`;
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${user.whatsappBusinessNumber}?text=${encodedMessage}`;
 
-    window.open(whatsappUrl, '_blank');
+    window.open(whatsappUrl, "_blank");
   };
 
   return (
-    <div className="group flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-[#E8E8E8] dark:border-slate-800 overflow-hidden transition-all duration-200 hover:shadow-lg w-full">
+    <div className="group flex flex-col bg-white dark:bg-[#282828] rounded-xl border border-[#E8E8E8] dark:border-[#424242] overflow-hidden transition-all duration-200 hover:shadow-lg w-full">
       {/* Image Container */}
       <Link href={`/find-your-car/${id}`}>
-        <div className="relative w-full h-[240px] bg-gray-200 dark:bg-slate-700 overflow-hidden cursor-pointer">
+        <div className="relative w-full h-[240px] bg-gray-200 dark:bg-[#424242] overflow-hidden cursor-pointer">
           <img
             src={thumbnailS3}
             alt={`${model}`}
@@ -157,46 +160,46 @@ Is this available?`;
       <Link href={`/find-your-car/${id}`}>
         <div className="flex flex-col px-4 py-4 cursor-pointer">
           <div className="flex flex-col gap-0">
-            <h2 className="text-base font-bold text-[#424242] dark:text-slate-50 leading-[18px] tracking-tight">
+            <h2 className="text-base font-bold text-[#424242] dark:text-white leading-[18px] tracking-tight">
               {model}
             </h2>
-            <p className="text-xs font-medium text-[#737373] dark:text-slate-400 leading-[14px] mt-[4px]">
+            <p className="text-xs font-medium text-[#737373] dark:text-[#B1B1B1] leading-[14px] mt-[4px]">
               {(mileage || 0).toLocaleString()} miles
             </p>
           </div>
 
           <div className="flex flex-col gap-0 mt-[2px]">
-            <p className="text-lg font-bold text-[#008CFF] dark:text-blue-400 leading-[18px] tracking-tight">
+            <p className="text-lg font-bold text-[#008CFF] dark:text-[#008CFF] leading-[18px] tracking-tight">
               ${(otdPrice || 0).toLocaleString()}
             </p>
-            <p className="text-xs font-medium text-[#737373] dark:text-slate-400 leading-[13px] mt-[1px]">
+            <p className="text-xs font-medium text-[#737373] dark:text-[#B1B1B1] leading-[13px] mt-[1px]">
               ${(listingPrice || 0).toLocaleString()} Listing Price
             </p>
           </div>
 
           <div className="flex items-center justify-between gap-2 mt-1">
             <div className="flex flex-col items-center gap-0">
-              <Gauge className="w-6 h-6 text-[#737373] dark:text-slate-400 mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-slate-400 leading-3">20 MPG</span>
+              <Gauge className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">20 MPG</span>
             </div>
             <div className="flex flex-col items-center gap-0">
-              <Fuel className="w-6 h-6 text-[#737373] dark:text-slate-400 mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-slate-400 leading-3">Gas</span>
+              <Fuel className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">Gas</span>
             </div>
             <div className="flex flex-col items-center gap-0">
-              <MapPin className="w-6 h-6 text-[#737373] dark:text-slate-400 mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-slate-400 leading-3">0.4 Mi</span>
+              <MapPin className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">0.4 Mi</span>
             </div>
             <div className="flex flex-col items-center gap-0">
-              <Repeat className="w-6 h-6 text-[#737373] dark:text-slate-400 mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-slate-400 leading-3">Auto</span>
+              <Repeat className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">Auto</span>
             </div>
           </div>
         </div>
       </Link>
 
       {/* Footer with Actions */}
-      <div className="bg-[#F7F7F7] dark:bg-slate-800 px-4 py-2 flex items-center justify-between">
+      <div className="w-full bg-[#F7F7F7] dark:bg-[#282828] px-4 py-2 flex items-center justify-between border-t border-transparent dark:border-[#424242]">
         <div className="flex items-center gap-2">
           {/* Phone Button */}
           <div
@@ -205,9 +208,11 @@ Is this available?`;
             title={user?.phone ? `Call ${user.phone}` : "No phone available"}
           >
             <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M8.62875 12.0169C9.79875 14.3162 11.6838 16.2012 13.9831 17.3712L15.7706 15.5837C15.9981 15.3562 16.315 15.2913 16.5994 15.3806C17.5094 15.6813 18.4844 15.8438 19.5 15.8438C19.7155 15.8438 19.9222 15.9294 20.0745 16.0817C20.2269 16.2341 20.3125 16.4408 20.3125 16.6562V19.5C20.3125 19.7155 20.2269 19.9222 20.0745 20.0745C19.9222 20.2269 19.7155 20.3125 19.5 20.3125C15.8367 20.3125 12.3234 18.8573 9.73309 16.2669C7.14274 13.6766 5.6875 10.1633 5.6875 6.5C5.6875 6.28451 5.7731 6.07785 5.92548 5.92548C6.07785 5.7731 6.28451 5.6875 6.5 5.6875H9.34375C9.55924 5.6875 9.7659 5.7731 9.91827 5.92548C10.0706 6.07785 10.1562 6.28451 10.1562 6.5C10.1562 7.51562 10.3187 8.49063 10.6194 9.40063C10.7087 9.685 10.6437 10.0019 10.4162 10.2294L8.62875 12.0169Z" fill="#22AD5C" />
+              <path
+                d="M8.62875 12.0169C9.79875 14.3162 11.6838 16.2012 13.9831 17.3712L15.7706 15.5837C15.9981 15.3562 16.315 15.2913 16.5994 15.3806C17.5094 15.6813 18.4844 15.8438 19.5 15.8438C19.7155 15.8438 19.9222 15.9294 20.0745 16.0817C20.2269 16.2341 20.3125 16.4408 20.3125 16.6562V19.5C20.3125 19.7155 20.2269 19.9222 20.0745 20.0745C19.9222 20.2269 19.7155 20.3125 19.5 20.3125C15.8367 20.3125 12.3234 18.8573 9.73309 16.2669C7.14274 13.6766 5.6875 10.1633 5.6875 6.5C5.6875 6.28451 5.7731 6.07785 5.92548 5.92548C6.07785 5.7731 6.28451 5.6875 6.5 5.6875H9.34375C9.55924 5.6875 9.7659 5.7731 9.91827 5.92548C10.0706 6.07785 10.1562 6.28451 10.1562 6.5C10.1562 7.51562 10.3187 8.49063 10.6194 9.40063C10.7087 9.685 10.6437 10.0019 10.4162 10.2294L8.62875 12.0169Z"
+                fill="#22AD5C"
+              />
             </svg>
-
           </div>
 
           {/* SMS/Message Button */}
@@ -217,12 +222,14 @@ Is this available?`;
             title={user?.phone ? `SMS ${user.phone}` : "No phone available"}
           >
             <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M5.07812 7.3125C5.07812 6.71991 5.31353 6.15158 5.73256 5.73256C6.15158 5.31353 6.71991 5.07812 7.3125 5.07812H18.6875C19.2801 5.07812 19.8484 5.31353 20.2674 5.73256C20.6865 6.15158 20.9219 6.71991 20.9219 7.3125V15.4375C20.9219 16.0301 20.6865 16.5984 20.2674 17.0174C19.8484 17.4365 19.2801 17.6719 18.6875 17.6719H9.71831C9.40956 17.6719 9.11788 17.8124 8.92531 18.0537L7.03219 20.4206C6.38381 21.2298 5.07812 20.7724 5.07812 19.7356V7.3125ZM8.32812 13C8.32812 12.8384 8.39233 12.6834 8.50661 12.5691C8.62089 12.4548 8.77588 12.3906 8.9375 12.3906H17.0625C17.2241 12.3906 17.3791 12.4548 17.4934 12.5691C17.6077 12.6834 17.6719 12.8384 17.6719 13C17.6719 13.1616 17.6077 13.3166 17.4934 13.4309C17.3791 13.5452 17.2241 13.6094 17.0625 13.6094H8.9375C8.77588 13.6094 8.62089 13.5452 8.50661 13.4309C8.39233 13.3166 8.32812 13.1616 8.32812 13ZM8.9375 9.14062C8.77588 9.14062 8.62089 9.20483 8.50661 9.31911C8.39233 9.43339 8.32812 9.58838 8.32812 9.75C8.32812 9.91162 8.39233 10.0666 8.50661 10.1809C8.62089 10.2952 8.77588 10.3594 8.9375 10.3594H13.8125C13.9741 10.3594 14.1291 10.2952 14.2434 10.1809C14.3577 10.0666 14.4219 9.91162 14.4219 9.75C14.4219 9.58838 14.3577 9.43339 14.2434 9.31911C14.1291 9.20483 13.9741 9.14062 13.8125 9.14062H8.9375Z" fill="#008CFF" />
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M5.07812 7.3125C5.07812 6.71991 5.31353 6.15158 5.73256 5.73256C6.15158 5.31353 6.71991 5.07812 7.3125 5.07812H18.6875C19.2801 5.07812 19.8484 5.31353 20.2674 5.73256C20.6865 6.15158 20.9219 6.71991 20.9219 7.3125V15.4375C20.9219 16.0301 20.6865 16.5984 20.2674 17.0174C19.8484 17.4365 19.2801 17.6719 18.6875 17.6719H9.71831C9.40956 17.6719 9.11788 17.8124 8.92531 18.0537L7.03219 20.4206C6.38381 21.2298 5.07812 20.7724 5.07812 19.7356V7.3125ZM8.32812 13C8.32812 12.8384 8.39233 12.6834 8.50661 12.5691C8.62089 12.4548 8.77588 12.3906 8.9375 12.3906H17.0625C17.2241 12.3906 17.3791 12.4548 17.4934 12.5691C17.6077 12.6834 17.6719 12.8384 17.6719 13C17.6719 13.1616 17.6077 13.3166 17.4934 13.4309C17.3791 13.5452 17.2241 13.6094 17.0625 13.6094H8.9375C8.77588 13.6094 8.62089 13.5452 8.50661 13.4309C8.39233 13.3166 8.32812 13.1616 8.32812 13ZM8.9375 9.14062C8.77588 9.14062 8.62089 9.20483 8.50661 9.31911C8.39233 9.43339 8.32812 9.58838 8.32812 9.75C8.32812 9.91162 8.39233 10.0666 8.50661 10.1809C8.62089 10.2952 8.77588 10.3594 8.9375 10.3594H13.8125C13.9741 10.3594 14.1291 10.2952 14.2434 10.1809C14.3577 10.0666 14.4219 9.91162 14.4219 9.75C14.4219 9.58838 14.3577 9.43339 14.2434 9.31911C14.1291 9.20483 13.9741 9.14062 13.8125 9.14062H8.9375Z"
+                fill="#008CFF"
+              />
             </svg>
-
-
           </div>
-
           {/* ✅ Facebook Messenger Button */}
           {user?.facebookPageId && (
             <div
@@ -251,11 +258,12 @@ Is this available?`;
           {/* ✅ WhatsApp Button */}
           {user?.whatsappBusinessNumber && (
             <div
-              className="w-6 h-6 rounded-full flex items-center justify-center hover:scale-110 transition-all shadow-sm cursor-pointer"
+              className="w-5 h-5 rounded-full flex items-center justify-center hover:scale-110 transition-all shadow-sm cursor-pointer"
               onClick={handleWhatsAppClick}
               title="Chat on WhatsApp"
             >
-              <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+              <svg width="18" height="18" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <g clip-path="url(#clip0_45307_63136)">
                   <path d="M0.428125 10.3743C0.427656 12.1387 0.870156 13.8615 1.71156 15.38L0.347656 20.5683L5.44391 19.1761C6.85347 19.9756 8.43277 20.3945 10.0377 20.3946H10.0419C15.3399 20.3946 19.6527 15.903 19.6549 10.3822C19.6559 7.70693 18.6569 5.19133 16.8417 3.29872C15.0269 1.40628 12.6132 0.363526 10.0415 0.362305C4.74281 0.362305 0.430391 4.8537 0.428203 10.3743" fill="url(#paint0_linear_45307_63136)" />
                   <path d="M0.0835938 10.3711C0.0830469 12.199 0.541406 13.9834 1.41281 15.5563L0 20.9306L5.27898 19.4885C6.73352 20.3147 8.37117 20.7504 10.0376 20.751H10.0419C15.53 20.751 19.9977 16.0978 20 10.3794C20.0009 7.60802 18.9659 5.00199 17.0859 3.04158C15.2057 1.08142 12.7057 0.00113953 10.0419 0C4.55281 0 0.0857813 4.65256 0.0835938 10.3711ZM3.22742 15.2854L3.03031 14.9594C2.20172 13.5868 1.76437 12.0005 1.765 10.3717C1.76672 5.61864 5.47953 1.75163 10.045 1.75163C12.2559 1.7526 14.3337 2.65056 15.8966 4.27977C17.4593 5.90914 18.3192 8.07507 18.3187 10.3787C18.3166 15.1318 14.6037 18.9993 10.0419 18.9993H10.0386C8.5532 18.9985 7.09641 18.5829 5.82594 17.7975L5.52359 17.6107L2.39094 18.4664L3.22742 15.2854Z" fill="url(#paint1_linear_45307_63136)" />
@@ -284,11 +292,12 @@ Is this available?`;
 
         <Link
           href={`/find-your-car/${id}`}
-          className="flex items-center gap-1.5 text-sm font-medium text-[#008CFF] dark:text-blue-400 hover:underline"
+          className="ml-auto flex items-center gap-1.5 text-sm font-medium text-[#008CFF] dark:text-[#8ABEFF] hover:underline"
         >
           <span>View Details</span>
           <span>→</span>
         </Link>
+        <div />
       </div>
     </div>
   );

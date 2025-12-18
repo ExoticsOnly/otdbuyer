@@ -8,7 +8,7 @@ export default function FindYourCarLayout({
 }) {
   return (
     <FastPassProvider>
-    <div className="">
+    <div className="dark:bg-[#1F1F1F]">
       <Header />
       {children}
     </div>

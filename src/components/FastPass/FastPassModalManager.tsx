@@ -8,7 +8,6 @@ import { useFastPass } from "@/app/context/FastPassContext";
 import TermsAndConditions from "./TermsAndConditions";
 import BuyerDetails from "./BuyerDetails";
 import SetAppointment from "./SetAppointment";
-import PaymentMethod from "./PaymentMethod";
 
 import FastPassStep5 from "./FastPassStep5";
 import FastPassStep6 from "./FastPassStep6";
@@ -42,6 +41,7 @@ export default function FastPassModalManager({
   // Prevent background scroll (and avoid accidental horizontal scrollbars)
   useEffect(() => {
     if (!isOpen) return;
+
     const prevOverflow = document.documentElement.style.overflow;
     const prevOverflowX = document.documentElement.style.overflowX;
 
@@ -57,12 +57,7 @@ export default function FastPassModalManager({
   const Step = useMemo(() => {
     switch (currentStep) {
       case 1:
-        return (
-          <TermsAndConditions
-            isOpen={true}
-            onClose={onClose}
-          />
-        );
+        return <TermsAndConditions isOpen={true} onClose={onClose} />;
 
       case 2:
         return (
@@ -76,13 +71,7 @@ export default function FastPassModalManager({
         );
 
       case 3:
-        return (
-          <SetAppointment
-            isOpen={true}
-            onClose={onClose}
-            vehicleData={vehicleData}
-          />
-        );
+        return <SetAppointment isOpen={true} onClose={onClose} vehicleData={vehicleData} />;
 
       // case 4:
       //   // IMPORTANT: only render ONE "step 4" component
@@ -123,14 +112,7 @@ export default function FastPassModalManager({
       default:
         return null;
     }
-  }, [
-    currentStep,
-    onClose,
-    vehicleData,
-    listingId,
-    cosignerIdFile,
-    yourIdFile,
-  ]);
+  }, [currentStep, onClose, vehicleData, listingId, cosignerIdFile, yourIdFile]);
 
   return (
     <Dialog
@@ -148,8 +130,10 @@ export default function FastPassModalManager({
           "max-w-[900px] md:max-w-[980px]",
           // height: scroll *inside* the modal
           "max-h-[90dvh] overflow-y-auto overflow-x-hidden",
-          // base
+          // base (match your new dark palette)
           "p-0",
+          "bg-white dark:bg-[#282828]",
+          "border border-[#E2E2E2] dark:border-[#424242]",
         ].join(" ")}
       >
         {Step}
