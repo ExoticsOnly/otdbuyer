@@ -622,25 +622,26 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
         </div>
 
         {/* Footer Buttons (wrap on mobile) */}
-        <div className="px-4 sm:px-8 pb-8 flex flex-col sm:flex-row gap-3 sm:gap-6">
-          <Button
-            onClick={handleNext}
-            type="button"
-            disabled={!isFormValid()}
-            className="w-full sm:flex-1 h-12 order-1 sm:order-none bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Next
-          </Button>
+     <div className="px-4 sm:px-8 pb-8 flex flex-col sm:flex-row gap-3 sm:gap-6">
+  <Button
+    onClick={handleBack}
+    type="button"
+    variant="outline"
+    className="w-full sm:flex-1 h-12 order-2 sm:order-1 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+  >
+    Back
+  </Button>
 
-          <Button
-            onClick={handleBack}
-            type="button"
-            variant="outline"
-            className="w-full sm:flex-1 h-12 order-2 sm:order-none bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
-          >
-            Back
-          </Button>
-        </div>
+  <Button
+    onClick={handleNext}
+    type="button"
+    disabled={!isFormValid()}
+    className="w-full sm:flex-1 h-12 order-1 sm:order-2 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+  >
+    Next
+  </Button>
+</div>
+
       </DialogContent>
     </Dialog>
   );
