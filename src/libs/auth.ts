@@ -1,3 +1,4 @@
+// libs/auth.ts
 import { prisma } from "@/libs/prismaDb";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { type NextAuthOptions, DefaultSession } from "next-auth";
@@ -10,76 +11,54 @@ import bcrypt from "bcrypt";
 import { User, Company } from "@prisma/client";
 import { stripe } from "@/lib/stripe";
 
-
-
-// Extend the default session and JWT types
 declare module "next-auth" {
   interface Session extends DefaultSession {
     user: User &
-    DefaultSession["user"] & {
-      companyId?: number | null;
-      company?: Company | null;
-      status?: string | null; // ✅ Add status
-    };
+      DefaultSession["user"] & {
+        companyId?: number | null;
+        company?: Company | null;
+        status?: string | null;
+      };
   }
 
   interface JWT {
+    userId?: string | number;
+    role?: string | null;
     companyId?: number | null;
     company?: Company | null;
-    status?: string | null; // ✅ Add status
+    status?: string | null;
   }
 }
 
 export const authOptions: NextAuthOptions = {
-  pages: {
-    signIn: "/auth/signin",
-  },
+  pages: { signIn: "/auth/signin" },
   adapter: PrismaAdapter(prisma),
   secret: process.env.SECRET,
-  session: {
-    strategy: "jwt",
-  },
+  session: { strategy: "jwt" },
 
   providers: [
     CredentialsProvider({
       name: "credentials",
       id: "credentials",
       credentials: {
-        email: { label: "Email", type: "text", placeholder: "Jhondoe" },
+        email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
-        username: { label: "Username", type: "text", placeholder: "Jhon Doe" },
+        username: { label: "Username", type: "text" },
       },
-
       async authorize(credentials) {
-        // check to see if email and password is there
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Please enter an email or password");
         }
 
-        // check to see if user already exist
         const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.email,
-          },
-          include: {
-            Company: true, // Include company data if exists
-          },
+          where: { email: credentials.email },
+          include: { Company: true },
         });
 
-        // if user was not found
-        if (!user || !user?.password) {
-          throw new Error("No user found");
-        }
+        if (!user || !user.password) throw new Error("No user found");
 
-        // check to see if passwords match
-        const passwordMatch = await bcrypt.compare(
-          credentials.password,
-          user.password
-        );
-
-        if (!passwordMatch) {
-          throw new Error("Incorrect password");
-        }
+        const ok = await bcrypt.compare(credentials.password, user.password);
+        if (!ok) throw new Error("Incorrect password");
 
         return user;
       },
@@ -89,47 +68,26 @@ export const authOptions: NextAuthOptions = {
       name: "impersonate",
       id: "impersonate",
       credentials: {
-        adminEmail: {
-          label: "Admin Email",
-          type: "text",
-          placeholder: "Jhondoe@gmail.com",
-        },
-        userEmail: {
-          label: "User Email",
-          type: "text",
-          placeholder: "Jhondoe@gmail.com",
-        },
+        adminEmail: { label: "Admin Email", type: "text" },
+        userEmail: { label: "User Email", type: "text" },
       },
-
       async authorize(credentials) {
-        // check to see if email and password is there
         if (!credentials?.adminEmail || !credentials?.userEmail) {
           throw new Error("User email or Admin email is missing");
         }
 
         const admin = await prisma.user.findUnique({
-          where: {
-            email: credentials.adminEmail.toLocaleLowerCase(),
-          },
+          where: { email: credentials.adminEmail.toLowerCase() },
         });
+
+        if (!admin || admin.role !== "ADMIN") throw new Error("Access denied");
 
         const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.userEmail.toLocaleLowerCase(),
-          },
-          include: {
-            Company: true, // Include company data
-          },
+          where: { email: credentials.userEmail.toLowerCase() },
+          include: { Company: true },
         });
 
-        if (!admin || admin.role !== "ADMIN") {
-          throw new Error("Access denied");
-        }
-
-        // if user was not found
-        if (!user) {
-          throw new Error("No user found");
-        }
+        if (!user) throw new Error("No user found");
         return user;
       },
     }),
@@ -137,33 +95,16 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "fetchSession",
       id: "fetchSession",
-      credentials: {
-        email: {
-          label: "User Email",
-          type: "text",
-          placeholder: "Jhondoe@gmail.com",
-        },
-      },
-
+      credentials: { email: { label: "User Email", type: "text" } },
       async authorize(credentials) {
-        // check to see if email and password is there
-        if (!credentials?.email) {
-          throw new Error("User email is missing");
-        }
+        if (!credentials?.email) throw new Error("User email is missing");
 
         const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.email.toLocaleLowerCase(),
-          },
-          include: {
-            Company: true, // Include company data
-          },
+          where: { email: credentials.email.toLowerCase() },
+          include: { Company: true },
         });
 
-        // if user was not found
-        if (!user) {
-          throw new Error("No user found");
-        }
+        if (!user) throw new Error("No user found");
         return user;
       },
     }),
@@ -171,48 +112,48 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "stripe-session",
       id: "stripe-session",
-      credentials: {
-        session_id: { label: "Checkout session id", type: "text" },
-      },
+      credentials: { session_id: { label: "Checkout session id", type: "text" } },
       async authorize(credentials) {
-        if (!credentials?.session_id) {
-          throw new Error("Missing session_id");
+        if (!credentials?.session_id) throw new Error("Missing session_id");
+
+        const checkout = await stripe.checkout.sessions.retrieve(
+          credentials.session_id
+        );
+
+        // Checkout Session fields (status, payment_status, client_reference_id, metadata) are on the Session object. [web:31]
+        if (checkout.status !== "complete") throw new Error("Checkout not complete");
+        if (checkout.payment_status !== "paid") throw new Error("Payment not successful");
+
+        const userIdRaw = checkout.client_reference_id || checkout.metadata?.userId;
+        const accountEmail = checkout.metadata?.accountEmail?.toLowerCase();
+
+        let user: any = null;
+
+        if (userIdRaw) {
+          const idStr = String(userIdRaw);
+          user =
+            (idStr.match(/^\d+$/)
+              ? await prisma.user.findUnique({
+                  where: { id: Number(idStr) as any },
+                  include: { Company: true },
+                })
+              : await prisma.user.findUnique({
+                  where: { id: idStr as any },
+                  include: { Company: true },
+                })) ?? null;
         }
 
-        // ✅ verify with Stripe (server-side)
-        const checkout = await stripe.checkout.sessions.retrieve(credentials.session_id);
-
-        // Checkout Session object fields include `status` and `payment_status`. [web:308]
-        if (checkout.status !== "complete") {
-          throw new Error("Checkout not complete");
+        if (!user && accountEmail) {
+          user = await prisma.user.findUnique({
+            where: { email: accountEmail },
+            include: { Company: true },
+          });
         }
 
-        // payment_status is one of paid/unpaid/no_payment_required. [web:308]
-        if (checkout.payment_status !== "paid") {
-          throw new Error("Payment not successful");
-        }
-
-        const email =
-          checkout.customer_details?.email?.toLowerCase() ||
-          checkout.metadata?.email?.toLowerCase();
-
-        if (!email) {
-          throw new Error("No email on checkout session");
-        }
-
-        const user = await prisma.user.findUnique({
-          where: { email },
-          include: { Company: true },
-        });
-
-        if (!user) {
-          throw new Error("No user found for this email");
-        }
-
+        if (!user) throw new Error("No user found for this checkout");
         return user;
       },
     }),
-
 
     EmailProvider({
       server: {
@@ -238,20 +179,23 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
-    async jwt({ token, trigger, user, session }) {
-      // Initial login
+    async jwt({ token, trigger, user }) {
+      // ✅ Initial login (including stripe-session login)
       if (user) {
         const u = user as any;
-        token.userId = u.id;
+
+        token.userId = String(u.id);
+        token.sub = String(u.id);       // ensure session.user.id is stable. [web:20]
+        token.email = u.email ?? token.email; // ensure update() has email. [web:20]
+
         token.role = u.role ?? null;
         token.companyId = u.companyId ?? null;
         token.status = u.status ?? null;
+        token.company = u.Company ?? null;
       }
 
-
-      // Client calls useSession().update()
+      // ✅ useSession().update() refreshes token from DB
       if (trigger === "update") {
-        // IMPORTANT: session may be undefined/empty [web:89]
         const email = token.email as string | undefined;
         if (!email) return token;
 
@@ -261,13 +205,16 @@ export const authOptions: NextAuthOptions = {
         });
 
         if (updatedUser) {
-          token.companyId = updatedUser.companyId;
-          token.company = updatedUser.Company;
-          token.status = updatedUser.status;
-          token.role = updatedUser.role;
+          token.userId = String(updatedUser.id);
+          token.sub = String(updatedUser.id);
+
+          token.companyId = updatedUser.companyId ?? null;
+          token.company = updatedUser.Company ?? null;
+          token.status = updatedUser.status ?? null;
+          token.role = updatedUser.role ?? null;
         }
 
-        return token; // don't merge session.user here
+        return token;
       }
 
       return token;
@@ -275,19 +222,17 @@ export const authOptions: NextAuthOptions = {
 
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.sub; // or token.userId if you prefer
-        (session.user as any).companyId = token.companyId ?? null;
-        (session.user as any).company = token.company ?? null;
-        (session.user as any).status = token.status ?? null;
+        // ✅ use token.userId first (your custom field), fallback to token.sub. [web:20]
+        (session.user as any).id = (token as any).userId ?? token.sub;
+
+        (session.user as any).companyId = (token as any).companyId ?? null;
+        (session.user as any).company = (token as any).company ?? null;
+        (session.user as any).status = (token as any).status ?? null;
         (session.user as any).role = (token as any).role ?? null;
       }
       return session;
     },
   },
-
-  // debug: process.env.NODE_ENV === "development",
 };
 
-export const getAuthSession = async () => {
-  return getServerSession(authOptions);
-};
+export const getAuthSession = async () => getServerSession(authOptions);

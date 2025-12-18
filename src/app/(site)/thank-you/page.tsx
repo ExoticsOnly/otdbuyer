@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import ThankYouClient from "./ThankYouClient";
 
 export const metadata: Metadata = {
   title: `Thank You - ${process.env.SITE_NAME}`,
@@ -10,8 +11,9 @@ export const metadata: Metadata = {
 
 export default function ThankYouPage() {
   return (
-    <section className="px-4 py-16 text-center sm:px-6 sm:py-20 lg:px-8 lg:py-28">
-      <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center">
+    <section className="px-4 py-16 text-center sm:px-6 sm:py-20 lg:px-8 lg:py-28 dark:bg-[#282828] min-h-screen">
+       <ThankYouClient />
+      {/* <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center">
         <svg
           viewBox="0 0 127 120"
           fill="none"
@@ -93,7 +95,7 @@ export default function ThankYouPage() {
             Login
           </Link>
         </div>
-      </div>
+      </div> */}
     </section>
   );
 }
