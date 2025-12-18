@@ -94,28 +94,27 @@ function IndividualListing({ data }: { data: any }) {
   const handlePrevImage = () => {
     setCurrentImageIndex((prev) => (prev - 1 + (data?.images?.length || 1)) % (data?.images?.length || 1));
   };
-
   return (
     <>
-      <div className="min-h-screen bg-[#F9FAFB] overflow-x-hidden dark:bg-slate-950 mt-16 sm:mt-20 px-3 sm:px-4 md:px-8 lg:px-20 py-6 sm:py-10 lg:py-20">
+      <div className="min-h-screen bg-[#F9FAFB] overflow-x-hidden dark:bg-[#1F1F1F] pt-16 sm:mt-20 px-3 sm:px-4 md:px-8 lg:px-20 py-6 sm:py-10 lg:py-20">
         {/* Header with pricing card */}
-        <div className="bg-white dark:bg-slate-900 px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 border-b border-[#E8E8E8] dark:border-slate-800 rounded-xl">
+        <div className="bg-white dark:bg-[#282828] px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 border-b border-[#E8E8E8] dark:border-[#424242] rounded-xl">
           <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               {data?.trim && (
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-slate-50 truncate">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-[#FFFFFF] truncate">
                   {data?.year} {data?.make} {data?.model}
                 </h1>
               )}
             </div>
 
             {/* OTD Price */}
-            <div className="bg-white dark:bg-slate-900 border-none shadow-none">
+            <div className="bg-white dark:bg-[#282828] border-none shadow-none">
               <div className="flex flex-col items-start sm:items-end justify-between space-y-1 sm:space-y-2">
-                <p className="text-xs sm:text-sm text-gray-600 dark:text-slate-400 leading-none m-0">
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-[#B1B1B1] leading-none m-0">
                   OTD Price
                 </p>
-                <p className="text-2xl sm:text-3xl font-bold text-[#008CFF] dark:text-blue-400 leading-none m-0">
+                <p className="text-2xl sm:text-3xl font-bold text-[#008CFF] dark:text-[#008CFF] leading-none m-0">
                   ${data?.otdPrice?.toLocaleString()}
                 </p>
               </div>
@@ -131,7 +130,7 @@ function IndividualListing({ data }: { data: any }) {
               {/* Main Image */}
               <button
                 onClick={() => setShowGalleryModal(true)}
-                className="relative w-full aspect-[16/10] sm:aspect-video bg-white dark:bg-slate-800 rounded-lg overflow-hidden border border-[#E8E8E8] dark:border-slate-700 hover:opacity-90 transition-opacity cursor-pointer group"
+                className="relative w-full aspect-[16/10] sm:aspect-video bg-white dark:bg-[#1F1F1F] rounded-lg overflow-hidden border border-[#E8E8E8] dark:border-[#424242] hover:opacity-90 transition-opacity cursor-pointer group"
               >
                 <Image
                   src={data?.images?.[currentImageIndex] || data?.thumbnailS3 || "/placeholder.jpg"}
@@ -141,15 +140,16 @@ function IndividualListing({ data }: { data: any }) {
                   priority
                 />
               </button>
+
               {/* Thumbnails */}
               {data?.images && data.images.length > 1 && (
                 <div className="flex gap-2 sm:gap-4 items-center w-full min-w-0">
                   <button
                     onClick={handlePrevImage}
-                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-none hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors flex-shrink-0"
+                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-none hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors flex-shrink-0"
                     aria-label="Previous image"
                   >
-                    <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-slate-300" />
+                    <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                   </button>
 
                   {/* KEY FIX: min-w-0 so this flex child can shrink instead of forcing page overflow */}
@@ -160,11 +160,11 @@ function IndividualListing({ data }: { data: any }) {
                         type="button"
                         onClick={() => setCurrentImageIndex(idx)}
                         className={`relative flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24
-    overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
-    border-0 bg-transparent
-    ${idx === currentImageIndex
-                            ? "ring-2 ring-[#008CFF] dark:ring-blue-400"
-                            : "ring-2 ring-[#E8E8E8] dark:ring-slate-700 hover:ring-[#008CFF] dark:hover:ring-blue-400"
+  overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
+  border-0 bg-transparent
+  ${idx === currentImageIndex
+                            ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                            : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
                           }`}
                         aria-label={`View image ${idx + 1}`}
                       >
@@ -176,66 +176,64 @@ function IndividualListing({ data }: { data: any }) {
                           className="object-cover"
                         />
                       </button>
-
                     ))}
                   </div>
 
                   <button
                     onClick={handleNextImage}
-                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors flex-shrink-0"
+                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors flex-shrink-0"
                     aria-label="Next image"
                   >
-                    <ChevronRight className="w-5 h-5 text-gray-600 dark:text-slate-300" />
+                    <ChevronRight className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                   </button>
                 </div>
               )}
 
               {/* Actions */}
               <div className="flex gap-3 justify-center">
-                <button className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
-                  <Share2 className="w-5 h-5 text-gray-600 dark:text-slate-300" />
+                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors">
+                  <Share2 className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                 </button>
-                <button className="p-2 border border-[#BBBEC9] dark:border-slate-600 rounded-full hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
-                  <Heart className="w-5 h-5 text-gray-600 dark:text-slate-300" />
+                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors">
+                  <Heart className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                 </button>
               </div>
 
-
               {/* Quick Stats */}
-              <div className="bg-white dark:bg-slate-900 rounded-lg p-4 sm:p-3 border border-[#E8E8E8] dark:border-slate-700 min-w-0">
+              <div className="bg-white dark:bg-[#282828] rounded-lg p-4 sm:p-3 border border-[#E8E8E8] dark:border-[#424242] min-w-0">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
                   <div className="flex flex-col items-center justify-center text-center min-w-0">
-                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-slate-500 mb-1 uppercase tracking-wide">
+                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#7A7A7A] mb-1 uppercase tracking-wide">
                       Mileage
                     </p>
-                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-slate-50">
+                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-[#FFFFFF]">
                       {data?.mileage?.toLocaleString()} mi
                     </p>
                   </div>
 
                   <div className="flex flex-col items-center justify-center text-center min-w-0">
-                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-slate-500 mb-1 uppercase tracking-wide">
+                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#7A7A7A] mb-1 uppercase tracking-wide">
                       Transmission
                     </p>
-                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-slate-50">
+                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-[#FFFFFF]">
                       {data?.transmission || "Auto"}
                     </p>
                   </div>
 
                   <div className="flex flex-col items-center justify-center text-center min-w-0">
-                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-slate-500 mb-1 uppercase tracking-wide">
+                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#7A7A7A] mb-1 uppercase tracking-wide">
                       Fuel
                     </p>
-                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-slate-50">
+                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-[#FFFFFF]">
                       {data?.fuelType || "Gasoline"}
                     </p>
                   </div>
 
                   <div className="flex flex-col items-center justify-center text-center min-w-0">
-                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-slate-500 mb-1 uppercase tracking-wide">
+                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#7A7A7A] mb-1 uppercase tracking-wide">
                       Drive
                     </p>
-                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-slate-50">
+                    <p className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-[#FFFFFF]">
                       {data?.driveType || "N/A"}
                     </p>
                   </div>
@@ -243,10 +241,10 @@ function IndividualListing({ data }: { data: any }) {
               </div>
 
               {/* Vehicle Overview */}
-              <div className="bg-white dark:bg-slate-900 rounded-lg border border-[#E8E8E8] dark:border-slate-700 p-4 sm:p-6 min-w-0">
+              <div className="bg-white dark:bg-[#282828] rounded-lg border border-[#E8E8E8] dark:border-[#424242] p-4 sm:p-6 min-w-0">
                 <Accordion type="single" collapsible defaultValue="overview" className="w-full">
                   <AccordionItem value="overview" className="border-0">
-                    <AccordionTrigger className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-slate-50 hover:no-underline py-0 mb-4">
+                    <AccordionTrigger className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-[#FFFFFF] hover:no-underline py-0 mb-4">
                       Vehicle Overview
                     </AccordionTrigger>
 
@@ -255,12 +253,12 @@ function IndividualListing({ data }: { data: any }) {
                         {overviewData.map((item, idx) => (
                           <div
                             key={idx}
-                            className="flex items-start justify-between gap-4 pb-2 border-b border-[#E8E8E8] dark:border-slate-700 last:border-0 min-w-0"
+                            className="flex items-start justify-between gap-4 pb-2 border-b border-[#E8E8E8] dark:border-[#424242] last:border-0 min-w-0"
                           >
-                            <span className="text-sm text-gray-600 dark:text-slate-400 flex-1 min-w-0 pr-2">
+                            <span className="text-sm text-gray-600 dark:text-[#B1B1B1] flex-1 min-w-0 pr-2">
                               {item.label}
                             </span>
-                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-50 text-right max-w-[60%] break-words">
+                            <span className="text-sm font-semibold text-gray-900 dark:text-[#FFFFFF] text-right max-w-[60%] break-words">
                               {item.value}
                             </span>
                           </div>
@@ -272,17 +270,17 @@ function IndividualListing({ data }: { data: any }) {
                   {data?.features && data.features.length > 0 && (
                     <AccordionItem
                       value="features"
-                      className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-slate-700"
+                      className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-[#424242]"
                     >
-                      <AccordionTrigger className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-slate-50 hover:no-underline py-0 mb-4">
+                      <AccordionTrigger className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-[#FFFFFF] hover:no-underline py-0 mb-4">
                         All Features ({data.features.length})
                       </AccordionTrigger>
                       <AccordionContent className="pt-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
                           {data.features.map((feature: string, idx: number) => (
                             <div key={idx} className="flex items-start gap-2 min-w-0">
-                              <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-blue-400 flex-shrink-0 mt-[2px]" />
-                              <span className="text-sm text-gray-700 dark:text-slate-300 break-words min-w-0">
+                              <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-[#008CFF] flex-shrink-0 mt-[2px]" />
+                              <span className="text-sm text-gray-700 dark:text-[#D1D1D1] break-words min-w-0">
                                 {feature}
                               </span>
                             </div>
@@ -295,17 +293,17 @@ function IndividualListing({ data }: { data: any }) {
                   {data?.safetyFeatures && data.safetyFeatures.length > 0 && (
                     <AccordionItem
                       value="safety"
-                      className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-slate-700"
+                      className="border-0 mt-4 pt-4 border-t border-[#E8E8E8] dark:border-[#424242]"
                     >
-                      <AccordionTrigger className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-slate-50 hover:no-underline py-0 mb-4">
+                      <AccordionTrigger className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-[#FFFFFF] hover:no-underline py-0 mb-4">
                         Safety Features ({data.safetyFeatures.length})
                       </AccordionTrigger>
                       <AccordionContent className="pt-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
                           {data.safetyFeatures.map((feature: string, idx: number) => (
                             <div key={idx} className="flex items-start gap-2 min-w-0">
-                              <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-blue-400 flex-shrink-0 mt-[2px]" />
-                              <span className="text-sm text-gray-700 dark:text-slate-300 break-words min-w-0">
+                              <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-[#008CFF] flex-shrink-0 mt-[2px]" />
+                              <span className="text-sm text-gray-700 dark:text-[#D1D1D1] break-words min-w-0">
                                 {feature}
                               </span>
                             </div>
@@ -317,47 +315,48 @@ function IndividualListing({ data }: { data: any }) {
                 </Accordion>
               </div>
             </div>
+
             {/* Right Column */}
             <div className="space-y-5 sm:space-y-6 min-w-0">
               {/* Price Breakdown */}
-              <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900">
+              <Card className="border border-[#E8E8E8] dark:border-[#424242] bg-white dark:bg-[#282828]">
                 <CardContent className="p-4 sm:p-6 lg:p-8">
-                  <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-slate-50 mb-6">
+                  <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-[#FFFFFF] mb-6">
                     OutTheDoor Price Breakdown
                   </h3>
 
                   <div className="space-y-4">
-                    <div className="bg-[#F4F4F5] dark:bg-slate-800 rounded p-3 flex justify-between gap-4">
-                      <span className="font-bold text-gray-900 dark:text-slate-50">Listing Price</span>
-                      <span className="font-bold text-gray-900 dark:text-slate-50">
+                    <div className="bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded p-3 flex justify-between gap-4">
+                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">Listing Price</span>
+                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
                         ${data?.listingPrice?.toLocaleString()}
                       </span>
                     </div>
 
                     <div className="p-3 flex justify-between gap-4">
-                      <span className="text-gray-900 dark:text-slate-300">Taxes</span>
-                      <span className="text-gray-900 dark:text-slate-300">
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">Taxes</span>
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">
                         ${data?.taxes?.toLocaleString() || "0"}
                       </span>
                     </div>
 
-                    <div className="p-3 flex justify-between gap-4 border-b border-[#E8E8E8] dark:border-slate-700">
-                      <span className="text-gray-900 dark:text-slate-300">Registration and Title Fees</span>
-                      <span className="text-gray-900 dark:text-slate-300">
+                    <div className="p-3 flex justify-between gap-4 border-b border-[#E8E8E8] dark:border-[#424242]">
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">Registration and Title Fees</span>
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">
                         ${data?.registrationFees?.toLocaleString() || "0"}
                       </span>
                     </div>
 
                     <div className="p-3 flex justify-between gap-4">
-                      <span className="text-gray-900 dark:text-slate-300">Dealer Fees</span>
-                      <span className="text-gray-900 dark:text-slate-300">
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">Dealer Fees</span>
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">
                         ${data?.dealerFees?.toLocaleString() || "0"}
                       </span>
                     </div>
 
-                    <div className="bg-[#F4F4F5] dark:bg-slate-800 rounded p-3 flex justify-between gap-4 mt-6">
-                      <span className="font-bold text-gray-900 dark:text-slate-50">OutTheDoor Price</span>
-                      <span className="font-bold text-[#008CFF] dark:text-blue-400 text-lg">
+                    <div className="bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded p-3 flex justify-between gap-4 mt-6">
+                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">OutTheDoor Price</span>
+                      <span className="font-bold text-[#008CFF] dark:text-[#008CFF] text-lg">
                         ${data?.otdPrice?.toLocaleString()}
                       </span>
                     </div>
@@ -366,13 +365,13 @@ function IndividualListing({ data }: { data: any }) {
               </Card>
 
               {/* Dealer Contact */}
-              <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
+              <Card className="border border-[#E8E8E8] dark:border-[#424242] bg-white dark:bg-[#282828] rounded-xl">
                 <CardContent className="flex flex-col sm:flex-row sm:justify-between sm:items-center p-4 sm:p-6 gap-4">
                   <div className="flex flex-col items-start gap-2 min-w-0">
-                    <h3 className="text-lg sm:text-xl lg:text-2xl font-medium text-[#292929] dark:text-slate-50 leading-[30px] tracking-[-0.5px] truncate w-full">
+                    <h3 className="text-lg sm:text-xl lg:text-2xl font-medium text-[#292929] dark:text-[#FFFFFF] leading-[30px] tracking-[-0.5px] truncate w-full">
                       {data?.dealerName || "Toyota of Orlando"}
                     </h3>
-                    <p className="text-sm sm:text-base font-normal text-[#64748B] dark:text-slate-400 leading-6 tracking-[-0.2px] break-words">
+                    <p className="text-sm sm:text-base font-normal text-[#64748B] dark:text-[#B1B1B1] leading-6 tracking-[-0.2px] break-words">
                       {data?.dealerAddress || "N. Example St. 1234 Denver, Colorado"}
                     </p>
                   </div>
@@ -468,18 +467,18 @@ function IndividualListing({ data }: { data: any }) {
               </Card>
 
               {/* Fast Pass CTA */}
-              <Card className="border-none bg-white dark:bg-slate-900 rounded-xl">
+              <Card className="border-none bg-white dark:bg-[#282828] rounded-xl">
                 <CardContent className="p-4 sm:p-6 lg:p-8 flex flex-col gap-3">
                   <div className="flex flex-col gap-2">
                     <h3
-                      className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-slate-50"
+                      className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-[#FFFFFF]"
                       style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.5px", lineHeight: "30px" }}
                     >
                       Simplify your car-buying journey.
                     </h3>
 
                     <p
-                      className="text-base sm:text-lg font-medium text-[#64748B] dark:text-slate-400"
+                      className="text-base sm:text-lg font-medium text-[#64748B] dark:text-[#B1B1B1]"
                       style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "28px" }}
                     >
                       With Fast Pass, you can
@@ -505,7 +504,7 @@ function IndividualListing({ data }: { data: any }) {
                         </svg>
 
                         <span
-                          className="text-base sm:text-lg font-medium text-[#424242] dark:text-slate-300 flex-1"
+                          className="text-base sm:text-lg font-medium text-[#424242] dark:text-[#D1D1D1] flex-1"
                           style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "28px" }}
                         >
                           {text}
@@ -515,7 +514,7 @@ function IndividualListing({ data }: { data: any }) {
                   </ul>
 
                   <p
-                    className="text-base sm:text-lg font-medium text-[#64748B] dark:text-slate-400"
+                    className="text-base sm:text-lg font-medium text-[#64748B] dark:text-[#B1B1B1]"
                     style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "28px" }}
                   >
                     No obligations. Just convenience.
@@ -539,7 +538,7 @@ function IndividualListing({ data }: { data: any }) {
                     </svg>
                   </Button>
 
-                  <div className="w-full h-48 sm:h-56 md:h-64 bg-[#F9FAFB] dark:bg-slate-800 rounded-xl flex items-center justify-center relative overflow-hidden">
+                  <div className="w-full h-48 sm:h-56 md:h-64 bg-[#F9FAFB] dark:bg-[#1F1F1F] rounded-xl flex items-center justify-center relative overflow-hidden">
                     <Image
                       src="/images/individual_listings/car-rental-panel-1.svg"
                       alt="Car buying illustration"
@@ -563,8 +562,8 @@ function IndividualListing({ data }: { data: any }) {
       {/* Image Gallery Modal */}
       {data?.images && data.images.length > 0 && (
         <Dialog open={showGalleryModal} onOpenChange={setShowGalleryModal}>
-          <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-5xl lg:max-w-7xl bg-white dark:bg-slate-900 border-none p-0">
-            <div className="relative w-full aspect-[16/10] sm:aspect-video bg-gray-100 dark:bg-slate-800 flex items-center justify-center">
+          <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-5xl lg:max-w-7xl bg-white dark:bg-[#282828] border-none p-0">
+            <div className="relative w-full aspect-[16/10] sm:aspect-video bg-gray-100 dark:bg-[#1F1F1F] flex items-center justify-center">
               <Image
                 src={data?.images?.[currentImageIndex] || "/placeholder.jpg"}
                 alt={`${data?.year} ${data?.make} ${data?.model}`}
@@ -576,7 +575,7 @@ function IndividualListing({ data }: { data: any }) {
 
               <button
                 onClick={handlePrevImage}
-                className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-gray-700 p-2"
+                className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-[#1F1F1F]/90 dark:hover:bg-[#1F1F1F] flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-[#424242] p-2"
                 aria-label="Previous image"
               >
                 <ChevronLeft width={22} height={22} strokeWidth={2.5} />
@@ -584,26 +583,26 @@ function IndividualListing({ data }: { data: any }) {
 
               <button
                 onClick={handleNextImage}
-                className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-gray-700 p-2"
+                className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-[#1F1F1F]/90 dark:hover:bg-[#1F1F1F] flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-[#424242] p-2"
                 aria-label="Next image"
               >
                 <ChevronRight width={22} height={22} strokeWidth={2.5} />
               </button>
 
-              <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 dark:bg-gray-900/90 bg-gray-700/80 text-white px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
+              <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 dark:bg-[#282828]/90 bg-gray-700/80 text-white px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
                 {currentImageIndex + 1} / {data?.images?.length}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border-t border-[#E8E8E8] dark:border-slate-800 p-3 sm:p-4 overflow-x-auto">
+            <div className="bg-white dark:bg-[#282828] border-t border-[#E8E8E8] dark:border-[#424242] p-3 sm:p-4 overflow-x-auto">
               <div className="flex gap-2 sm:gap-3">
                 {data?.images?.map((src: string, idx: number) => (
                   <button
                     key={idx}
                     onClick={() => setCurrentImageIndex(idx)}
                     className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${idx === currentImageIndex
-                      ? "border-[#008CFF] dark:border-blue-400 ring-2 ring-[#008CFF] dark:ring-blue-400"
-                      : "border-[#E8E8E8] dark:border-slate-700 hover:border-[#008CFF] dark:hover:border-blue-400"
+                        ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                        : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
                       }`}
                     aria-label={`Select image ${idx + 1}`}
                   >
@@ -646,6 +645,7 @@ function IndividualListing({ data }: { data: any }) {
       />
     </>
   );
+
 
 }
 
@@ -704,10 +704,10 @@ function CalculatorTab({
       (Math.pow(1 + monthlyRate, loanTerm) - 1);
 
   return (
-    <div className="flex flex-col items-start gap-6 w-full bg-white dark:bg-slate-900 border border-[#E8E8E8] dark:border-slate-700 rounded-xl p-4 sm:p-6 lg:p-8 lg:max-w-[500px]">
+    <div className="flex flex-col items-start gap-6 w-full bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-xl p-4 sm:p-6 lg:p-8 lg:max-w-[500px]">
       <div className="flex flex-col items-start gap-6 w-full">
         <h3
-          className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-slate-50"
+          className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-[#FFFFFF]"
           style={{
             fontFamily: "Satoshi, sans-serif",
             letterSpacing: "-0.5px",
@@ -721,7 +721,7 @@ function CalculatorTab({
         <div className="flex flex-col items-start gap-3 w-full">
           <div className="flex items-center justify-between w-full gap-3">
             <label
-              className="text-sm sm:text-base font-medium text-[#424242] dark:text-slate-300"
+              className="text-sm sm:text-base font-medium text-[#424242] dark:text-[#D1D1D1]"
               style={{
                 fontFamily: "Satoshi, sans-serif",
                 letterSpacing: "-0.2px",
@@ -735,7 +735,7 @@ function CalculatorTab({
               <button
                 type="button"
                 onClick={() => setDownPaymentPercent((p) => Math.max(0, p - 1))}
-                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-slate-600 bg-white dark:bg-slate-800 flex items-center justify-center"
+                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F] flex items-center justify-center"
                 aria-label="Decrease down payment percent"
               >
                 <Minus className="w-4 h-4 text-[#737373]" />
@@ -744,7 +744,7 @@ function CalculatorTab({
               <button
                 type="button"
                 onClick={() => setDownPaymentPercent((p) => Math.min(50, p + 1))}
-                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-slate-600 bg-white dark:bg-slate-800 flex items-center justify-center"
+                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F] flex items-center justify-center"
                 aria-label="Increase down payment percent"
               >
                 <Plus className="w-4 h-4 text-[#737373]" />
@@ -767,7 +767,7 @@ function CalculatorTab({
             type="text"
             value={`$${downPayment.toFixed(0)}`}
             readOnly
-            className="flex items-center w-full h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 rounded-lg text-base text-[#191919] dark:text-slate-50"
+            className="flex items-center w-full h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base text-[#191919] dark:text-[#FFFFFF]"
             style={{
               fontFamily: "Satoshi, sans-serif",
               letterSpacing: "-0.16px",
@@ -779,7 +779,7 @@ function CalculatorTab({
         {/* Total */}
         <div className="flex justify-between items-start w-full gap-4">
           <span
-            className="text-base sm:text-xl font-normal text-[#424242] dark:text-slate-300"
+            className="text-base sm:text-xl font-normal text-[#424242] dark:text-[#D1D1D1]"
             style={{
               fontFamily: "Satoshi, sans-serif",
               letterSpacing: "-0.3px",
@@ -789,7 +789,7 @@ function CalculatorTab({
             Total
           </span>
           <span
-            className="text-xl sm:text-2xl font-medium text-[#424242] dark:text-slate-50"
+            className="text-xl sm:text-2xl font-medium text-[#424242] dark:text-[#FFFFFF]"
             style={{
               fontFamily: "Satoshi, sans-serif",
               letterSpacing: "-0.5px",
@@ -803,7 +803,7 @@ function CalculatorTab({
         {/* Credit Score */}
         <div className="flex flex-col items-start gap-4 w-full">
           <label
-            className="text-sm sm:text-base font-medium text-[#424242] dark:text-slate-300"
+            className="text-sm sm:text-base font-medium text-[#424242] dark:text-[#D1D1D1]"
             style={{
               fontFamily: "Satoshi, sans-serif",
               letterSpacing: "-0.2px",
@@ -825,8 +825,8 @@ function CalculatorTab({
                 type="button"
                 onClick={() => setCreditScore(option.value)}
                 className={`flex flex-col justify-center items-center h-[76px] sm:h-[80px] transition-all ${creditScore === option.value
-                  ? "bg-[#008CFF] border-none text-white"
-                  : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                    ? "bg-[#008CFF] border-none text-white"
+                    : "bg-[#F4F4F5] dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
                   }`}
               >
                 <div className="flex flex-col items-center p-0">
@@ -856,7 +856,7 @@ function CalculatorTab({
         <div className="flex flex-col items-start gap-4 w-full">
           <div className="flex justify-between items-center w-full">
             <label
-              className="text-sm sm:text-base font-medium text-[#424242] dark:text-slate-300"
+              className="text-sm sm:text-base font-medium text-[#424242] dark:text-[#D1D1D1]"
               style={{
                 fontFamily: "Satoshi, sans-serif",
                 letterSpacing: "-0.2px",
@@ -870,15 +870,16 @@ function CalculatorTab({
               <button
                 type="button"
                 onClick={() => setLoanTerm((t) => Math.max(24, t - 12))}
-                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-slate-600 bg-white dark:bg-slate-800"
+                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F]"
                 aria-label="Decrease loan term"
               >
                 <ChevronLeft className="w-4 h-4 text-[#737373]" />
               </button>
+
               <button
                 type="button"
                 onClick={() => setLoanTerm((t) => Math.min(84, t + 12))}
-                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-slate-600 bg-white dark:bg-slate-800"
+                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F]"
                 aria-label="Increase loan term"
               >
                 <ChevronRight className="w-4 h-4 text-[#737373]" />
@@ -893,8 +894,8 @@ function CalculatorTab({
                 type="button"
                 onClick={() => setLoanTerm(term)}
                 className={`flex justify-center items-center h-[64px] sm:h-[72px] transition-all ${loanTerm === term
-                  ? "bg-[#008CFF] border-none text-white"
-                  : "bg-[#F4F4F5] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600 text-[#424242] dark:text-slate-300"
+                    ? "bg-[#008CFF] border-none text-white"
+                    : "bg-[#F4F4F5] dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
                   }`}
               >
                 <div className="flex flex-col items-center">
@@ -934,8 +935,12 @@ function CalculatorTab({
         </Button>
       </div>
     </div>
+
   );
 }
+
+
+
 
 function PaymentBreakdownTab({ data }: { data: any }) {
   const { data: session } = useSession();
@@ -980,7 +985,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
     monthlyRate === 0
       ? loanBalance / Math.max(1, loanTerm)
       : (loanBalance * (monthlyRate * Math.pow(1 + monthlyRate, loanTerm))) /
-      (Math.pow(1 + monthlyRate, loanTerm) - 1);
+        (Math.pow(1 + monthlyRate, loanTerm) - 1);
 
   const totalLoanInterest = monthlyPayment * loanTerm - loanBalance;
   const totalFinancedCost = loanBalance + totalLoanInterest;
@@ -999,24 +1004,28 @@ function PaymentBreakdownTab({ data }: { data: any }) {
     <div
       className={[
         "flex items-center justify-between gap-4 px-4",
-        shaded ? "py-2 bg-[#F4F4F5] dark:bg-slate-800 rounded" : "py-1",
+        shaded ? "py-2 bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded" : "py-1",
       ].join(" ")}
     >
-      <span className={`${bold ? "font-bold" : "font-normal"} text-sm sm:text-lg text-[#424242] dark:text-slate-300`}>
+      <span
+        className={`${bold ? "font-bold" : "font-normal"} text-sm sm:text-lg text-[#424242] dark:text-[#D1D1D1]`}
+      >
         {label}
       </span>
-      <span className={`${bold ? "font-bold" : "font-normal"} text-sm sm:text-lg text-[#424242] dark:text-slate-300`}>
+      <span
+        className={`${bold ? "font-bold" : "font-normal"} text-sm sm:text-lg text-[#424242] dark:text-[#D1D1D1]`}
+      >
         {value}
       </span>
     </div>
   );
 
   return (
-    <Card className="border border-[#E8E8E8] dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl">
+    <Card className="border border-[#E8E8E8] dark:border-[#424242] bg-white dark:bg-[#282828] rounded-xl">
       <CardContent className="p-4 sm:p-6 lg:p-8">
         <div className="flex flex-col gap-6">
           <h3
-            className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-slate-50"
+            className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-[#FFFFFF]"
             style={{
               fontFamily: "Satoshi, sans-serif",
               letterSpacing: "-0.5px",
@@ -1029,24 +1038,24 @@ function PaymentBreakdownTab({ data }: { data: any }) {
           {/* Quick inputs (used in math) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-sm text-[#424242] dark:text-slate-300">Trade-In</label>
+              <label className="text-sm text-[#424242] dark:text-[#D1D1D1]">Trade-In</label>
               <input
                 type="number"
                 min={0}
                 value={tradeIn}
                 onChange={(e) => setTradeIn(Number(e.target.value))}
-                className="h-11 px-3 rounded-lg bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600"
+                className="h-11 px-3 rounded-lg bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
               />
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-sm text-[#424242] dark:text-slate-300">Down Payment</label>
+              <label className="text-sm text-[#424242] dark:text-[#D1D1D1]">Down Payment</label>
               <input
                 type="number"
                 min={0}
                 value={downPayment}
                 onChange={(e) => setDownPayment(Number(e.target.value))}
-                className="h-11 px-3 rounded-lg bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-600"
+                className="h-11 px-3 rounded-lg bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
               />
             </div>
           </div>
@@ -1064,10 +1073,11 @@ function PaymentBreakdownTab({ data }: { data: any }) {
                   key={opt.value}
                   type="button"
                   onClick={() => setCreditScore(opt.value)}
-                  className={`h-11 rounded-lg border transition-colors ${creditScore === opt.value
-                    ? "bg-[#008CFF] text-white border-transparent"
-                    : "bg-[#F4F4F5] dark:bg-slate-800 text-[#424242] dark:text-slate-300 border-[#E2E2E2] dark:border-slate-600"
-                    }`}
+                  className={`h-11 rounded-lg border transition-colors ${
+                    creditScore === opt.value
+                      ? "bg-[#008CFF] text-white border-transparent"
+                      : "bg-[#F4F4F5] dark:bg-[#1F1F1F] text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
+                  }`}
                 >
                   <span className="text-sm font-medium">{opt.label}</span>
                 </button>
@@ -1080,10 +1090,11 @@ function PaymentBreakdownTab({ data }: { data: any }) {
                   key={t}
                   type="button"
                   onClick={() => setLoanTerm(t)}
-                  className={`h-11 rounded-lg border transition-colors ${loanTerm === t
-                    ? "bg-[#008CFF] text-white border-transparent"
-                    : "bg-[#F4F4F5] dark:bg-slate-800 text-[#424242] dark:text-slate-300 border-[#E2E2E2] dark:border-slate-600"
-                    }`}
+                  className={`h-11 rounded-lg border transition-colors ${
+                    loanTerm === t
+                      ? "bg-[#008CFF] text-white border-transparent"
+                      : "bg-[#F4F4F5] dark:bg-[#1F1F1F] text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
+                  }`}
                 >
                   <span className="text-sm font-medium">{t} mo</span>
                 </button>
@@ -1096,7 +1107,10 @@ function PaymentBreakdownTab({ data }: { data: any }) {
             <div className="flex flex-col gap-2">
               <Row label="Listing Price" value={`$${(data?.listingPrice ?? 0).toLocaleString()}`} bold shaded />
               <Row label="Taxes" value={`$${(taxes ?? 0).toLocaleString()}`} />
-              <Row label="Registration and Title Fees" value={`$${(registrationFees ?? 0).toLocaleString()}`} />
+              <Row
+                label="Registration and Title Fees"
+                value={`$${(registrationFees ?? 0).toLocaleString()}`}
+              />
               <Row label="Dealer Fees" value={`$${(dealerFees ?? 0).toLocaleString()}`} />
             </div>
 
@@ -1112,7 +1126,10 @@ function PaymentBreakdownTab({ data }: { data: any }) {
               <Row label="Loan Balance" value={`$${loanBalance.toLocaleString()}`} bold shaded />
               <Row label="Term" value={`${loanTerm} months`} />
               <Row label="APR" value={`${apr}%`} />
-              <Row label="Total Loan Interest" value={`$${Number.isFinite(totalLoanInterest) ? totalLoanInterest.toFixed(2) : "0.00"}`} />
+              <Row
+                label="Total Loan Interest"
+                value={`$${Number.isFinite(totalLoanInterest) ? totalLoanInterest.toFixed(2) : "0.00"}`}
+              />
             </div>
 
             {/* Section 4 */}
@@ -1132,7 +1149,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
             </div>
 
             <p
-              className="text-sm sm:text-lg font-normal text-[#64748B] dark:text-slate-400"
+              className="text-sm sm:text-lg font-normal text-[#64748B] dark:text-[#B1B1B1]"
               style={{
                 fontFamily: "Satoshi, sans-serif",
                 letterSpacing: "-0.2px",

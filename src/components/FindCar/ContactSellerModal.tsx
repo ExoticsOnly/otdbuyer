@@ -99,18 +99,18 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
             // height: scroll inside modal on small screens
             "max-h-[85dvh] overflow-y-auto overflow-x-hidden",
             // base
-            "p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700",
+            "p-0 gap-0 bg-white dark:bg-[#282828] border border-[#E2E2E2] dark:border-[#424242]",
           ].join(" ")}
         >
           {/* Header */}
           <DialogHeader className="px-4 sm:px-8 pt-5 sm:pt-6 pb-0 min-w-0">
             <div className="flex flex-row justify-between items-start gap-3 min-w-0">
               <div className="flex flex-col items-start gap-0.5 min-w-0">
-                <DialogTitle className="text-[22px] sm:text-[28px] font-bold leading-tight sm:leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50">
+                <DialogTitle className="text-[22px] sm:text-[28px] font-bold leading-tight sm:leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-[#FFFFFF]">
                   Contact Seller
                 </DialogTitle>
 
-                {/* <DialogDescription className="text-sm sm:text-lg font-normal leading-6 sm:leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-slate-400 opacity-80">
+                {/* <DialogDescription className="text-sm sm:text-lg font-normal leading-6 sm:leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-[#B1B1B1] opacity-80">
                   Send the seller your query
                 </DialogDescription> */}
               </div>
@@ -121,7 +121,7 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
                 className="w-10 h-10 -mr-2 -mt-2 flex items-center justify-center hover:opacity-70 transition-opacity flex-shrink-0"
                 aria-label="Close"
               >
-                <X className="w-5 h-5 sm:w-6 sm:h-6 text-[#1C274C] dark:text-slate-400" />
+                <X className="w-5 h-5 sm:w-6 sm:h-6 text-[#1C274C] dark:text-[#B1B1B1]" />
               </button>
             </div>
           </DialogHeader>
@@ -130,33 +130,33 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
           <div className="px-4 sm:px-8 py-6 sm:py-10 flex flex-col gap-4 min-w-0">
             {/* Name */}
             <div className="flex flex-col gap-2.5 min-w-0">
-              <label className="text-sm sm:text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+              <label className="text-sm sm:text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#D1D1D1]">
                 Name
               </label>
               <Input
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="Your Name"
-                className="h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-700 rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-slate-100 placeholder:text-[#B1B1B1] dark:placeholder:text-slate-500 focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
+                className="h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
               />
             </div>
 
             {/* Phone */}
             <div className="flex flex-col gap-2.5 min-w-0">
-              <label className="text-sm sm:text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+              <label className="text-sm sm:text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#D1D1D1]">
                 Phone
               </label>
               <Input
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="Your Phone"
-                className="h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-700 rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-slate-100 placeholder:text-[#B1B1B1] dark:placeholder:text-slate-500 focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
+                className="h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
               />
             </div>
 
             {/* Email */}
             <div className="flex flex-col gap-2.5 min-w-0">
-              <label className="text-sm sm:text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+              <label className="text-sm sm:text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#D1D1D1]">
                 Email
               </label>
               <Input
@@ -164,20 +164,20 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="Your Email"
-                className="h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-700 rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-slate-100 placeholder:text-[#B1B1B1] dark:placeholder:text-slate-500 focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
+                className="h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
               />
             </div>
 
             {/* Note */}
             <div className="flex flex-col gap-2.5 min-w-0">
-              <label className="text-sm sm:text-base font-normal leading-6 tracking-[-0.2px] text-[#424242] dark:text-slate-300">
+              <label className="text-sm sm:text-base font-normal leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#D1D1D1]">
                 Note
               </label>
               <Textarea
                 value={formData.note}
                 onChange={(e) => setFormData({ ...formData, note: e.target.value })}
                 placeholder="Your Message"
-                className="min-h-[140px] sm:min-h-[186px] p-4 sm:p-5 bg-[#F7F7F7] dark:bg-slate-800 border border-[#E2E2E2] dark:border-slate-700 rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-slate-100 placeholder:text-[#B1B1B1] dark:placeholder:text-slate-500 resize-none focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
+                className="min-h-[140px] sm:min-h-[186px] p-4 sm:p-5 bg-[#F7F7F7] dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] resize-none focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
               />
             </div>
           </div>
@@ -207,15 +207,15 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
           className={[
             "w-[95vw] sm:w-full max-w-[378px]",
             "overflow-x-hidden",
-            "p-0 gap-0 bg-white dark:bg-slate-900 border border-[#E2E2E2] dark:border-slate-700",
+            "p-0 gap-0 bg-white dark:bg-[#282828] border border-[#E2E2E2] dark:border-[#424242]",
           ].join(" ")}
         >
           <div className="flex flex-col items-start p-5 sm:p-6 pb-7 sm:pb-8 gap-8 sm:gap-10 w-full min-w-0">
             <div className="flex flex-col justify-center items-center gap-1 w-full min-w-0">
-              <h2 className="text-[22px] sm:text-[28px] font-bold leading-tight sm:leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-slate-50 text-center">
+              <h2 className="text-[22px] sm:text-[28px] font-bold leading-tight sm:leading-10 tracking-[-0.5px] text-[#2E2E2E] dark:text-[#FFFFFF] text-center">
                 Thank You
               </h2>
-              <p className="text-sm sm:text-lg font-normal leading-6 sm:leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-slate-400 opacity-80 text-center">
+              <p className="text-sm sm:text-lg font-normal leading-6 sm:leading-7 tracking-[-0.2px] text-[#2E2E2E] dark:text-[#B1B1B1] opacity-80 text-center">
                 Your message has been sent
               </p>
             </div>

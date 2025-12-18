@@ -9,7 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Filter } from "lucide-react";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 
 interface FindYouCarProps {
@@ -80,7 +84,6 @@ function formatMakeLabel(raw: string) {
     .join("");
 }
 
-
 type SortOption =
   | "price-low"
   | "price-high"
@@ -137,16 +140,14 @@ function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
         case "distanceMeter":
           return value?.max < 500
             ? (item.distanceMeter ?? 0) >= (value?.min ?? 0) &&
-            (item.distanceMeter ?? 0) <= (value?.max ?? Number.MAX_SAFE_INTEGER)
+                (item.distanceMeter ?? 0) <= (value?.max ?? Number.MAX_SAFE_INTEGER)
             : (item.distanceMeter ?? 0) >= (value?.min ?? 0);
         case "fuelType":
           return Array.isArray(value) ? value.includes(item.fuelType) : item.fuelType === value;
         case "driveType":
           return Array.isArray(value) ? value.includes(item.driveType) : item.driveType === value;
         case "transmission":
-          return Array.isArray(value)
-            ? value.includes(item.transmission)
-            : item.transmission === value;
+          return Array.isArray(value) ? value.includes(item.transmission) : item.transmission === value;
         case "bodyType":
           return Array.isArray(value) && value.length ? value.includes(item.bodyType) : true;
         case "cylinders":
@@ -189,29 +190,21 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [isLoading, setIsLoading] = useState(false);
-  // const scrollPositionRef = useRef<number>(0);
-  // const shouldRestoreScroll = useRef(false);
 
   const itemsPerPage = sidebarOpen ? 9 : 12;
-
-  // useEffect(() => {
-  //   if ("scrollRestoration" in history) {
-  //     history.scrollRestoration = "manual";
-  //   }
-  // }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
 
     setIsLoading(true);
-    fetch('/api/listings', { signal: controller.signal, cache: 'no-store' })
+    fetch("/api/listings", { signal: controller.signal, cache: "no-store" })
       .then((r) => r.json())
       .then((all: ICard[]) => {
         if (!cancelled) setAllListings(all);
       })
       .catch((e) => {
-        if (!cancelled && e.name !== 'AbortError') console.error('load all failed', e);
+        if (!cancelled && e.name !== "AbortError") console.error("load all failed", e);
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -319,15 +312,13 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       }
     });
 
-    const sortAlpha = (a: string, b: string) =>
-      a.localeCompare(b, undefined, { sensitivity: "base" });
+    const sortAlpha = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
 
     const makeLabelsSorted = Array.from(makeAgg.values())
       .map((v) => v.label)
       .sort(sortAlpha);
 
     const makeCounts: Record<string, number> = {};
-
     makeAgg.forEach(({ label, count }) => {
       makeCounts[label] = count;
     });
@@ -361,8 +352,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   // Build union + counts for each feature bucket
   const availableFeatures = useMemo(() => {
     const toBuckets = <T extends string>(arr?: T[]) => (Array.isArray(arr) ? arr : []);
-    const add = (map: Map<string, number>, k: string) =>
-      map.set(k, (map.get(k) ?? 0) + 1);
+    const add = (map: Map<string, number>, k: string) => map.set(k, (map.get(k) ?? 0) + 1);
 
     const ex = new Map<string, number>();
     const inr = new Map<string, number>();
@@ -400,12 +390,12 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   }, [featureBaseSubset]);
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] dark:bg-slate-950 mt-20 px-4 md:px-8 lg:px-20 py-8 lg:py-20">
+    <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#070708] px-4 md:px-8 lg:px-20 py-12 lg:py-40">
       <div className="flex relative">
         <aside
-          className={`${sidebarOpen ? "block" : "hidden"} fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-slate-900 transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
+          className={`${sidebarOpen ? "block" : "hidden"} fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-[#282828] transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
         >
-          <div className="lg:sticky rounded-xl lg:top-24 border-r border-[#E8E8E8] dark:border-slate-800 rounded-r-2xl">
+          <div className="lg:sticky rounded-xl lg:top-24 border-r border-[#E8E8E8] dark:border-[#424242] rounded-r-2xl">
             <Sidebar
               isOpen={sidebarOpen}
               onClose={() => setSidebarOpen(false)}
@@ -424,7 +414,10 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
           />
         )}
 
-        <main className="flex-1 min-w-0 px-4 md:px-8 py-8" style={{ minHeight: "calc(100vh - 100px)" }}>
+        <main
+          className="flex-1 min-w-0 px-4 md:px-8 py-8"
+          style={{ minHeight: "calc(100vh - 100px)" }}
+        >
           <div className="mb-8">
             <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
               <div className="flex items-center gap-3 flex-wrap">
@@ -432,7 +425,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                   <Button
                     onClick={() => setSidebarOpen(!sidebarOpen)}
                     variant="outline"
-                    className="flex items-center bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800"
+                    className="flex items-center bg-white dark:bg-[#282828] hover:bg-gray-50 dark:hover:bg-[#424242]"
                     style={{
                       padding: "8px 18px",
                       gap: "5px",
@@ -450,9 +443,11 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                     Filters
                   </Button>
                 )}
-                <h1 className="text-sm md:text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
+
+                <h1 className="text-sm md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
                   Available Vehicles
                 </h1>
+
                 <Badge
                   variant="secondary"
                   className="bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-sm font-medium"
@@ -462,14 +457,16 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600 dark:text-slate-400 font-medium hidden sm:block">
+                <span className="text-sm text-gray-600 dark:text-[#B1B1B1] font-medium hidden sm:block">
                   Sort by:
                 </span>
+
                 <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                  <SelectTrigger className="w-[200px] bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700">
+                  <SelectTrigger className="w-[200px] bg-white dark:bg-[#282828] border-gray-200 dark:border-[#424242] dark:text-white">
                     <SelectValue placeholder="Default" />
                   </SelectTrigger>
-                  <SelectContent>
+
+                  <SelectContent className="bg-white dark:bg-[#282828] border border-gray-200 dark:border-[#424242] text-[#2E2E2E] dark:text-white">
                     <SelectItem value="default">Default</SelectItem>
                     <SelectItem value="price-low">Price: Low to High</SelectItem>
                     <SelectItem value="price-high">Price: High to Low</SelectItem>
@@ -480,14 +477,15 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                 </Select>
               </div>
             </div>
-            <Separator className="bg-[#E8E8E8] dark:bg-slate-800" />
+
+            <Separator className="bg-[#E8E8E8] dark:bg-[#424242]" />
           </div>
 
           {isLoading && (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="text-center">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <p className="text-gray-600 dark:text-slate-400">Loading vehicles...</p>
+                <p className="text-gray-600 dark:text-[#B1B1B1]">Loading vehicles...</p>
               </div>
             </div>
           )}
@@ -495,10 +493,11 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
           {!isLoading && pageSlice.length > 0 ? (
             <div className="space-y-8">
               <div
-                className={`grid gap-6 auto-rows-max ${sidebarOpen
-                  ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-                  : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                  }`}
+                className={`grid gap-6 auto-rows-max ${
+                  sidebarOpen
+                    ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                }`}
               >
                 {pageSlice.map((listing: ICard) => (
                   <Card key={listing.id} {...listing} />
@@ -512,12 +511,12 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
               )}
             </div>
           ) : !isLoading ? (
-            <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#F9FAFB] dark:bg-slate-900/50 p-8 text-center border-[#E8E8E8] dark:border-slate-800">
+            <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#F9FAFB] dark:bg-[#282828] p-8 text-center border-[#E8E8E8] dark:border-[#424242]">
               <div className="mx-auto max-w-md">
-                <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-slate-50">
+                <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
                   No vehicles found
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-slate-400">
+                <p className="text-sm text-gray-600 dark:text-[#B1B1B1]">
                   Try adjusting your filters to see more results
                 </p>
               </div>

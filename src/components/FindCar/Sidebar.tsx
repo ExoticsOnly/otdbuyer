@@ -10,6 +10,7 @@ import RangeSlider from "./RangeSlider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -159,7 +160,7 @@ function FeatureGroup({
   return (
     <div className="flex flex-col items-start w-full" style={{ gap: "8px" }}>
       <span
-        className="dark:text-white text-[#424242]"
+        className="text-[#424242] dark:text-white"
         style={{
           fontFamily: "Satoshi, sans-serif",
           fontWeight: 500,
@@ -170,24 +171,19 @@ function FeatureGroup({
       >
         {title}
       </span>
-      <div
-        className="flex flex-col items-start w-full"
-        style={{ padding: "12px", gap: "16px" }}
-      >
+
+      <div className="flex flex-col items-start w-full" style={{ padding: "12px", gap: "16px" }}>
         {options.map((opt) => {
           const id = `${title.toLowerCase()}-${opt}`;
           const checked = selected.includes(opt);
           const count = counts[opt] ?? 0;
+
           return (
             <div key={opt} className="flex items-center gap-3 shrink-0">
-              <CircularCheckbox
-                id={id}
-                checked={checked}
-                onCheckedChange={() => onToggle(opt)}
-              />
+              <CircularCheckbox id={id} checked={checked} onCheckedChange={() => onToggle(opt)} />
               <label
                 htmlFor={id}
-                className="cursor-pointer text-[#737373] dark:text-slate-50"
+                className="cursor-pointer text-[#737373] dark:text-[#B1B1B1]"
                 style={{
                   fontFamily: "Satoshi, sans-serif",
                   fontSize: "16px",
@@ -212,14 +208,14 @@ export default function Sidebar({
   listings,
   availableFeatures,
   featureCounts: featureCountsProp,
-  dynamicOptions
+  dynamicOptions,
 }: SidebarProps) {
   const currentYear = new Date().getFullYear();
 
   const [isInitialized, setIsInitialized] = useState(false);
   const isFirstRender = useRef(true);
 
-  // ADD THIS
+  // URL hydration guard
   const hasHydratedFromUrl = useRef(false);
 
   const [search, setSearch] = useState<any>({
@@ -229,7 +225,6 @@ export default function Sidebar({
     seats: { min: 2, max: 10 },
     distanceMeter: { min: 0, max: 500 },
   });
-
 
   const [expandedSections, setExpandedSections] = useState<any>({
     year: true,
@@ -253,12 +248,10 @@ export default function Sidebar({
   });
 
   // dynamic model/trim lists
-  const [availableModels, setAvailableModels] = useState<
-    Array<{ value: string; label: string }>
-  >([]);
-  const [availableTrims, setAvailableTrims] = useState<
-    Array<{ value: string; label: string }>
-  >([]);
+  const [availableModels, setAvailableModels] = useState<Array<{ value: string; label: string }>>(
+    []
+  );
+  const [availableTrims, setAvailableTrims] = useState<Array<{ value: string; label: string }>>([]);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -270,11 +263,7 @@ export default function Sidebar({
       setAvailableModels(models);
 
       // Only enforce "model must exist in list" AFTER URL hydration
-      if (
-        hasHydratedFromUrl.current &&
-        search.model &&
-        !models.find((m) => m.value === search.model)
-      ) {
+      if (hasHydratedFromUrl.current && search.model && !models.find((m) => m.value === search.model)) {
         setSearch((prev: any) => ({ ...prev, model: undefined, trim: undefined }));
       }
     } else {
@@ -282,7 +271,6 @@ export default function Sidebar({
       setAvailableTrims([]);
     }
   }, [search.make, search.model]);
-
 
   // update trims when model changes
   useEffect(() => {
@@ -301,8 +289,7 @@ export default function Sidebar({
     if (isFirstRender.current) {
       isFirstRender.current = false;
 
-      const searchKeys = searchParams.get('searchKeys');
-
+      const searchKeys = searchParams.get("searchKeys");
       if (searchKeys) {
         try {
           const parsed = JSON.parse(decodeURIComponent(searchKeys));
@@ -314,20 +301,17 @@ export default function Sidebar({
             distanceMeter: { min: 0, max: 500 },
           };
 
-          // Apply each filter from URL
           parsed.forEach((item: any) => {
             const [key, value] = Object.entries(item)[0];
             newSearch[key] = value;
           });
 
           setSearch(newSearch);
-          console.log('Sidebar initialized with filters:', newSearch);
         } catch (e) {
-          console.error('Failed to parse searchKeys:', e);
+          console.error("Failed to parse searchKeys:", e);
         }
       }
 
-      // Mark as initialized
       setTimeout(() => setIsInitialized(true), 150);
     }
   }, [searchParams, currentYear]);
@@ -338,12 +322,9 @@ export default function Sidebar({
     }
   }, [isInitialized]);
 
-
   useEffect(() => {
     // Don't run until initialized (prevents clearing params on mount)
-    if (!isInitialized) {
-      return;
-    }
+    if (!isInitialized) return;
 
     const timeoutId = setTimeout(() => {
       const searchKeys = Object.entries(search)
@@ -364,16 +345,12 @@ export default function Sidebar({
         return;
       }
 
-      const queryString = `searchKeys=${encodeURIComponent(
-        JSON.stringify(searchKeys)
-      )}&searchType=AND`;
-
+      const queryString = `searchKeys=${encodeURIComponent(JSON.stringify(searchKeys))}&searchType=AND`;
       router.replace(`${pathname}?${queryString}`, { scroll: false });
     }, 300);
 
     return () => clearTimeout(timeoutId);
   }, [search, pathname, router, currentYear, isInitialized]);
-
 
   // general counts for many sections
   function calculateFeatureCounts(listings: any[]) {
@@ -394,35 +371,17 @@ export default function Sidebar({
     };
 
     listings.forEach((listing) => {
-      if (listing.bodyType) {
-        counts.bodyType[listing.bodyType] = (counts.bodyType[listing.bodyType] || 0) + 1;
-      }
-      if (listing.fuelType) {
-        counts.fuelType[listing.fuelType] = (counts.fuelType[listing.fuelType] || 0) + 1;
-      }
-      if (listing.driveType) {
-        counts.driveType[listing.driveType] = (counts.driveType[listing.driveType] || 0) + 1;
-      }
-      if (listing.transmission) {
-        counts.transmission[listing.transmission] =
-          (counts.transmission[listing.transmission] || 0) + 1;
-      }
-      if (listing.cylinders) {
-        counts.cylinders[listing.cylinders] =
-          (counts.cylinders[listing.cylinders] || 0) + 1;
-      }
-      if (listing.sellerType) {
-        counts.sellerType[listing.sellerType] =
-          (counts.sellerType[listing.sellerType] || 0) + 1;
-      }
-      if (listing.exteriorColor) {
-        counts.exteriorColor[listing.exteriorColor] =
-          (counts.exteriorColor[listing.exteriorColor] || 0) + 1;
-      }
-      if (listing.interiorColor) {
-        counts.interiorColor[listing.interiorColor] =
-          (counts.interiorColor[listing.interiorColor] || 0) + 1;
-      }
+      if (listing.bodyType) counts.bodyType[listing.bodyType] = (counts.bodyType[listing.bodyType] || 0) + 1;
+      if (listing.fuelType) counts.fuelType[listing.fuelType] = (counts.fuelType[listing.fuelType] || 0) + 1;
+      if (listing.driveType) counts.driveType[listing.driveType] = (counts.driveType[listing.driveType] || 0) + 1;
+      if (listing.transmission)
+        counts.transmission[listing.transmission] = (counts.transmission[listing.transmission] || 0) + 1;
+      if (listing.cylinders) counts.cylinders[listing.cylinders] = (counts.cylinders[listing.cylinders] || 0) + 1;
+      if (listing.sellerType) counts.sellerType[listing.sellerType] = (counts.sellerType[listing.sellerType] || 0) + 1;
+      if (listing.exteriorColor)
+        counts.exteriorColor[listing.exteriorColor] = (counts.exteriorColor[listing.exteriorColor] || 0) + 1;
+      if (listing.interiorColor)
+        counts.interiorColor[listing.interiorColor] = (counts.interiorColor[listing.interiorColor] || 0) + 1;
 
       if (Array.isArray(listing.features)) {
         listing.features.forEach((feature: string) => {
@@ -432,14 +391,24 @@ export default function Sidebar({
           } else if (f.includes("seats") || f.includes("sunroof") || f.includes("leather")) {
             counts.interiorFeatures[feature] = (counts.interiorFeatures[feature] || 0) + 1;
           } else if (
-            f.includes("carplay") || f.includes("android") || f.includes("bluetooth") ||
-            f.includes("navigation") || f.includes("audio") || f.includes("cruise") ||
-            f.includes("remote") || f.includes("wifi") || f.includes("entertainment")
+            f.includes("carplay") ||
+            f.includes("android") ||
+            f.includes("bluetooth") ||
+            f.includes("navigation") ||
+            f.includes("audio") ||
+            f.includes("cruise") ||
+            f.includes("remote") ||
+            f.includes("wifi") ||
+            f.includes("entertainment")
           ) {
             counts.technologyFeatures[feature] = (counts.technologyFeatures[feature] || 0) + 1;
           } else if (
-            f.includes("assist") || f.includes("control") || f.includes("security") ||
-            f.includes("monitor") || f.includes("warning") || f.includes("parking")
+            f.includes("assist") ||
+            f.includes("control") ||
+            f.includes("security") ||
+            f.includes("monitor") ||
+            f.includes("warning") ||
+            f.includes("parking")
           ) {
             counts.safetyFeatures[feature] = (counts.safetyFeatures[feature] || 0) + 1;
           } else {
@@ -469,22 +438,14 @@ export default function Sidebar({
   const handleRangeChange = (filterName: string, min: number, max: number) => {
     setSearch((prev: any) => ({ ...prev, [filterName]: { min, max } }));
   };
+
   const toggleSection = (section) => {
-    const currentScroll = window.pageYOffset;
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
-
-    // // Restore scroll immediately after state update
-    // requestAnimationFrame(() => {
-    //   window.scrollTo(0, currentScroll);
-    // });
   };
-
 
   const handleCheckboxChange = (category: string, value: string) => {
     const current = search[category] || [];
-    const updated = current.includes(value)
-      ? current.filter((item: string) => item !== value)
-      : [...current, value];
+    const updated = current.includes(value) ? current.filter((item: string) => item !== value) : [...current, value];
     setSearch({ ...search, [category]: updated });
   };
 
@@ -497,9 +458,7 @@ export default function Sidebar({
 
   const toggleArray = (key: keyof typeof search, value: string) => {
     const current = (search as any)[key] ?? [];
-    const updated = current.includes(value)
-      ? current.filter((v: string) => v !== value)
-      : [...current, value];
+    const updated = current.includes(value) ? current.filter((v: string) => v !== value) : [...current, value];
     setSearch((prev: any) => ({
       ...prev,
       [key]: updated.length ? updated : undefined,
@@ -526,13 +485,13 @@ export default function Sidebar({
   }, [listings, search.make, search.model, search.trim]);
 
   const localBuckets: FeatureBuckets = useMemo(() => {
-    const add = (set: Set<string>, arr?: string[]) =>
-      Array.isArray(arr) && arr.forEach((v) => set.add(v));
+    const add = (set: Set<string>, arr?: string[]) => Array.isArray(arr) && arr.forEach((v) => set.add(v));
     const ex = new Set<string>(),
       inr = new Set<string>(),
       tech = new Set<string>(),
       saf = new Set<string>(),
       oth = new Set<string>();
+
     if (featureBaseSubset) {
       featureBaseSubset.forEach((item) => {
         add(ex, item.exteriorFeatures);
@@ -542,8 +501,9 @@ export default function Sidebar({
         add(oth, item.otherFeatures);
       });
     }
-    const sortAlpha = (a: string, b: string) =>
-      a.localeCompare(b, undefined, { sensitivity: "base" });
+
+    const sortAlpha = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
+
     return {
       exteriorFeatures: [...ex].sort(sortAlpha),
       interiorFeatures: [...inr].sort(sortAlpha),
@@ -559,6 +519,7 @@ export default function Sidebar({
       v.forEach((k) => (m[k] = (m[k] ?? 0) + 1));
       return m;
     };
+
     const init = () => ({} as Record<string, number>);
     const counts = {
       exteriorFeatures: init(),
@@ -567,6 +528,7 @@ export default function Sidebar({
       safetyFeatures: init(),
       otherFeatures: init(),
     };
+
     if (featureBaseSubset) {
       featureBaseSubset.forEach((item) => {
         bump(counts.exteriorFeatures, item.exteriorFeatures);
@@ -576,18 +538,13 @@ export default function Sidebar({
         bump(counts.otherFeatures, item.otherFeatures);
       });
     }
+
     return counts;
   }, [featureBaseSubset]);
 
   // prefer parent-provided; fallback to local
-  const buckets: FeatureBuckets = useMemo(
-    () => availableFeatures ?? localBuckets,
-    [availableFeatures, localBuckets]
-  );
-  const counts: FeatureCounts = useMemo(
-    () => featureCountsProp ?? localCounts,
-    [featureCountsProp, localCounts]
-  );
+  const buckets: FeatureBuckets = useMemo(() => availableFeatures ?? localBuckets, [availableFeatures, localBuckets]);
+  const counts: FeatureCounts = useMemo(() => featureCountsProp ?? localCounts, [featureCountsProp, localCounts]);
 
   // guards – use arrays (buckets), not objects (counts)
   const has = (arr?: string[]) => Array.isArray(arr) && arr.length > 0;
@@ -596,23 +553,11 @@ export default function Sidebar({
   const hasTechnology = has(buckets.technologyFeatures);
   const hasSafety = has(buckets.safetyFeatures);
   const hasOther = has(buckets.otherFeatures);
-  const hasAnyFeatures =
-    hasExterior || hasInterior || hasTechnology || hasSafety || hasOther;
-
-  // // auto-expand features when it first becomes available
-  // useEffect(() => {
-  //   if (hasAnyFeatures && !expandedSections.features) {
-  //     setExpandedSections((prev: any) => ({ ...prev, features: true }));
-  //   }
-  // }, [hasAnyFeatures, expandedSections.features]);
 
   const SectionHeader = ({ title, section }: { title: string; section: string }) => (
-    <button
-      onClick={() => toggleSection(section)}
-      className="flex flex-row justify-between items-center w-full rounded-xl z-999999"
-    >
+    <button onClick={() => toggleSection(section)} className="flex flex-row justify-between items-center w-full rounded-xl">
       <span
-        className="text-[#424242] dark:text-slate-50"
+        className="text-[#424242] dark:text-white"
         style={{
           fontFamily: "Satoshi, sans-serif",
           fontWeight: 500,
@@ -623,10 +568,11 @@ export default function Sidebar({
       >
         {title}
       </span>
+
       {expandedSections[section] ? (
-        <ChevronUp className="w-[18px] h-[18px] text-[#737373]" />
+        <ChevronUp className="w-[18px] h-[18px] text-[#737373] dark:text-[#B1B1B1]" />
       ) : (
-        <ChevronDown className="w-[18px] h-[18px] text-[#737373]" />
+        <ChevronDown className="w-[18px] h-[18px] text-[#737373] dark:text-[#B1B1B1]" />
       )}
     </button>
   );
@@ -634,14 +580,14 @@ export default function Sidebar({
   if (!isOpen) return null;
 
   return (
-    <div className="w-[350px] z-[100] h-full overflow-y-auto bg-white dark:bg-slate-900 rounded-xl border border-[#E8E8E8] dark:border-slate-800">
+    <div className="w-[350px] z-[100] h-full overflow-y-auto bg-white dark:bg-[#282828] rounded-xl border border-[#E8E8E8] dark:border-[#424242]">
       <div className="flex flex-col justify-center items-start p-8 rounded-xl" style={{ gap: "40px" }}>
         {/* Header */}
         <div className="flex flex-row justify-between items-start w-full">
           <div className="flex flex-row items-center" style={{ gap: "8px" }}>
-            <Filter className="w-5 h-5 text-[#424242] dark:text-slate-50" />
+            <Filter className="w-5 h-5 text-[#424242] dark:text-white" />
             <h2
-              className="text-[#424242] dark:text-slate-50"
+              className="text-[#424242] dark:text-white"
               style={{
                 fontFamily: "Satoshi, sans-serif",
                 fontWeight: 700,
@@ -653,15 +599,23 @@ export default function Sidebar({
               Filters
             </h2>
           </div>
+
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-md transition-colors"
+              className="p-1 hover:bg-gray-100 dark:hover:bg-[#424242] rounded-md transition-colors"
               aria-label="Close filters"
+              type="button"
             >
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M0.243923 9.19648C0.0885175 9.33856 0 9.53943 0 9.75C0 9.96057 0.0885174 10.1614 0.243923 10.3035L4.61892 14.3035C4.92462 14.583 5.39902 14.5618 5.67852 14.2561C5.95802 13.9504 5.93678 13.476 5.63108 13.1965L2.6818 10.5H13.75C14.1642 10.5 14.5 10.1642 14.5 9.75C14.5 9.33578 14.1642 9 13.75 9H2.6818L5.63108 6.30352C5.93678 6.02402 5.95802 5.54962 5.67852 5.24392C5.39902 4.93822 4.92462 4.91698 4.61892 5.19648L0.243923 9.19648Z" fill="currentColor" />
-                <path d="M12.75 18C12.3358 18 12 18.3358 12 18.75C12 19.1642 12.3358 19.5 12.75 19.5H12.8049C14.1725 19.5 15.2748 19.5 16.1418 19.3835C17.0419 19.2625 17.7997 19.0036 18.4016 18.4016C19.0036 17.7997 19.2625 17.0419 19.3835 16.1417C19.5 15.2748 19.5 14.1725 19.5 12.8049V6.69513C19.5 5.32754 19.5 4.22522 19.3835 3.35825C19.2625 2.45814 19.0036 1.70026 18.4016 1.09835C17.7997 0.496431 17.0419 0.237537 16.1417 0.116521C15.2748 0 14.1725 0 12.8049 0H12.75C12.3358 0 12 0.335784 12 0.75C12 1.16421 12.3358 1.5 12.75 1.5C14.1854 1.5 15.1865 1.50159 15.9419 1.60314C16.6757 1.7018 17.0642 1.88224 17.341 2.15901C17.6178 2.43577 17.7982 2.82434 17.8969 3.55812C17.9984 4.31347 18 5.31458 18 6.75V12.75C18 14.1854 17.9984 15.1865 17.8969 15.9419C17.7982 16.6757 17.6178 17.0642 17.341 17.341C17.0642 17.6178 16.6757 17.7982 15.9419 17.8969C15.1865 17.9984 14.1854 18 12.75 18Z" fill="currentColor" />
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="text-[#424242] dark:text-white">
+                <path
+                  d="M0.243923 9.19648C0.0885175 9.33856 0 9.53943 0 9.75C0 9.96057 0.0885174 10.1614 0.243923 10.3035L4.61892 14.3035C4.92462 14.583 5.39902 14.5618 5.67852 14.2561C5.95802 13.9504 5.93678 13.476 5.63108 13.1965L2.6818 10.5H13.75C14.1642 10.5 14.5 10.1642 14.5 9.75C14.5 9.33578 14.1642 9 13.75 9H2.6818L5.63108 6.30352C5.93678 6.02402 5.95802 5.54962 5.67852 5.24392C5.39902 4.93822 4.92462 4.91698 4.61892 5.19648L0.243923 9.19648Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M12.75 18C12.3358 18 12 18.3358 12 18.75C12 19.1642 12.3358 19.5 12.75 19.5H12.8049C14.1725 19.5 15.2748 19.5 16.1418 19.3835C17.0419 19.2625 17.7997 19.0036 18.4016 18.4016C19.0036 17.7997 19.2625 17.0419 19.3835 16.1417C19.5 15.2748 19.5 14.1725 19.5 12.8049V6.69513C19.5 5.32754 19.5 4.22522 19.3835 3.35825C19.2625 2.45814 19.0036 1.70026 18.4016 1.09835C17.7997 0.496431 17.0419 0.237537 16.1417 0.116521C15.2748 0 14.1725 0 12.8049 0H12.75C12.3358 0 12 0.335784 12 0.75C12 1.16421 12.3358 1.5 12.75 1.5C14.1854 1.5 15.1865 1.50159 15.9419 1.60314C16.6757 1.7018 17.0642 1.88224 17.341 2.15901C17.6178 2.43577 17.7982 2.82434 17.8969 3.55812C17.9984 4.31347 18 5.31458 18 6.75V12.75C18 14.1854 17.9984 15.1865 17.8969 15.9419C17.7982 16.6757 17.6178 17.0642 17.341 17.341C17.0642 17.6178 16.6757 17.7982 15.9419 17.8969C15.1865 17.9984 14.1854 18 12.75 18Z"
+                  fill="currentColor"
+                />
               </svg>
             </button>
           )}
@@ -692,14 +646,13 @@ export default function Sidebar({
           {expandedSections.make && (
             <Select
               value={search.make || ""}
-              onValueChange={(value) =>
-                setSearch({ ...search, make: value, model: undefined, trim: undefined })
-              }
+              onValueChange={(value) => setSearch({ ...search, make: value, model: undefined, trim: undefined })}
             >
-              <SelectTrigger className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50">
+              <SelectTrigger className="w-full h-12 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#737373] dark:text-white">
                 <SelectValue placeholder="Choose a Make" />
               </SelectTrigger>
-              <SelectContent className="bg-[#F9FAFB] dark:bg-slate-900">
+
+              <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
                 {dynamicOptions?.makes.map((make) => (
                   <SelectItem key={make} value={make}>
                     {make} ({dynamicOptions?.counts.make[make] ?? 0})
@@ -710,7 +663,6 @@ export default function Sidebar({
           )}
         </div>
 
-
         {/* Model */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Model" section="model" />
@@ -720,10 +672,11 @@ export default function Sidebar({
               onValueChange={(value) => setSearch({ ...search, model: value, trim: undefined })}
               disabled={!search.make || (dynamicOptions?.models.length ?? 0) === 0}
             >
-              <SelectTrigger className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50">
+              <SelectTrigger className="w-full h-12 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#737373] dark:text-white">
                 <SelectValue placeholder={search.make ? "Choose a Model" : "Select a Make first"} />
               </SelectTrigger>
-              <SelectContent className="bg-[#F9FAFB] dark:bg-slate-900">
+
+              <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
                 {dynamicOptions?.models.map((model) => (
                   <SelectItem key={model} value={model}>
                     {model} ({dynamicOptions?.counts.model[model] ?? 0})
@@ -734,7 +687,6 @@ export default function Sidebar({
           )}
         </div>
 
-
         {/* Trim */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Trim" section="trim" />
@@ -744,10 +696,11 @@ export default function Sidebar({
               onValueChange={(value) => setSearch({ ...search, trim: value })}
               disabled={!search.model || (dynamicOptions?.trims.length ?? 0) === 0}
             >
-              <SelectTrigger className="w-full h-12 bg-white dark:bg-slate-800 text-[#737373] dark:text-slate-50">
+              <SelectTrigger className="w-full h-12 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#737373] dark:text-white">
                 <SelectValue placeholder={search.model ? "Choose a Trim" : "Select a Model first"} />
               </SelectTrigger>
-              <SelectContent className="bg-[#F9FAFB] dark:bg-slate-900">
+
+              <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
                 {dynamicOptions?.trims.map((trim) => (
                   <SelectItem key={trim} value={trim}>
                     {trim} ({dynamicOptions?.counts.trim[trim] ?? 0})
@@ -757,7 +710,6 @@ export default function Sidebar({
             </Select>
           )}
         </div>
-
 
         {/* Mileage */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
@@ -821,9 +773,8 @@ export default function Sidebar({
               value={search.zipcode || ""}
               type="number"
               onChange={(e) => setSearch({ ...search, zipcode: e.target.value })}
-              className="h-12 w-full bg-white dark:bg-slate-800 text-[#424242] dark:text-slate-50 placeholder:text-[#B1B1B1]"
+              className="h-12 w-full bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#424242] dark:text-white placeholder:text-[#B1B1B1]"
               style={{
-                border: "1px solid #E8E8E8",
                 borderRadius: "8px",
                 padding: "12px 16px 12px 22px",
                 fontFamily: "Satoshi, sans-serif",
@@ -864,6 +815,7 @@ export default function Sidebar({
                 return (
                   <button
                     key={type}
+                    type="button"
                     onClick={() => {
                       const currentTypes = search.fuelType || [];
                       const updatedTypes = isSelected
@@ -874,18 +826,19 @@ export default function Sidebar({
                         fuelType: updatedTypes.length > 0 ? updatedTypes : undefined,
                       });
                     }}
-                    className="flex flex-row items-center transition-all"
+                    className={cn(
+                      "flex flex-row items-center transition-all rounded-[50px]",
+                      isSelected
+                        ? "bg-[#008CFF] text-white opacity-100"
+                        : "bg-[#E9ECEF] text-[#212529] opacity-70 dark:bg-[#424242] dark:text-[#B1B1B1]"
+                    )}
                     style={{
                       padding: "5px 14px",
                       gap: "8px",
-                      background: isSelected ? "#008CFF" : "#E9ECEF",
-                      opacity: isSelected ? 1 : 0.4,
-                      borderRadius: "50px",
                       fontFamily: "Satoshi, sans-serif",
                       fontSize: "16px",
                       lineHeight: "24px",
                       letterSpacing: "-0.2px",
-                      color: isSelected ? "#FFFFFF" : "#212529",
                     }}
                   >
                     {type}
@@ -906,6 +859,7 @@ export default function Sidebar({
                 return (
                   <button
                     key={type}
+                    type="button"
                     onClick={() => {
                       const currentTypes = search.driveType || [];
                       const updatedTypes = isSelected
@@ -916,18 +870,19 @@ export default function Sidebar({
                         driveType: updatedTypes.length > 0 ? updatedTypes : undefined,
                       });
                     }}
-                    className="flex flex-row items-center transition-all"
+                    className={cn(
+                      "flex flex-row items-center transition-all rounded-[50px]",
+                      isSelected
+                        ? "bg-[#008CFF] text-white opacity-100"
+                        : "bg-[#E9ECEF] text-[#212529] opacity-70 dark:bg-[#424242] dark:text-[#B1B1B1]"
+                    )}
                     style={{
                       padding: "5px 14px",
                       gap: "8px",
-                      background: isSelected ? "#008CFF" : "#E9ECEF",
-                      opacity: isSelected ? 1 : 0.4,
-                      borderRadius: "50px",
                       fontFamily: "Satoshi, sans-serif",
                       fontSize: "16px",
                       lineHeight: "24px",
                       letterSpacing: "-0.2px",
-                      color: isSelected ? "#FFFFFF" : "#212529",
                     }}
                   >
                     {type}
@@ -948,6 +903,7 @@ export default function Sidebar({
                 return (
                   <button
                     key={type}
+                    type="button"
                     onClick={() => {
                       const currentTypes = search.transmission || [];
                       const updatedTypes = isSelected
@@ -958,18 +914,19 @@ export default function Sidebar({
                         transmission: updatedTypes.length > 0 ? updatedTypes : undefined,
                       });
                     }}
-                    className="flex flex-row items-center transition-all"
+                    className={cn(
+                      "flex flex-row items-center transition-all rounded-[50px]",
+                      isSelected
+                        ? "bg-[#008CFF] text-white opacity-100"
+                        : "bg-[#E9ECEF] text-[#212529] opacity-70 dark:bg-[#424242] dark:text-[#B1B1B1]"
+                    )}
                     style={{
                       padding: "5px 14px",
                       gap: "8px",
-                      background: isSelected ? "#008CFF" : "#E9ECEF",
-                      opacity: isSelected ? 1 : 0.4,
-                      borderRadius: "50px",
                       fontFamily: "Satoshi, sans-serif",
                       fontSize: "16px",
                       lineHeight: "24px",
                       letterSpacing: "-0.2px",
-                      color: isSelected ? "#FFFFFF" : "#212529",
                     }}
                   >
                     {type}
@@ -992,15 +949,18 @@ export default function Sidebar({
                     checked={(search.bodyType || []).includes(bodyType)}
                     onCheckedChange={() => handleCheckboxChange("bodyType", bodyType)}
                   />
-                  <label htmlFor={bodyType} className="cursor-pointer text-[#737373] dark:text-slate-50">
-                    {bodyType.charAt(0).toUpperCase() + bodyType.slice(1)} ({dynamicOptions?.counts.bodyType[bodyType] ?? 0})
+                  <label
+                    htmlFor={bodyType}
+                    className="cursor-pointer text-[#737373] dark:text-[#B1B1B1]"
+                  >
+                    {bodyType.charAt(0).toUpperCase() + bodyType.slice(1)} (
+                    {dynamicOptions?.counts.bodyType[bodyType] ?? 0})
                   </label>
                 </div>
               ))}
             </div>
           )}
         </div>
-
 
         {/* Features section – dynamically built */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
@@ -1068,7 +1028,10 @@ export default function Sidebar({
                     checked={(search.cylinders || []).includes(cylinder)}
                     onCheckedChange={() => handleCheckboxChange("cylinders", cylinder)}
                   />
-                  <label htmlFor={cylinder} className="cursor-pointer text-[#737373] dark:text-slate-50">
+                  <label
+                    htmlFor={cylinder}
+                    className="cursor-pointer text-[#737373] dark:text-[#B1B1B1]"
+                  >
                     {cylinder} Cylinders ({dynamicOptions?.counts.cylinders[cylinder] ?? 0})
                   </label>
                 </div>
@@ -1076,7 +1039,6 @@ export default function Sidebar({
             </div>
           )}
         </div>
-
 
         {/* Seller Type */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
@@ -1094,19 +1056,11 @@ export default function Sidebar({
                     })
                   }
                 />
-                <label
-                  htmlFor="private-seller"
-                  className="cursor-pointer text-[#737373] dark:text-slate-50"
-                  style={{
-                    fontFamily: "Satoshi, sans-serif",
-                    fontSize: "16px",
-                    lineHeight: "24px",
-                    letterSpacing: "-0.2px",
-                  }}
-                >
+                <label htmlFor="private-seller" className="cursor-pointer text-[#737373] dark:text-[#B1B1B1]">
                   Private ({getCount("sellerType", "private")})
                 </label>
               </div>
+
               <div className="flex items-center gap-3 shrink-0">
                 <CircularCheckbox
                   id="dealer-seller"
@@ -1118,16 +1072,7 @@ export default function Sidebar({
                     })
                   }
                 />
-                <label
-                  htmlFor="dealer-seller"
-                  className="cursor-pointer text-[#737373] dark:text-slate-50"
-                  style={{
-                    fontFamily: "Satoshi, sans-serif",
-                    fontSize: "16px",
-                    lineHeight: "24px",
-                    letterSpacing: "-0.2px",
-                  }}
-                >
+                <label htmlFor="dealer-seller" className="cursor-pointer text-[#737373] dark:text-[#B1B1B1]">
                   Dealer ({getCount("sellerType", "dealer")})
                 </label>
               </div>
@@ -1147,11 +1092,11 @@ export default function Sidebar({
                     return (
                       <div
                         key={selectedColor}
-                        className="flex flex-row items-center justify-between gap-2 bg-gray-200 dark:bg-slate-700"
+                        className="flex flex-row items-center justify-between gap-2 bg-gray-200 dark:bg-[#424242]"
                         style={{ padding: "6px 12px", borderRadius: "50px" }}
                       >
                         <span
-                          className="text-gray-900 dark:text-slate-100"
+                          className="text-gray-900 dark:text-white"
                           style={{
                             fontFamily: "Satoshi, sans-serif",
                             fontSize: "12px",
@@ -1174,16 +1119,13 @@ export default function Sidebar({
                   })}
                 </div>
               )}
+
               <div
                 className="flex flex-col items-start w-full overflow-y-auto"
                 style={{ padding: "12px", gap: "16px", maxHeight: "300px" }}
               >
                 {exteriorColors.map((color) => (
-                  <div
-                    key={color.value}
-                    className="flex flex-row justify-between items-center w-full"
-                    style={{ gap: "16px" }}
-                  >
+                  <div key={color.value} className="flex flex-row justify-between items-center w-full" style={{ gap: "16px" }}>
                     <div className="flex items-center gap-3 shrink-0">
                       <CircularCheckbox
                         id={`exterior-${color.value}`}
@@ -1202,7 +1144,7 @@ export default function Sidebar({
                       />
                       <label
                         htmlFor={`exterior-${color.value}`}
-                        className="cursor-pointer text-[#737373] dark:text-slate-50"
+                        className="cursor-pointer text-[#737373] dark:text-[#B1B1B1]"
                         style={{
                           fontFamily: "Satoshi, sans-serif",
                           fontSize: "16px",
@@ -1213,6 +1155,7 @@ export default function Sidebar({
                         {color.name} ({getCount("exteriorColor", color.value)})
                       </label>
                     </div>
+
                     <div
                       className="w-6 h-6 rounded-full flex-shrink-0"
                       style={{
@@ -1239,11 +1182,11 @@ export default function Sidebar({
                     return (
                       <div
                         key={selectedColor}
-                        className="flex flex-row items-center justify-between gap-2 bg-gray-200 dark:bg-slate-700"
+                        className="flex flex-row items-center justify-between gap-2 bg-gray-200 dark:bg-[#424242]"
                         style={{ padding: "6px 12px", borderRadius: "50px" }}
                       >
                         <span
-                          className="text-gray-900 dark:text-slate-100"
+                          className="text-gray-900 dark:text-white"
                           style={{
                             fontFamily: "Satoshi, sans-serif",
                             fontSize: "12px",
@@ -1266,16 +1209,13 @@ export default function Sidebar({
                   })}
                 </div>
               )}
+
               <div
                 className="flex flex-col items-start w-full overflow-y-auto"
                 style={{ padding: "12px", gap: "16px", maxHeight: "300px" }}
               >
                 {interiorColors.map((color) => (
-                  <div
-                    key={color.value}
-                    className="flex flex-row justify-between items-center w-full"
-                    style={{ gap: "16px" }}
-                  >
+                  <div key={color.value} className="flex flex-row justify-between items-center w-full" style={{ gap: "16px" }}>
                     <div className="flex items-center gap-3 shrink-0">
                       <CircularCheckbox
                         id={`interior-${color.value}`}
@@ -1294,7 +1234,7 @@ export default function Sidebar({
                       />
                       <label
                         htmlFor={`interior-${color.value}`}
-                        className="cursor-pointer text-[#737373] dark:text-slate-50"
+                        className="cursor-pointer text-[#737373] dark:text-[#B1B1B1]"
                         style={{
                           fontFamily: "Satoshi, sans-serif",
                           fontSize: "16px",
@@ -1305,6 +1245,7 @@ export default function Sidebar({
                         {color.name} ({getCount("interiorColor", color.value)})
                       </label>
                     </div>
+
                     <div
                       className="w-6 h-6 rounded-full flex-shrink-0"
                       style={{
@@ -1323,9 +1264,8 @@ export default function Sidebar({
         <div className="flex gap-3 w-full" style={{ paddingTop: "16px" }}>
           <Button
             variant="outline"
-            className="flex-1 h-12 font-medium rounded-lg text-[#737373] dark:text-white bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+            className="flex-1 h-12 font-medium rounded-lg text-[#737373] dark:text-white bg-white dark:bg-[#282828] hover:bg-gray-50 dark:hover:bg-[#424242] transition-colors border border-[#E8E8E8] dark:border-[#424242]"
             style={{
-              border: "1px solid #E8E8E8",
               fontFamily: "Satoshi, sans-serif",
               fontSize: "16px",
               lineHeight: "24px",
