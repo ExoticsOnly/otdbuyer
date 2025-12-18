@@ -73,11 +73,19 @@ export default function UploadPhoto({
   };
 
   const handleSubmit = () => {
+    // Validate that at least one photo has been uploaded
+    if (photos.length === 0) {
+      alert("Please upload at least one photo before proceeding.");
+      return;
+    }
     onNext();
   };
 
   const baseBtn =
     "w-full sm:w-auto flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
+
+  // Check if photos are uploaded to enable/disable the Next button
+  const canProceed = photos.length > 0;
 
   return (
     <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5">
@@ -189,20 +197,10 @@ export default function UploadPhoto({
           </div>
 
           {/* Buttons: Next/Submit above Back on small screens */}
-          <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
-            <button
-              onClick={handleSubmit}
-              className={`${baseBtn} order-1 sm:order-none text-white ${
-                isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
-              }`}
-              type="button"
-            >
-              {isDealerFlow ? "Next" : isLastStep ? "Submit" : "Next"}
-            </button>
-
-            <button
+         <div className="flex flex-col-reverse sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
+             <button
               onClick={onBack}
-              className={`${baseBtn} order-2 sm:order-none ${
+              className={`${baseBtn}${
                 isDark
                   ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
                   : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
@@ -211,6 +209,22 @@ export default function UploadPhoto({
             >
               Back
             </button>
+            <button
+              onClick={handleSubmit}
+              disabled={!canProceed}
+              className={`${baseBtn} text-white ${
+                canProceed
+                  ? isDark
+                    ? "bg-[#0A84FF] hover:bg-[#0077DD]"
+                    : "bg-[#008CFF] hover:bg-[#0077DD]"
+                  : "bg-gray-400 dark:bg-gray-600 cursor-not-allowed opacity-50"
+              }`}
+              type="button"
+            >
+              {isDealerFlow ? "Next" : isLastStep ? "Submit" : "Next"}
+            </button>
+
+         
           </div>
         </div>
       </div>

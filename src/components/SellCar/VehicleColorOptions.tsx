@@ -77,15 +77,13 @@ const ColorBadge = ({
 }) => (
   <button
     onClick={onClick}
-    className={`flex flex-col items-center gap-2 min-w-[84px] sm:min-w-[100px] ${
-      !isSelected ? "opacity-60" : ""
-    }`}
+    className={`flex flex-col items-center gap-2 min-w-[84px] sm:min-w-[100px] ${!isSelected ? "opacity-60" : ""
+      }`}
     type="button"
   >
     <div
-      className={`w-[84px] sm:w-[100px] h-14 rounded-lg flex-shrink-0 relative ${
-        isSelected ? "border-[3px] border-[#008CFF]" : ""
-      }`}
+      className={`w-[84px] sm:w-[100px] h-14 rounded-lg flex-shrink-0 relative ${isSelected ? "border-[3px] border-[#008CFF]" : ""
+        }`}
       style={{ backgroundColor: color.color }}
     >
       {isSelected && (
@@ -99,15 +97,14 @@ const ColorBadge = ({
 
     <div className="w-[84px] sm:w-[100px] h-9 flex items-center justify-center">
       <span
-        className={`text-xs leading-4 tracking-tight text-center break-words ${
-          isSelected
+        className={`text-xs leading-4 tracking-tight text-center break-words ${isSelected
             ? isDark
               ? "font-bold text-white"
               : "font-bold text-[#424242]"
             : isDark
               ? "font-normal text-[#EBEBF5]/60"
               : "font-normal text-[#737373]"
-        }`}
+          }`}
       >
         {color.name}
       </span>
@@ -167,15 +164,13 @@ export default function VehicleColorOptions({
         </div>
 
         <div
-          className={`flex flex-col items-start p-4 sm:p-5 gap-6 flex-1 w-full max-w-[650px] border rounded-xl order-2 lg:order-none ${
-            isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
-          }`}
+          className={`flex flex-col items-start p-4 sm:p-5 gap-6 flex-1 w-full max-w-[650px] border rounded-xl order-2 lg:order-none ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+            }`}
         >
           <div className="flex flex-col items-start gap-5 w-full">
             <h2
-              className={`font-bold text-2xl leading-8 tracking-tight ${
-                isDark ? "text-white" : "text-[#424242]"
-              }`}
+              className={`font-bold text-2xl leading-8 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                }`}
             >
               Color options
             </h2>
@@ -184,9 +179,8 @@ export default function VehicleColorOptions({
               {/* Exterior Color Section */}
               <div className="flex flex-col items-start gap-2.5 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${
-                    isDark ? "text-white" : "text-[#424242]"
-                  }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                    }`}
                 >
                   What color is your vehicle&apos;s exterior?
                 </label>
@@ -209,9 +203,8 @@ export default function VehicleColorOptions({
               {/* Interior Color Section */}
               <div className="flex flex-col items-start gap-2.5 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${
-                    isDark ? "text-white" : "text-[#424242]"
-                  }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                    }`}
                 >
                   What color is your vehicle&apos;s interior?
                 </label>
@@ -234,9 +227,8 @@ export default function VehicleColorOptions({
               {/* Additional Features Section */}
               <div className="flex flex-col items-start gap-1 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${
-                    isDark ? "text-white" : "text-[#424242]"
-                  }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                    }`}
                 >
                   Does your car have any of these additional features?
                 </label>
@@ -248,9 +240,8 @@ export default function VehicleColorOptions({
               {/* Package Options */}
               <div className="flex flex-col items-start gap-2.5 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${
-                    isDark ? "text-white" : "text-[#424242]"
-                  }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                    }`}
                 >
                   Package
                 </label>
@@ -269,9 +260,8 @@ export default function VehicleColorOptions({
                   </div>
 
                   <span
-                    className={`font-medium text-base leading-6 tracking-tight ${
-                      isDark ? "text-white" : "text-[#424242]"
-                    }`}
+                    className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                      }`}
                   >
                     Limited Ultimate Package 02
                   </span>
@@ -281,7 +271,33 @@ export default function VehicleColorOptions({
           </div>
 
           {/* Buttons: Next above Back on small screens */}
-          <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
+
+          <div className="flex flex-col-reverse sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
+            <button
+              type="button"
+              onClick={onBack}
+              className={`${baseBtn} ${isDark
+                ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                }`}
+            >
+              Back
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              // disabled={!mileage}
+              className={`${baseBtn} text-white ${isDark
+                ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
+                : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
+                } disabled:cursor-not-allowed`}
+            >
+              Next
+            </button>
+          </div>
+
+          {/* <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
             <button
               onClick={handleNext}
               disabled={!exteriorColor || !interiorColor}
@@ -306,7 +322,7 @@ export default function VehicleColorOptions({
             >
               Back
             </button>
-          </div>
+          </div> */}
         </div>
       </div>
     </div>

@@ -150,9 +150,8 @@ export default function SellerInformation({
   };
 
   // UI helpers
-  const labelClass = `font-medium text-sm leading-5 tracking-[-0.1px] ${
-    isDark ? "text-[#737373]" : "text-[#9B9B9B]"
-  }`;
+  const labelClass = `font-medium text-sm leading-5 tracking-[-0.1px] ${isDark ? "text-[#737373]" : "text-[#9B9B9B]"
+    }`;
 
   const baseInput =
     "w-full px-4 py-3 rounded-lg border text-sm leading-5 tracking-[-0.1px] outline-none transition-colors";
@@ -255,9 +254,8 @@ export default function SellerInformation({
           <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full mt-4 sm:mt-5">
             <button
               onClick={handleNext}
-              className={`${baseBtn} order-1 sm:order-none w-full sm:w-1/2 text-white ${
-                isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
-              }`}
+              className={`${baseBtn} order-1 sm:order-2 w-full sm:w-1/2 text-white ${isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
+                }`}
               type="button"
             >
               Next
@@ -265,16 +263,16 @@ export default function SellerInformation({
 
             <button
               onClick={onBack}
-              className={`${baseBtn} order-2 sm:order-none w-full sm:w-1/2 ${
-                isDark
+              className={`${baseBtn} order-2 sm:order-1 w-full sm:w-1/2 ${isDark
                   ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
                   : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-              }`}
+                }`}
               type="button"
             >
               Back
             </button>
           </div>
+
         </div>
       </div>
     </div>

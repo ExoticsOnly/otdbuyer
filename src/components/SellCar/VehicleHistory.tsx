@@ -64,11 +64,10 @@ export default function VehicleHistory({
     onNext();
   };
 
-  const selectClass = `w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight appearance-none ${
-    isDark
+  const selectClass = `w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight appearance-none ${isDark
       ? "bg-[#1C1C1E] text-[#737373] border border-[#38383A]"
       : "bg-[#F9FAFB] text-[#737373] border border-[#E2E2E2]"
-  }`;
+    }`;
 
   const selectStyle = {
     backgroundImage: `url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`,
@@ -76,9 +75,8 @@ export default function VehicleHistory({
     backgroundPosition: "right 16px center",
   } as const;
 
-  const labelClass = `font-medium text-sm leading-5 tracking-tight ${
-    isDark ? "text-white" : "text-[#424242]"
-  }`;
+  const labelClass = `font-medium text-sm leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+    }`;
 
   const baseBtn =
     "w-full sm:w-auto flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
@@ -98,15 +96,13 @@ export default function VehicleHistory({
 
         {/* Main Form */}
         <div
-          className={`flex flex-col items-start p-4 sm:p-6 gap-6 flex-1 w-full min-w-0 border rounded-xl order-2 lg:order-none ${
-            isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
-          }`}
+          className={`flex flex-col items-start p-4 sm:p-6 gap-6 flex-1 w-full min-w-0 border rounded-xl order-2 lg:order-none ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+            }`}
         >
           <div className="flex flex-col items-start gap-5 w-full">
             <h2
-              className={`font-bold text-xl leading-7 tracking-tight ${
-                isDark ? "text-white" : "text-[#424242]"
-              }`}
+              className={`font-bold text-xl leading-7 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
+                }`}
             >
               Vehicle History
             </h2>
@@ -148,9 +144,8 @@ export default function VehicleHistory({
                 {/* Nested Section */}
                 {!isOwnedOutright && (
                   <div
-                    className={`flex flex-col items-start gap-4 w-full pl-4 sm:pl-6 pb-3 border-l-2 ${
-                      isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
-                    }`}
+                    className={`flex flex-col items-start gap-4 w-full pl-4 sm:pl-6 pb-3 border-l-2 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
+                      }`}
                   >
                     {/* Ownership Type */}
                     <div className="flex flex-col items-start gap-2 w-full">
@@ -176,11 +171,10 @@ export default function VehicleHistory({
                         value={amountOwed}
                         onChange={(e) => setAmountOwed(e.target.value)}
                         placeholder="$12,000"
-                        className={`w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight ${
-                          isDark
+                        className={`w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight ${isDark
                             ? "bg-[#1C1C1E] text-white placeholder:text-[#636366] border border-[#38383A] focus:border-[#0A84FF] focus:outline-none"
                             : "bg-[#F9FAFB] text-[#424242] placeholder:text-[#737373] border border-[#E2E2E2] focus:border-[#008CFF] focus:outline-none"
-                        }`}
+                          }`}
                       />
                     </div>
                   </div>
@@ -222,27 +216,28 @@ export default function VehicleHistory({
           </div>
 
           {/* Buttons: Next above Back on small screens */}
-          <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
+          <div className="flex flex-col-reverse sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
             <button
-              onClick={handleNext}
-              className={`${baseBtn} order-1 sm:order-none text-white ${
-                isDark ? "bg-[#0A84FF] hover:bg-[#0077DD]" : "bg-[#008CFF] hover:bg-[#0077DD]"
-              }`}
               type="button"
+              onClick={onBack}
+              className={`${baseBtn} ${isDark
+                ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                }`}
             >
-              Next
+              Back
             </button>
 
             <button
-              onClick={onBack}
-              className={`${baseBtn} order-2 sm:order-none ${
-                isDark
-                  ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                  : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-              }`}
               type="button"
+              onClick={handleNext}
+              // disabled={!mileage}
+              className={`${baseBtn} text-white ${isDark
+                ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
+                : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
+                } disabled:cursor-not-allowed`}
             >
-              Back
+              Next
             </button>
           </div>
         </div>
