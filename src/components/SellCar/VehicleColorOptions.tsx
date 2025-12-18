@@ -152,7 +152,7 @@ export default function VehicleColorOptions({
     "w-full sm:w-auto flex-1 flex justify-center items-start py-2 px-5 h-10 rounded-full font-medium text-sm transition-all";
 
   return (
-    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5">
+    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5 min-w-[50vw]">
       <div className="flex w-full mx-auto bg-white dark:bg-[#070708] rounded-xl max-w-6xl flex-col lg:flex-row justify-center items-start p-4 sm:p-5 gap-4 sm:gap-6">
         {/* Progress sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-auto order-1 lg:order-none">

@@ -255,7 +255,7 @@ export default function OutTheDoorPrice({
   const cardHeight = isDealerFlow ? "sm:min-h-[442px]" : "sm:min-h-[360px]";
 
   return (
-    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5 bg-[#F7F8FA] dark:bg-[#070708]">
+    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5 min-w-[50vw] bg-[#F7F8FA] dark:bg-[#070708]">
       <div className="flex flex-col lg:flex-row justify-start items-start gap-4 sm:gap-6 lg:gap-8 w-full max-w-[1400px] mx-auto">
         {/* Sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-[280px] flex-shrink-0 order-1 lg:order-none">

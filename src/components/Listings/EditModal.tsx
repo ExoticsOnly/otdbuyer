@@ -65,6 +65,11 @@ export const colorOptions: any = {
   Turquoise: "Turquoise",
 };
 
+type ValidationErrors = {
+  contactPhone?: string;
+  contactEmail?: string;
+};
+
 const EditModal = ({
   row,
   setActiveRow,
@@ -82,6 +87,9 @@ const EditModal = ({
   const [imageEntries, setImageEntries] = useState<ImageEntry[]>(
     row.images?.map((url: string) => ({ base64: "", s3Url: url })) || []
   );
+
+  const [errors, setErrors] = useState<ValidationErrors>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   console.log("THE ROW: ", row);
   
@@ -125,6 +133,106 @@ const EditModal = ({
     daysListed: row.daysListed ?? "",
     companyId: row.companyId,
   });
+
+  // Validation functions
+  const validatePhone = (phone: string): string | undefined => {
+    if (!phone.trim()) return undefined; // Optional field
+    
+    const digitsOnly = phone.replace(/\D/g, "");
+    
+    if (digitsOnly.length === 10) {
+      const areaCode = digitsOnly.substring(0, 3);
+      if (areaCode[0] === "0" || areaCode[0] === "1") {
+        return "Invalid US area code";
+      }
+      return undefined;
+    } else if (digitsOnly.length === 11) {
+      if (digitsOnly[0] !== "1") {
+        return "11-digit number must start with 1 (US country code)";
+      }
+      const areaCode = digitsOnly.substring(1, 4);
+      if (areaCode[0] === "0" || areaCode[0] === "1") {
+        return "Invalid US area code";
+      }
+      return undefined;
+    } else if (digitsOnly.length < 10) {
+      return "US phone number must be 10 digits";
+    } else {
+      return "Invalid US phone number format";
+    }
+  };
+
+  const validateEmail = (email: string): string | undefined => {
+    if (!email.trim()) return undefined; // Optional field
+    
+    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+    
+    if (!emailRegex.test(email)) {
+      return "Please enter a valid email address (e.g., user@example.com)";
+    }
+    
+    const [localPart, domain] = email.split("@");
+    
+    if (localPart.length > 64) {
+      return "Email username is too long";
+    }
+    
+    if (!domain || !domain.includes(".")) {
+      return "Email must include a valid domain (e.g., @example.com)";
+    }
+    
+    const domainParts = domain.split(".");
+    const tld = domainParts[domainParts.length - 1];
+    
+    if (tld.length < 2) {
+      return "Invalid email domain extension";
+    }
+    
+    if (email.includes("..")) {
+      return "Email cannot contain consecutive dots";
+    }
+    
+    if (localPart.startsWith(".") || localPart.endsWith(".")) {
+      return "Email username cannot start or end with a dot";
+    }
+    
+    if (email.length > 254) {
+      return "Email address is too long";
+    }
+    
+    return undefined;
+  };
+
+  // Format phone number as user types
+  const formatPhoneNumber = (value: string): string => {
+    const digitsOnly = value.replace(/\D/g, "");
+    
+    if (digitsOnly.length <= 3) {
+      return digitsOnly;
+    } else if (digitsOnly.length <= 6) {
+      return `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3)}`;
+    } else if (digitsOnly.length <= 10) {
+      return `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6)}`;
+    } else if (digitsOnly.length === 11 && digitsOnly[0] === "1") {
+      return `+1 (${digitsOnly.slice(1, 4)}) ${digitsOnly.slice(4, 7)}-${digitsOnly.slice(7, 11)}`;
+    } else {
+      return `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6, 10)}`;
+    }
+  };
+
+  // Handle field blur
+  const handleBlur = (field: string) => {
+    setTouched({ ...touched, [field]: true });
+
+    let error: string | undefined;
+    if (field === "contactPhone") {
+      error = validatePhone(formData.contactPhone);
+    } else if (field === "contactEmail") {
+      error = validateEmail(formData.contactEmail);
+    }
+
+    setErrors({ ...errors, [field]: error });
+  };
 
   // ✅ Calculate OTD Price automatically including taxes, registration fees, and dealer fee
   const calculateOTDPrice = (
@@ -191,11 +299,28 @@ const EditModal = ({
   };
 
   const onClick = async () => {
+    // Validate contact fields before submitting
+    const phoneError = validatePhone(formData.contactPhone);
+    const emailError = validateEmail(formData.contactEmail);
+
+    if (phoneError || emailError) {
+      setTouched({ contactPhone: true, contactEmail: true });
+      setErrors({ contactPhone: phoneError, contactEmail: emailError });
+      
+      dispatchNotification({
+        message: "Please fix validation errors before updating",
+        type: "ERROR",
+      });
+      return;
+    }
+
     setIsUploading(true);
 
     try {
       const cleanFormData = {
         ...formData,
+        contactPhone: formData.contactPhone ? formData.contactPhone.replace(/\D/g, "") : "",
+        contactEmail: formData.contactEmail ? formData.contactEmail.trim().toLowerCase() : "",
         images: imageEntries.map(entry => entry.s3Url || entry.base64),
         thumbnailFile: undefined,
         dateAdded: undefined,
@@ -234,7 +359,24 @@ const EditModal = ({
   };
 
   const handleInputChange = (field: string, value: any) => {
-    setFormData({ ...formData, [field]: value });
+    // Format phone number as user types
+    if (field === "contactPhone") {
+      const formatted = formatPhoneNumber(value);
+      setFormData({ ...formData, [field]: formatted });
+    } else {
+      setFormData({ ...formData, [field]: value });
+    }
+
+    // Clear error when user starts typing after touching the field
+    if (touched[field]) {
+      let error: string | undefined;
+      if (field === "contactPhone") {
+        error = validatePhone(value);
+      } else if (field === "contactEmail") {
+        error = validateEmail(value);
+      }
+      setErrors({ ...errors, [field]: error });
+    }
   };
 
   // ✅ Helper to format the OTD price breakdown
@@ -494,13 +636,45 @@ const EditModal = ({
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Contact Phone</Label>
-                      <Input value={formData.contactPhone} onChange={(e) => handleInputChange("contactPhone", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="555-1234" />
+                      <Input 
+                        value={formData.contactPhone} 
+                        onChange={(e) => handleInputChange("contactPhone", e.target.value)} 
+                        onBlur={() => handleBlur("contactPhone")}
+                        maxLength={18}
+                        className={`h-11 dark:bg-[#282828] dark:text-white ${
+                          touched.contactPhone && errors.contactPhone
+                            ? "border-red-500 dark:border-red-500"
+                            : "dark:border-[#424242]"
+                        }`}
+                        placeholder="(555) 123-4567" 
+                      />
+                      {touched.contactPhone && errors.contactPhone && (
+                        <span className="text-xs text-red-500 dark:text-red-400">
+                          {errors.contactPhone}
+                        </span>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-2">
                     <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">Contact Email</Label>
-                    <Input type="email" value={formData.contactEmail} onChange={(e) => handleInputChange("contactEmail", e.target.value)} className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white" placeholder="contact@example.com" />
+                    <Input 
+                      type="email" 
+                      value={formData.contactEmail} 
+                      onChange={(e) => handleInputChange("contactEmail", e.target.value)} 
+                      onBlur={() => handleBlur("contactEmail")}
+                      className={`h-11 dark:bg-[#282828] dark:text-white ${
+                        touched.contactEmail && errors.contactEmail
+                          ? "border-red-500 dark:border-red-500"
+                          : "dark:border-[#424242]"
+                      }`}
+                      placeholder="contact@example.com" 
+                    />
+                    {touched.contactEmail && errors.contactEmail && (
+                      <span className="text-xs text-red-500 dark:text-red-400">
+                        {errors.contactEmail}
+                      </span>
+                    )}
                   </div>
 
                   {/* Title & Ownership */}
@@ -564,7 +738,7 @@ const EditModal = ({
           <DialogFooter className="flex-shrink-0 p-6 pt-4">
             <Button
               onClick={onClick}
-              disabled={isUploading}
+              disabled={isUploading || (touched.contactPhone && !!errors.contactPhone) || (touched.contactEmail && !!errors.contactEmail)}
               className="w-full h-12 bg-[#008CFF] hover:bg-[#0077E6] rounded-[30px] font-satoshi font-medium text-base leading-6 tracking-[-0.2px] disabled:opacity-50 disabled:cursor-not-allowed text-white"
             >
               {isUploading ? "Updating..." : "Update"}
@@ -577,3 +751,4 @@ const EditModal = ({
 };
 
 export default EditModal;
+  

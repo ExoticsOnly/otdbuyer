@@ -49,7 +49,7 @@ const Layout = ({ children, plan, step, setStep }: any) => {
 			<Header />
 			<div
 				className={cn(
-					"min-h-min p-4 sm:p-6 md:p-8 lg:px-60 lg:py-8 flex mb-40 sm:mb-48 md:mb-56 mt-16 sm:mt-20",
+					"min-h-min p-4 sm:p-6 md:p-8 lg:px-60 lg:py-8 flex mb-40 sm:mb-48 md:mb-56 mt-16 sm:mt-20 rounded-sm",
 					theme === "dark" ? "bg-background" : "bg-[#F7F7F7]"
 				)}
 			>
@@ -59,7 +59,7 @@ const Layout = ({ children, plan, step, setStep }: any) => {
 						<Card
 							className={cn(
 								"p-6 border-none rounded-2xl",
-								theme === "dark" ? "bg-card" : "bg-white"
+								theme === "dark" ? "bg-[#282828]" : "bg-white"
 							)}
 						>
 							<div className="space-y-6 relative">
@@ -134,7 +134,7 @@ const Layout = ({ children, plan, step, setStep }: any) => {
 						<Card
 							className={cn(
 								"p-4 border-none rounded-2xl",
-								theme === "dark" ? "bg-card" : "bg-white"
+								theme === "dark" ? "bg-[#282828]" : "bg-white"
 							)}
 						>
 							<div className="flex items-center justify-between">
@@ -184,7 +184,7 @@ const Layout = ({ children, plan, step, setStep }: any) => {
 						<Card
 							className={cn(
 								"p-4 sm:p-6 border-none rounded-2xl",
-								theme === "dark" ? "bg-card" : "bg-white"
+								theme === "dark" ? "bg-[#282828]" : "bg-white"
 							)}
 						>
 							<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
@@ -222,7 +222,7 @@ const Layout = ({ children, plan, step, setStep }: any) => {
 						<Card
 							className={cn(
 								"p-4 sm:p-6 border-none rounded-2xl",
-								theme === "dark" ? "bg-card" : "bg-white"
+								theme === "dark" ? "bg-[#282828]" : "bg-white"
 							)}
 						>
 							{children}

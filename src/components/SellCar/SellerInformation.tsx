@@ -168,7 +168,7 @@ export default function SellerInformation({
   };
 
   return (
-    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5">
+    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5 min-w-[50vw]">
       <div className="flex w-full max-w-5xl mx-auto bg-[#F5F7FA] dark:bg-[#070708] rounded-xl p-4 sm:p-6 lg:p-8 gap-4 sm:gap-6 flex-col lg:flex-row items-start">
         {/* Progress Sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-[280px] flex-shrink-0 order-1 lg:order-none">

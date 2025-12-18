@@ -88,7 +88,7 @@ export default function UploadPhoto({
   const canProceed = photos.length > 0;
 
   return (
-    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5">
+    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5 w-full min-w-[50vw]">
       <div className="flex w-full flex-col lg:flex-row justify-start items-start p-4 sm:p-5 gap-4 sm:gap-6 bg-white dark:bg-[#070708] rounded-xl max-w-[1400px]">
         {/* Progress Sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-[250px] flex-shrink-0 order-1 lg:order-none">

@@ -85,7 +85,7 @@ export default function AdditionalInformation({
     "w-full sm:w-auto flex-1 flex justify-center items-center py-2 px-5 h-9 rounded-full font-medium text-sm transition-all";
 
   return (
-    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5">
+    <div className="min-h-dvh flex items-start justify-center px-4 py-4 sm:p-5 min-w-[50vw]">
       <div className="flex w-full bg-white dark:bg-[#070708] rounded-xl max-w-[1500px] flex-col lg:flex-row justify-start items-start p-4 sm:p-5 gap-4 sm:gap-6">
         {/* Progress Sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-[280px] flex-shrink-0 order-1 lg:order-none">
