@@ -1,9 +1,9 @@
+// app/api/stripe/webhook/route.ts
 import { prisma } from "@/libs/prismaDb";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
-import formatPassword from "@/libs/formatPassword";
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -26,31 +26,23 @@ export async function POST(request: Request) {
   }
 
   try {
-
     console.log("STRIPE WEBHOOK EVENT:", event.type);
+
     switch (event.type) {
       case "checkout.session.completed":
-        await handleCheckoutCompleted(
-          event.data.object as Stripe.Checkout.Session
-        );
+        await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
         break;
 
       case "invoice.payment_succeeded":
-        await handleInvoicePaymentSucceeded(
-          event.data.object as Stripe.Invoice
-        );
+        await handleInvoicePaymentSucceeded(event.data.object as Stripe.Invoice);
         break;
 
       case "customer.subscription.updated":
-        await handleSubscriptionUpdated(
-          event.data.object as Stripe.Subscription
-        );
+        await handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
         break;
 
       case "customer.subscription.deleted":
-        await handleSubscriptionDeleted(
-          event.data.object as Stripe.Subscription
-        );
+        await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
         break;
 
       default:
@@ -68,6 +60,12 @@ export async function POST(request: Request) {
   }
 }
 
+function buildUserWhereById(userIdRaw: unknown) {
+  const idStr = String(userIdRaw);
+  // Works whether your Prisma id is Int or String by using `as any`.
+  return (/^\d+$/.test(idStr) ? { id: Number(idStr) } : { id: idStr }) as any;
+}
+
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   if (!session.subscription || !session.customer) {
     console.log("No subscription or customer in checkout session");
@@ -80,23 +78,11 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
   const subscriptionItem = subscription.items.data[0];
   const customerId =
-    typeof session.customer === "string"
-      ? session.customer
-      : session.customer.id;
+    typeof session.customer === "string" ? session.customer : session.customer.id;
 
-  // Get email from metadata or customer details
-  const email = session.metadata?.email || session.customer_details?.email;
-
-  if (!email) {
-    console.error("No email found in session");
-    return;
-  }
-
-  // ✅ Check if this is a car listing subscription (has listingVin metadata)
+  // ✅ Listing subscription branch (unchanged)
   const listingVin = session.metadata?.listingVin;
-
   if (listingVin) {
-    // Handle car listing subscription
     await handleListingSubscription(
       listingVin,
       subscription.id,
@@ -107,43 +93,34 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return;
   }
 
-  // ✅ Otherwise, handle dealer subscription (existing logic)
-  let user = await prisma.user.findUnique({
-    where: { email: email.toLowerCase() },
+  // ✅ Dealer subscription: resolve user by userId from Checkout Session
+  const userIdRaw = session.client_reference_id || session.metadata?.userId;
+  if (!userIdRaw) {
+    console.error("No userId found on checkout session (client_reference_id/metadata.userId).");
+    return;
+  }
+
+  const where = buildUserWhereById(userIdRaw);
+
+  const user = await prisma.user.findUnique({ where });
+  if (!user) {
+    console.error("No user found for userId:", userIdRaw);
+    return;
+  }
+
+  await prisma.user.update({
+    where,
+    data: {
+      subscriptionId: subscription.id,
+      customerId,
+      priceId: subscriptionItem.price.id,
+      currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
+      status: subscription.status,
+      role: "DEALER",
+    },
   });
 
-  if (!user) {
-    // Create new user
-    const formattedPassword = await formatPassword("guest-user");
-
-    user = await prisma.user.create({
-      data: {
-        name: session.customer_details?.name || "Guest User",
-        email: email.toLowerCase(),
-        password: formattedPassword,
-        subscriptionId: subscription.id,
-        customerId: customerId,
-        priceId: subscriptionItem.price.id,
-        currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
-        status: subscription.status,
-      },
-    });
-    console.log(`New user created with email: ${email}`);
-  } else {
-    // Update existing user
-    await prisma.user.update({
-      where: { email: email.toLowerCase() },
-      data: {
-        subscriptionId: subscription.id,
-        customerId: customerId,
-        priceId: subscriptionItem.price.id,
-        currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
-        status: subscription.status,
-        role: "DEALER" ,
-      },
-    });
-    console.log(`Subscription linked to user: ${email}`);
-  }
+  console.log(`Dealer subscription linked to userId: ${String(userIdRaw)}`);
 }
 
 async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
@@ -155,21 +132,20 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
   }
 
   const subscriptionId =
-    typeof inv.subscription === "string"
-      ? inv.subscription
-      : inv.subscription.id;
+    typeof inv.subscription === "string" ? inv.subscription : inv.subscription.id;
 
   const customerId =
     typeof inv.customer === "string" ? inv.customer : inv.customer.id;
 
-  const subscription = (await stripe.subscriptions.retrieve(subscriptionId)) as Stripe.Subscription;
+  const subscription = (await stripe.subscriptions.retrieve(
+    subscriptionId
+  )) as Stripe.Subscription;
+
   const subscriptionItem = subscription.items.data[0];
 
-  // ✅ Check if this is a car listing subscription
+  // ✅ Listing subscription branch (unchanged)
   const listingVin = subscription.metadata?.listingVin;
-
   if (listingVin) {
-    // Handle car listing subscription payment
     await handleListingSubscription(
       listingVin,
       subscription.id,
@@ -180,23 +156,43 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
     return;
   }
 
-  // ✅ Otherwise, handle dealer subscription (existing logic)
-  const user = await prisma.user.findUnique({
-    where: { customerId: customerId },
-  });
+  // ✅ Dealer: prefer subscription.metadata.userId, fallback to customerId
+  const userIdRaw = subscription.metadata?.userId;
+  if (userIdRaw) {
+    const where = buildUserWhereById(userIdRaw);
 
-  if (!user) {
+    const user = await prisma.user.findUnique({ where });
+    if (!user) {
+      console.error("No user found for subscription.metadata.userId:", userIdRaw);
+      return;
+    }
+
+    await prisma.user.update({
+      where,
+      data: {
+        customerId,
+        priceId: subscriptionItem.price.id,
+        currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
+        status: subscription.status,
+      },
+    });
+
+    return;
+  }
+
+  // Fallback (works if you already saved customerId on checkout.session.completed)
+  const userByCustomer = await prisma.user.findUnique({ where: { customerId } });
+  if (!userByCustomer) {
     console.error(`No user found with customer ID: ${customerId}`);
     return;
   }
 
   await prisma.user.update({
-    where: { customerId: customerId },
+    where: { customerId },
     data: {
       priceId: subscriptionItem.price.id,
       currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
       status: subscription.status,
-
     },
   });
 }
@@ -208,11 +204,9 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
       ? subscription.customer
       : subscription.customer.id;
 
-  // ✅ Check if this is a car listing subscription
+  // ✅ Listing subscription branch (unchanged)
   const listingVin = subscription.metadata?.listingVin;
-
   if (listingVin) {
-    // Handle car listing subscription update
     await handleListingSubscription(
       listingVin,
       subscription.id,
@@ -223,9 +217,31 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     return;
   }
 
-  // ✅ Otherwise, handle dealer subscription (existing logic)
+  // ✅ Dealer: prefer subscription.metadata.userId, fallback to customerId
+  const userIdRaw = subscription.metadata?.userId;
+  if (userIdRaw) {
+    const where = buildUserWhereById(userIdRaw);
+
+    const user = await prisma.user.findUnique({ where });
+    if (!user) {
+      console.error("No user found for subscription.metadata.userId:", userIdRaw);
+      return;
+    }
+
+    await prisma.user.update({
+      where,
+      data: {
+        priceId: subscriptionItem.price.id,
+        currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
+        status: subscription.status,
+      },
+    });
+
+    return;
+  }
+
   await prisma.user.update({
-    where: { customerId: customerId },
+    where: { customerId },
     data: {
       priceId: subscriptionItem.price.id,
       currentPeriodEnd: new Date(subscriptionItem.current_period_end * 1000),
@@ -240,34 +256,49 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
       ? subscription.customer
       : subscription.customer.id;
 
-  // ✅ Check if this is a car listing subscription
+  // ✅ Listing subscription branch (unchanged)
   const listingVin = subscription.metadata?.listingVin;
-
   if (listingVin) {
-    // ✅ Fixed: Find listing by VIN first, then update by ID
     const listing = await prisma.carListing.findFirst({
-      where: {
-        vin: listingVin,
-        subscriptionId: subscription.id,
-      },
+      where: { vin: listingVin, subscriptionId: subscription.id },
     });
 
     if (listing) {
       await prisma.carListing.update({
         where: { id: listing.id },
-        data: {
-          subscriptionStatus: "canceled",
-          status: "inactive",
-        },
+        data: { subscriptionStatus: "canceled", status: "inactive" },
       });
       console.log(`Subscription canceled for car listing VIN: ${listingVin}`);
     }
     return;
   }
 
-  // ✅ Otherwise, handle dealer subscription (existing logic)
+  // ✅ Dealer: prefer subscription.metadata.userId, fallback to customerId
+  const userIdRaw = subscription.metadata?.userId;
+  if (userIdRaw) {
+    const where = buildUserWhereById(userIdRaw);
+
+    const user = await prisma.user.findUnique({ where });
+    if (!user) {
+      console.error("No user found for subscription.metadata.userId:", userIdRaw);
+      return;
+    }
+
+    await prisma.user.update({
+      where,
+      data: {
+        subscriptionId: null,
+        priceId: null,
+        currentPeriodEnd: null,
+        status: "inactive",
+      },
+    });
+
+    return;
+  }
+
   await prisma.user.update({
-    where: { customerId: customerId },
+    where: { customerId },
     data: {
       subscriptionId: null,
       priceId: null,
@@ -277,18 +308,16 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
   });
 }
 
-// ✅ NEW: Helper function to handle car listing subscriptions
+// Listing helper (unchanged)
 async function handleListingSubscription(
   listingVin: string,
   subscriptionId: string,
   status: string,
   currentPeriodEnd: number
 ) {
-  // Determine if listing should be visible
   const isActive = status === "active" || status === "trialing";
   const listingStatus = isActive ? "published" : "inactive";
 
-  // ✅ Fixed: Find listing first, then update by ID
   const listing = await prisma.carListing.findFirst({
     where: { vin: listingVin },
   });
@@ -297,7 +326,7 @@ async function handleListingSubscription(
     await prisma.carListing.update({
       where: { id: listing.id },
       data: {
-        subscriptionId: subscriptionId,
+        subscriptionId,
         subscriptionStatus: status,
         subscriptionEndsAt: new Date(currentPeriodEnd * 1000),
         status: listingStatus,

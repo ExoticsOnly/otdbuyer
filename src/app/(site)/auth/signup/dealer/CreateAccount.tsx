@@ -178,11 +178,14 @@ const CreateAccount = ({
     return (
       <div className="flex min-h-screen w-full bg-white dark:bg-background">
         {/* Left Side - Car Image */}
-        <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0 bg-cover bg-center" style={{
-          backgroundImage: "url(/images/signin/car.png)",
-          mixBlendMode: "multiply"
-        }}>
-        </div>
+       <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0">
+        <img
+          src="/images/signin/car.png"
+          alt="Car"
+          className="h-full w-full object-cover"
+        />
+      </div>
+        {/* </div> */}
 
         {/* Right Side - Form */}
         <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-4 sm:px-6 md:px-8 py-6 sm:py-8 md:py-10 lg:w-1/2 lg:ml-auto min-h-screen">

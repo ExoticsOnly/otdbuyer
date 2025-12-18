@@ -1,58 +1,83 @@
+// app/api/.../route.ts
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import type Stripe from "stripe";
 import { isAuthorized } from "@/libs/isAuthorized";
 
-// Add your absoluteUrl helper function
 function absoluteUrl(path: string) {
-  return `${process.env.SITE_URL || "http://localhost:3000"}${path.startsWith("/") ? "" : "/"}${path}`;
+  return `${process.env.SITE_URL || "http://localhost:3000"}${
+    path.startsWith("/") ? "" : "/"
+  }${path}`;
 }
 
 export async function POST(request: Request) {
-  const data = await request.json();
-  const { priceId, stripeCustomerId, email } = data;
+  try {
+    const data = (await request.json()) as {
+      priceId?: string;
+      stripeCustomerId?: string;
+    };
 
-  // let billingUrl: string;
-  // let successUrl: string;
+    const { priceId, stripeCustomerId } = data;
 
-  const user = await isAuthorized();
+    const billingUrl = absoluteUrl("/user/billing");
+    const successUrl = absoluteUrl("/thank-you?session_id={CHECKOUT_SESSION_ID}");
 
-  // if (user) {
-  //   successUrl = absoluteUrl("/user/billing");
-  //   billingUrl = absoluteUrl("/user/billing");
-  // } else {
-  // after successful payment, go through thank-you page
-  // and let that page auto-login + redirect to /dashboard/listings
-  const successUrl = absoluteUrl("/thank-you?session_id={CHECKOUT_SESSION_ID}");
+    // Returning customer -> portal
+    if (stripeCustomerId) {
+      const portal = await stripe.billingPortal.sessions.create({
+        customer: stripeCustomerId,
+        return_url: billingUrl,
+      });
 
-  const cancelUrl = absoluteUrl("/");
-  const billingUrl = absoluteUrl("/user/billing");
-  // }
+      return NextResponse.json({ url: portal.url }, { status: 200 });
+    }
 
-  if (stripeCustomerId) {
-    const stripeSession = await stripe.billingPortal.sessions.create({
-      customer: stripeCustomerId,
-      return_url: billingUrl,
+    // ✅ Must be logged-in to tie payment to app userId
+    const user = await isAuthorized();
+    if (!user?.id || !user?.email) {
+      return NextResponse.json(
+        { error: "Unauthorized. Please sign in first." },
+        { status: 401 }
+      );
+    }
+
+    if (!priceId) {
+      return NextResponse.json({ error: "Missing priceId" }, { status: 400 });
+    }
+
+    const userId = String(user.id);
+
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ price: priceId, quantity: 1 }],
+      payment_method_types: ["card", "amazon_pay"],
+      success_url: successUrl,
+      cancel_url: billingUrl,
+
+      // ✅ identity for thank-you login + checkout.session.completed
+      client_reference_id: userId,
+      metadata: {
+        userId,
+        accountEmail: String(user.email).toLowerCase(),
+      },
+
+      // ✅ identity for subscription/invoice webhooks later (no client_reference_id there)
+      subscription_data: {
+        metadata: {
+          userId,
+          accountEmail: String(user.email).toLowerCase(),
+        },
+      },
     });
 
-    return NextResponse.json({ url: stripeSession.url }, { status: 200 });
-  }
-
-  const session = await stripe.checkout.sessions.create({
-    line_items: [
+    return NextResponse.json({ url: session.url }, { status: 200 });
+  } catch (error) {
+    console.error("Stripe Checkout create error:", error);
+    return NextResponse.json(
       {
-        price: priceId,
-        quantity: 1,
+        error: "Failed to create checkout session",
+        message: error instanceof Error ? error.message : "Unknown error",
       },
-    ],
-    payment_method_types: ["card", "amazon_pay"],
-    mode: "subscription",
-    success_url: successUrl,
-    cancel_url: billingUrl,
-    metadata: {
-      email,
-    },
-  });
-
-  return NextResponse.json({ url: session.url });
+      { status: 500 }
+    );
+  }
 }

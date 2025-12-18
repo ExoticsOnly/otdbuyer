@@ -263,7 +263,7 @@ const Header = (style: object) => {
                           asChild 
                           className="w-full h-11 text-base sm:text-sm sm:h-10 bg-[#008CFF] dark:bg-[#008CFF]"
                         >
-                          <Link href="/auth/signup">Sign Ups</Link>
+                          <Link href="/auth/signup">Sign Up</Link>
                         </Button>
                       </div>
                     )}
