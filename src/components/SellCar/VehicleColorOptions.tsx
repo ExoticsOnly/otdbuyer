@@ -16,34 +16,27 @@ type Props = {
   isDealerFlow?: boolean;
 };
 
-const EXTERIOR_COLORS = [
-  { name: "Electric blue", value: "electric_blue", color: "#1D4776" },
-  { name: "Lakeside blue", value: "lakeside_blue", color: "#0C344E" },
-  { name: "Machine gray", value: "machine_gray", color: "#596062" },
-  { name: "Mineral beige", value: "mineral_beige", color: "#9F9A92" },
-  { name: "Phantom black", value: "phantom_black", color: "#101013" },
-  { name: "Quartz white pearl", value: "quartz_white", color: "#DDDDD9" },
-  { name: "Scarlet red", value: "scarlet_red", color: "#70000A" },
-  { name: "Symphony silver", value: "symphony_silver", color: "#ACACB0" },
-  { name: "Midnight blue", value: "midnight_blue", color: "#191970" },
-  { name: "Forest green", value: "forest_green", color: "#228B22" },
-  { name: "Deep purple", value: "deep_purple", color: "#4B0082" },
-  { name: "Bronze", value: "bronze", color: "#CD7F32" },
-  { name: "Champagne", value: "champagne", color: "#F7E7CE" },
-  { name: "Graphite", value: "graphite", color: "#383838" },
-  { name: "Ruby red", value: "ruby_red", color: "#9B111E" },
-  { name: "Pearl white", value: "pearl_white", color: "#F0EAD6" },
-];
-
-const INTERIOR_COLORS = [
-  { name: "Beige", value: "beige", color: "#E5D9BE" },
-  { name: "Black", value: "black", color: "#101013" },
-  { name: "Grey", value: "grey", color: "#828186" },
-  { name: "Tan", value: "tan", color: "#D2B48C" },
-  { name: "Brown", value: "brown", color: "#654321" },
-  { name: "Charcoal", value: "charcoal", color: "#36454F" },
-  { name: "Cream", value: "cream", color: "#FFFDD0" },
-  { name: "Navy", value: "navy", color: "#000080" },
+const COLOR_OPTIONS = [
+  { name: "Black", value: "Black", color: "#000000" },
+  { name: "Blue", value: "Blue", color: "#0000FF" },
+  { name: "Brown", value: "Brown", color: "#8B4513" },
+  { name: "Gold", value: "Gold", color: "#FFD700" },
+  { name: "Green", value: "Green", color: "#008000" },
+  { name: "Gray", value: "Gray", color: "#808080" },
+  { name: "Grey", value: "Grey", color: "#808080" },
+  { name: "Pink", value: "Pink", color: "#FFC0CB" },
+  { name: "Purple", value: "Purple", color: "#800080" },
+  { name: "Red", value: "Red", color: "#FF0000" },
+  { name: "Silver", value: "Silver", color: "#C0C0C0" },
+  { name: "Orange", value: "Orange", color: "#FFA500" },
+  { name: "White", value: "White", color: "#FFFFFF" },
+  { name: "Yellow", value: "Yellow", color: "#FFFF00" },
+  { name: "Charcoal", value: "Charcoal", color: "#36454F" },
+  { name: "Off white", value: "Off white", color: "#FAF9F6" },
+  { name: "Tan", value: "Tan", color: "#D2B48C" },
+  { name: "Beige", value: "Beige", color: "#F5F5DC" },
+  { name: "Burgundy", value: "Burgundy", color: "#800020" },
+  { name: "Turquoise", value: "Turquoise", color: "#40E0D0" },
 ];
 
 const CheckIcon = () => (
@@ -77,13 +70,15 @@ const ColorBadge = ({
 }) => (
   <button
     onClick={onClick}
-    className={`flex flex-col items-center gap-2 min-w-[84px] sm:min-w-[100px] ${!isSelected ? "opacity-60" : ""
-      }`}
+    className={`flex flex-col items-center gap-2 min-w-[84px] sm:min-w-[100px] ${
+      !isSelected ? "opacity-60" : ""
+    }`}
     type="button"
   >
     <div
-      className={`w-[84px] sm:w-[100px] h-14 rounded-lg flex-shrink-0 relative ${isSelected ? "border-[3px] border-[#008CFF]" : ""
-        }`}
+      className={`w-[84px] sm:w-[100px] h-14 rounded-lg flex-shrink-0 relative ${
+        isSelected ? "border-[3px] border-[#008CFF]" : ""
+      }`}
       style={{ backgroundColor: color.color }}
     >
       {isSelected && (
@@ -97,14 +92,15 @@ const ColorBadge = ({
 
     <div className="w-[84px] sm:w-[100px] h-9 flex items-center justify-center">
       <span
-        className={`text-xs leading-4 tracking-tight text-center break-words ${isSelected
+        className={`text-xs leading-4 tracking-tight text-center break-words ${
+          isSelected
             ? isDark
               ? "font-bold text-white"
               : "font-bold text-[#424242]"
             : isDark
               ? "font-normal text-[#EBEBF5]/60"
               : "font-normal text-[#737373]"
-          }`}
+        }`}
       >
         {color.name}
       </span>
@@ -160,17 +156,19 @@ export default function VehicleColorOptions({
       <div className="flex w-full mx-auto bg-white dark:bg-[#070708] rounded-xl max-w-6xl flex-col lg:flex-row justify-center items-start p-4 sm:p-5 gap-4 sm:gap-6">
         {/* Progress sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-auto order-1 lg:order-none">
-          <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={onBack} />
+          <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={onBack} isDealerFlow={isDealerFlow} />
         </div>
 
         <div
-          className={`flex flex-col items-start p-4 sm:p-5 gap-6 flex-1 w-full max-w-[650px] border rounded-xl order-2 lg:order-none ${isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
-            }`}
+          className={`flex flex-col items-start p-4 sm:p-5 gap-6 flex-1 w-full max-w-[650px] border rounded-xl order-2 lg:order-none ${
+            isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+          }`}
         >
           <div className="flex flex-col items-start gap-5 w-full">
             <h2
-              className={`font-bold text-2xl leading-8 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                }`}
+              className={`font-bold text-2xl leading-8 tracking-tight ${
+                isDark ? "text-white" : "text-[#424242]"
+              }`}
             >
               Color options
             </h2>
@@ -179,15 +177,16 @@ export default function VehicleColorOptions({
               {/* Exterior Color Section */}
               <div className="flex flex-col items-start gap-2.5 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${
+                    isDark ? "text-white" : "text-[#424242]"
+                  }`}
                 >
                   What color is your vehicle&apos;s exterior?
                 </label>
 
                 <div className="w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800">
                   <div className="flex flex-row items-start gap-3 pb-2">
-                    {EXTERIOR_COLORS.map((color) => (
+                    {COLOR_OPTIONS.map((color) => (
                       <ColorBadge
                         key={color.value}
                         color={color}
@@ -203,15 +202,16 @@ export default function VehicleColorOptions({
               {/* Interior Color Section */}
               <div className="flex flex-col items-start gap-2.5 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${
+                    isDark ? "text-white" : "text-[#424242]"
+                  }`}
                 >
                   What color is your vehicle&apos;s interior?
                 </label>
 
                 <div className="w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800">
                   <div className="flex flex-row items-start gap-3 pb-2">
-                    {INTERIOR_COLORS.map((color) => (
+                    {COLOR_OPTIONS.map((color) => (
                       <ColorBadge
                         key={color.value}
                         color={color}
@@ -225,23 +225,25 @@ export default function VehicleColorOptions({
               </div>
 
               {/* Additional Features Section */}
-              <div className="flex flex-col items-start gap-1 w-full">
+              {/* <div className="flex flex-col items-start gap-1 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${
+                    isDark ? "text-white" : "text-[#424242]"
+                  }`}
                 >
                   Does your car have any of these additional features?
                 </label>
                 <p className="font-bold text-sm leading-5 tracking-tight text-[#B1B1B1]">
                   Select all that apply
                 </p>
-              </div>
+              </div> */}
 
               {/* Package Options */}
-              <div className="flex flex-col items-start gap-2.5 w-full">
+              {/* <div className="flex flex-col items-start gap-2.5 w-full">
                 <label
-                  className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                    }`}
+                  className={`font-medium text-base leading-6 tracking-tight ${
+                    isDark ? "text-white" : "text-[#424242]"
+                  }`}
                 >
                   Package
                 </label>
@@ -260,26 +262,27 @@ export default function VehicleColorOptions({
                   </div>
 
                   <span
-                    className={`font-medium text-base leading-6 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
-                      }`}
+                    className={`font-medium text-base leading-6 tracking-tight ${
+                      isDark ? "text-white" : "text-[#424242]"
+                    }`}
                   >
                     Limited Ultimate Package 02
                   </span>
                 </label>
-              </div>
+              </div> */}
             </div>
           </div>
 
-          {/* Buttons: Next above Back on small screens */}
-
-          <div className="flex flex-col-reverse sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
+          {/* Buttons: Next above Back on small screens, Next on right for larger screens */}
+          <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
             <button
               type="button"
               onClick={onBack}
-              className={`${baseBtn} ${isDark
-                ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-                }`}
+              className={`${baseBtn} order-2 sm:order-1 ${
+                isDark
+                  ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                  : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+              }`}
             >
               Back
             </button>
@@ -287,42 +290,15 @@ export default function VehicleColorOptions({
             <button
               type="button"
               onClick={handleNext}
-              // disabled={!mileage}
-              className={`${baseBtn} text-white ${isDark
-                ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
-                : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
-                } disabled:cursor-not-allowed`}
+              className={`${baseBtn} order-1 sm:order-2 text-white ${
+                isDark
+                  ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
+                  : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
+              } disabled:cursor-not-allowed`}
             >
               Next
             </button>
           </div>
-
-          {/* <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
-            <button
-              onClick={handleNext}
-              disabled={!exteriorColor || !interiorColor}
-              className={`${baseBtn} order-1 sm:order-none text-white ${
-                isDark
-                  ? "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
-                  : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
-              } disabled:cursor-not-allowed`}
-              type="button"
-            >
-              Next
-            </button>
-
-            <button
-              onClick={onBack}
-              className={`${baseBtn} order-2 sm:order-none ${
-                isDark
-                  ? "bg-[rgba(40,40,40,0.35)] border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/10"
-                  : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
-              }`}
-              type="button"
-            >
-              Back
-            </button>
-          </div> */}
         </div>
       </div>
     </div>
