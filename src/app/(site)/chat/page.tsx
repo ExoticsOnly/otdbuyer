@@ -22,7 +22,7 @@ type QuestionPayload = {
 };
 
 type VehiclePayload = {
-    id: number; // matches CarListing.id
+    id: number;
     displayName: string;
     make: string | null;
     model: string | null;
@@ -36,7 +36,7 @@ type VehiclePayload = {
     engine: string | null;
     exteriorColor: string | null;
     interiorColor: string | null;
-    thumbnail: string | null; // CarListing.thumbnail
+    thumbnail: string | null;
     images: string[] | null;
     seats: number | null;
     driveType: string | null;
@@ -56,7 +56,7 @@ type AssistantPayload = QuestionPayload | RecommendationsPayload;
 type ChatMessage = {
     id: string;
     role: 'user' | 'assistant';
-    text: string; // raw text or JSON string
+    text: string;
 };
 
 const getUserDisplayText = (raw: string) => {
@@ -71,7 +71,6 @@ const getUserDisplayText = (raw: string) => {
     }
     return raw;
 };
-
 
 function ChatPageInner() {
     const router = useRouter();
@@ -107,7 +106,7 @@ function ChatPageInner() {
                 body: JSON.stringify({ messages: uiMessages, threadId }),
             });
 
-            const data = await res.json(); // { id, role, content }
+            const data = await res.json();
 
             setMessages((prev) => [
                 ...prev,
@@ -121,7 +120,6 @@ function ChatPageInner() {
         }
     }
 
-    // Initial message from ?initial=
     useEffect(() => {
         if (!initial) return;
         if (hasSentInitialRef.current) return;
@@ -218,8 +216,6 @@ function ChatPageInner() {
         await sendToApi(JSON.stringify(payload));
     };
 
- 
-
     const renderVehicleCard = (v: VehiclePayload, index: number) => {
         const titleParts = [v.year, v.make, v.model].filter(Boolean).join(" ");
 
@@ -247,15 +243,14 @@ function ChatPageInner() {
         return (
             <div
                 key={v.id ?? index}
-                className="box-border flex flex-col items-start p-6 gap-4 w-full max-w-[420px] bg-white dark:bg-card border border-[#E8E8E8] dark:border-border rounded-[24px]"
+                className="box-border flex flex-col items-start p-4 sm:p-6 gap-3 sm:gap-4 w-full bg-white dark:bg-background border border-[#E8E8E8] dark:border-border rounded-[16px] sm:rounded-[24px]"
             >
-                <div className="flex flex-col items-start gap-4 w-full">
-                    <h3 className="w-full font-['Satoshi_Variable'] font-bold text-[16px] leading-[24px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
+                <div className="flex flex-col items-start gap-3 sm:gap-4 w-full">
+                    <h3 className="w-full font-['Satoshi_Variable'] font-bold text-[14px] sm:text-[16px] leading-[20px] sm:leading-[24px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
                         {`Recommendation ${index + 1}: ${titleParts || v.displayName || "Vehicle"}`}
                     </h3>
 
-                    <div className="w-full h-[200px] rounded-[14px] overflow-hidden bg-[#F3F4F6] dark:bg-muted">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <div className="w-full h-[160px] sm:h-[200px] rounded-[12px] sm:rounded-[14px] overflow-hidden bg-[#F3F4F6] dark:bg-muted">
                         {v.thumbnail ? (
                             <img
                                 src={v.thumbnail}
@@ -267,24 +262,23 @@ function ChatPageInner() {
                         )}
                     </div>
 
-                    <div className="flex flex-col items-start gap-2 py-2 w-full">
+                    <div className="flex flex-col items-start gap-1.5 sm:gap-2 py-2 w-full">
                         {specs.map((spec) => (
                             <div
                                 key={spec.label}
-                                className="flex flex-row items-center gap-3 h-[24px]"
+                                className="flex flex-row items-center gap-2 sm:gap-3 h-[20px] sm:h-[24px]"
                             >
-                                <div className="w-5 h-5 flex items-center justify-center rounded">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={spec.icon} alt={spec.label} className="w-5 h-5" />
+                                <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded flex-shrink-0">
+                                    <img src={spec.icon} alt={spec.label} className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
 
-                                <span className="font-['Satoshi_Variable'] text-[14px] leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
+                                <span className="font-['Satoshi_Variable'] text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
                                     {spec.label}
                                 </span>
-                                <span className="font-['Satoshi_Variable'] text-[14px] leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
+                                <span className="font-['Satoshi_Variable'] text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
                                     :
                                 </span>
-                                <span className="font-['Satoshi_Variable'] font-bold text-[14px] leading-[22px] tracking-[-0.2px] text-[#424242] dark:text-foreground flex items-center">
+                                <span className="font-['Satoshi_Variable'] font-bold text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#424242] dark:text-foreground flex items-center">
                                     {spec.value}
                                 </span>
                             </div>
@@ -294,7 +288,7 @@ function ChatPageInner() {
                     <button
                         type="button"
                         onClick={handleViewListing}
-                        className="font-['Satoshi_Variable'] font-bold text-[14px] leading-[22px] tracking-[-0.2px] text-[#008CFF]"
+                        className="font-['Satoshi_Variable'] font-bold text-[12px] sm:text-[14px] leading-[20px] sm:leading-[22px] tracking-[-0.2px] text-[#008CFF] hover:underline"
                     >
                         [View Full Listing]
                     </button>
@@ -303,16 +297,13 @@ function ChatPageInner() {
         );
     };
 
-
-
-
     const time = formatTime();
 
     return (
         <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background">
-            {/* Header */}
-            <header className="flex items-center justify-between px-7 py-4 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
-                <h1 className="font-satoshi text-[28px] font-bold leading-[40px] tracking-[-0.5px] text-[#1E293B] dark:text-foreground">
+            {/* Header - Mobile Responsive */}
+            <header className="flex items-center justify-between px-4 sm:px-6 lg:px-7 py-3 sm:py-4 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
+                <h1 className="font-satoshi text-[20px] sm:text-[24px] lg:text-[28px] font-bold leading-[28px] sm:leading-[34px] lg:leading-[40px] tracking-[-0.5px] text-[#1E293B] dark:text-foreground truncate">
                     OutTheDoor Bot
                 </h1>
                 <Button
@@ -323,42 +314,43 @@ function ChatPageInner() {
                         hasSentInitialRef.current = false;
                         router.push('/chat');
                     }}
-                    className="flex items-center gap-1.5 px-[18px] py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-sm h-auto"
+                    className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-[18px] py-1.5 sm:py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs sm:text-sm h-auto flex-shrink-0"
                 >
-                    <Plus className="w-3.5 h-3.5" />
-                    New Chat
+                    <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                    <span className="hidden xs:inline">New Chat</span>
+                    <span className="xs:hidden">New</span>
                 </Button>
             </header>
 
-            {/* Messages */}
+            {/* Messages - Mobile Responsive */}
             <div
                 ref={messagesContainerRef}
-                className="flex-1 overflow-y-auto px-10 py-8"
+                className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8"
             >
-                <div className="max-w-[1360px] mx-auto space-y-6">
+                <div className="max-w-[1360px] mx-auto space-y-4 sm:space-y-6">
                     {messages.map((m) => {
                         if (m.role === 'user') {
                             const textContent = getUserDisplayText(m.text);
 
                             return (
                                 <div key={m.id} className="flex justify-end">
-                                    <div className="flex flex-col items-end gap-1 max-w-[60%]">
-                                        <div className="flex items-end gap-2">
-                                            <div className="flex flex-col gap-1">
-                                                <div className="px-4 py-3 bg-[#008CFF] text-white rounded-2xl rounded-br-none">
-                                                    <p className="font-satoshi font-medium text-sm leading-5 tracking-[-0.1px]">
+                                    <div className="flex flex-col items-end gap-1 max-w-[85%] sm:max-w-[75%] lg:max-w-[60%]">
+                                        <div className="flex items-end gap-1.5 sm:gap-2">
+                                            <div className="flex flex-col gap-0.5 sm:gap-1">
+                                                <div className="px-3 sm:px-4 py-2 sm:py-3 bg-[#008CFF] text-white rounded-xl sm:rounded-2xl rounded-br-none">
+                                                    <p className="font-satoshi font-medium text-xs sm:text-sm leading-[18px] sm:leading-5 tracking-[-0.1px] break-words">
                                                         {textContent}
                                                     </p>
                                                 </div>
-                                                <div className="flex items-center justify-end gap-1 px-1">
-                                                    <span className="font-satoshi text-xs leading-[18px] tracking-[-0.1px] text-[#737373]">
+                                                <div className="flex items-center justify-end gap-0.5 sm:gap-1 px-1">
+                                                    <span className="font-satoshi text-[10px] sm:text-xs leading-[16px] sm:leading-[18px] tracking-[-0.1px] text-[#737373]">
                                                         {time}
                                                     </span>
-                                                    <Check className="w-4 h-4 text-[#737373]" />
+                                                    <Check className="w-3 h-3 sm:w-4 sm:h-4 text-[#737373]" />
                                                 </div>
                                             </div>
-                                            <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
-                                                <User className="w-5 h-5 text-[#008CFF]" />
+                                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
+                                                <User className="w-4 h-4 sm:w-5 sm:h-5 text-[#008CFF]" />
                                             </div>
                                         </div>
                                     </div>
@@ -370,34 +362,33 @@ function ChatPageInner() {
 
                         if (payload?.type === 'question') {
                             return (
-                                <div key={m.id} className="flex flex-col gap-3">
+                                <div key={m.id} className="flex flex-col gap-2 sm:gap-3">
                                     <div className="flex justify-start">
-                                        <div className="flex items-start gap-2 w-full max-w-[600px]">
-                                            <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
-                                                <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-[16px] leading-[22px] tracking-[-0.007em] text-[#008CFF]">
+                                        <div className="flex items-start gap-1.5 sm:gap-2 w-full max-w-full sm:max-w-[90%] lg:max-w-[600px]">
+                                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
+                                                <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-[12px] sm:text-[16px] leading-[18px] sm:leading-[22px] tracking-[-0.007em] text-[#008CFF]">
                                                     OTD
                                                 </span>
                                             </div>
-                                            <div className="flex flex-col gap-[4px] w-full max-w-[552px]">
-                                                <div className="flex flex-col justify-center items-start px-3 py-3 bg-white dark:bg-secondary rounded-[16px] rounded-tl-none">
-                                                    <p className="w-full font-['Satoshi_Variable'] font-medium text-[14px] leading-[20px] tracking-[-0.1px] text-[#737373] dark:text-foreground">
+                                            <div className="flex flex-col gap-[2px] sm:gap-[4px] flex-1 min-w-0">
+                                                <div className="flex flex-col justify-center items-start px-3 py-2 sm:px-3 sm:py-3 bg-white dark:bg-secondary rounded-[14px] sm:rounded-[16px] rounded-tl-none">
+                                                    <p className="w-full font-['Satoshi_Variable'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#737373] dark:text-foreground break-words">
                                                         {payload.question}
                                                     </p>
                                                 </div>
-                                                <span className="w-full font-['Satoshi_Variable'] font-normal text-[12px] leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
+                                                <span className="w-full font-['Satoshi_Variable'] font-normal text-[10px] sm:text-[12px] leading-[16px] sm:leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
                                                     {time}
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-col items-start gap-3 pl-12">
+                                    <div className="flex flex-col items-start gap-2 sm:gap-3 pl-9 sm:pl-12 pr-4 sm:pr-0">
                                         {payload.options.map((opt: any, idx: number) => {
                                             const value = typeof opt === 'string' ? opt : opt.value;
                                             const label = typeof opt === 'string' ? opt : opt.label;
                                             const icon = typeof opt === 'string' ? '' : opt.icon || '';
-                                            const desc =
-                                                typeof opt === 'string' ? '' : opt.description || '';
+                                            const desc = typeof opt === 'string' ? '' : opt.description || '';
 
                                             return (
                                                 <button
@@ -405,17 +396,17 @@ function ChatPageInner() {
                                                     type="button"
                                                     onClick={() => handleOptionClick(value, payload.id)}
                                                     disabled={isBusy}
-                                                    className={`box-border flex flex-row items-center gap-[10px] px-[15px] py-3 min-w-[300px] bg-white dark:bg-secondary border rounded-[16px] text-left transition-colors ${isBusy
-                                                        ? 'border-[#E2E2E2] opacity-60 cursor-not-allowed'
-                                                        : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB]'
+                                                    className={`box-border flex flex-row items-center gap-2 sm:gap-[10px] px-3 sm:px-[15px] py-2.5 sm:py-3 w-full sm:w-auto sm:min-w-[200px] sm:max-w-[400px] bg-white dark:bg-secondary border rounded-[14px] sm:rounded-[16px] text-left transition-colors ${isBusy
+                                                            ? 'border-[#E2E2E2] opacity-60 cursor-not-allowed'
+                                                            : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
                                                         }`}
                                                 >
-                                                    <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1]">
+                                                    <span className="font-['Outfit'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1] flex-1 whitespace-nowrap">
                                                         {label}
                                                     </span>
-                                                    {icon && <span className="text-[14px]">{icon}</span>}
+                                                    {icon && <span className="text-[12px] sm:text-[14px] flex-shrink-0">{icon}</span>}
                                                     {desc && (
-                                                        <span className="font-['Outfit'] font-medium text-[14px] leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1]">
+                                                        <span className="font-['Outfit'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1]">
                                                             {desc}
                                                         </span>
                                                     )}
@@ -428,18 +419,19 @@ function ChatPageInner() {
                                                 type="button"
                                                 onClick={handleBackClick}
                                                 disabled={isBusy}
-                                                className={`box-border flex flex-row items-center gap-1 px-[15px] py-3 w-[81px] h-[44px] bg-white border rounded-[16px] ${isBusy
-                                                    ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
-                                                    : 'border-[#E2E8F0] hover:bg-[#F9FAFB]'
+                                                className={`box-border flex flex-row items-center justify-center gap-1 px-4 sm:px-[15px] py-2.5 sm:py-3 w-auto h-[40px] sm:h-[44px] bg-white border rounded-[14px] sm:rounded-[16px] ${isBusy
+                                                        ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
+                                                        : 'border-[#E2E8F0] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
                                                     }`}
                                             >
-                                                <span className="font-['Satoshi_Variable'] font-medium text-[14px] leading-[20px] tracking-[-0.1px] text-[#292929]">
+                                                <span className="font-['Satoshi_Variable'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#292929]">
                                                     Back
                                                 </span>
-                                                <Undo2 className="w-4 h-4 text-[#1C274C]" />
+                                                <Undo2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1C274C]" />
                                             </button>
                                         )}
                                     </div>
+
                                 </div>
                             );
                         }
@@ -447,24 +439,22 @@ function ChatPageInner() {
                         if (payload?.type === 'recommendations') {
                             return (
                                 <div key={m.id} className="flex justify-start">
-                                    <div className="flex items-start gap-2 max-w-[80%]">
-                                        <div className="w-10 h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
-                                            <span className="font-bold text-[16px] text-[#008CFF]">
+                                    <div className="flex items-start gap-1.5 sm:gap-2 w-full">
+                                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
+                                            <span className="font-bold text-[12px] sm:text-[16px] text-[#008CFF]">
                                                 OTD
                                             </span>
                                         </div>
-                                        <div className="flex flex-col gap-2">
-                                            <div className="px-4 py-3 bg-white dark:bg-secondary rounded-[20px] rounded-tl-none shadow-sm">
-                                                <p className="font-satoshi font-medium text-sm text-[#111827] dark:text-[#B1B1B1]">
+                                        <div className="flex flex-col gap-1.5 sm:gap-2 flex-1 min-w-0">
+                                            <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-secondary rounded-[16px] sm:rounded-[20px] rounded-tl-none shadow-sm">
+                                                <p className="font-satoshi font-medium text-xs sm:text-sm text-[#111827] dark:text-[#B1B1B1] break-words">
                                                     {payload.summary}
                                                 </p>
-                                                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 min-w-max">
+                                                <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
                                                     {payload.vehicles.map((v, idx) => renderVehicleCard(v, idx))}
                                                 </div>
-
-
                                             </div>
-                                            <span className="font-satoshi text-xs text-[#B1B1B1] px-1">
+                                            <span className="font-satoshi text-[10px] sm:text-xs text-[#B1B1B1] px-1">
                                                 {time}
                                             </span>
                                         </div>
@@ -478,25 +468,26 @@ function ChatPageInner() {
                 </div>
             </div>
 
+            {/* Input Area - Mobile Responsive */}
             {!recommendationsComplete && (
-                <div className="px-10 py-6">
+                <div className="px-4 sm:px-6 lg:px-10 py-3 sm:py-4 lg:py-6 border-t sm:border-t-0 border-[#E8E8E8] dark:border-border">
                     <div className="max-w-[1065px] mx-auto">
                         <form onSubmit={onSubmit}>
-                            <div className="flex items-center gap-2 px-4 py-4 bg-white dark:bg-card rounded-[24px] border border-[#E2E8F0] dark:border-border shadow-lg">
+                            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 lg:py-4 bg-white dark:bg-card rounded-[20px] sm:rounded-[24px] border border-[#E2E8F0] dark:border-border shadow-lg">
                                 <Input
                                     value={text}
                                     onChange={(e) => setText(e.target.value)}
                                     placeholder="Message to OutTheDoor..."
-                                    className="flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 font-satoshi text-base text-[#475569] dark:text-foreground placeholder:text-[#94A3B8] bg-transparent"
+                                    className="flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 font-satoshi text-sm sm:text-base text-[#475569] dark:text-foreground placeholder:text-[#94A3B8] bg-transparent px-0"
                                     disabled={isBusy}
                                 />
                                 <Button
                                     type="submit"
                                     disabled={!text.trim() || isBusy}
-                                    className="px-[18px] py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-sm h-auto disabled:opacity-50"
+                                    className="px-3 sm:px-[18px] py-1.5 sm:py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs sm:text-sm h-auto disabled:opacity-50 flex-shrink-0"
                                 >
-                                    <Send className="w-3.5 h-3.5 mr-1.5" />
-                                    Send
+                                    <Send className="w-3 h-3 sm:w-3.5 sm:h-3.5 sm:mr-1.5" />
+                                    <span className="hidden sm:inline">Send</span>
                                 </Button>
                             </div>
                         </form>
@@ -507,10 +498,13 @@ function ChatPageInner() {
     );
 }
 
-
 export default function ChatPage() {
     return (
-        <Suspense>
+        <Suspense fallback={
+            <div className="flex items-center justify-center h-screen bg-[#F7F7F7] dark:bg-background">
+                <div className="text-base sm:text-lg text-gray-600 dark:text-gray-400">Loading...</div>
+            </div>
+        }>
             <ChatPageInner />
         </Suspense>
     );

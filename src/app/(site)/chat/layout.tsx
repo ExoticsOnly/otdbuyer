@@ -6,7 +6,7 @@ export default function ChatLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="">
+    <div className="dark:bg-background min-h-screen">
       <Header />
       <div className="pt-20">
       {children}
