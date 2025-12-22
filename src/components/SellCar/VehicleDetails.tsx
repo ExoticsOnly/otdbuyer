@@ -159,7 +159,7 @@ export default function VehicleDetails({
                             <button
                                 type="button"
                                 onClick={handleNext}
-                                disabled={!mileage}
+                                disabled={!mileage || !trim || !style || !engine}
                                 className={`${baseBtn} text-white ${isDark
                                         ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
                                         : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"

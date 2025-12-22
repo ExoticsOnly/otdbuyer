@@ -290,6 +290,7 @@ export default function VehicleColorOptions({
             <button
               type="button"
               onClick={handleNext}
+              disabled={!exteriorColor || !interiorColor}
               className={`${baseBtn} order-1 sm:order-2 text-white ${
                 isDark
                   ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
