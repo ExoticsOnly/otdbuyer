@@ -383,7 +383,7 @@ export default function FastPassStep5({
 
           {/* Vehicle Info */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 min-w-0">
-            <div className="w-full sm:w-[216px] h-[99px] bg-white dark:bg-[#1F1F1F] rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+            <div className="w-full sm:w-[216px] h-[99px] bg-white dark:bg-background rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
               {vehicleData?.image ? (
                 <Image
                   src={vehicleData.image}
@@ -438,7 +438,7 @@ export default function FastPassStep5({
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hasCosigner === "yes"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hasCosigner === "yes" && (
@@ -470,7 +470,7 @@ export default function FastPassStep5({
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hasCosigner === "no"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hasCosigner === "no" && (
@@ -507,7 +507,7 @@ export default function FastPassStep5({
                     value={cosignerName}
                     onChange={(e) => handleChange("cosignerName", e.target.value)}
                     onBlur={() => handleBlur("cosignerName")}
-                    className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
+                    className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
                       touched.cosignerName && errors.cosignerName
                         ? "border-red-500 dark:border-red-500"
                         : "border-[#E2E2E2] dark:border-[#4B4B4B]"
@@ -530,7 +530,7 @@ export default function FastPassStep5({
                     value={cosignerEmail}
                     onChange={(e) => handleChange("cosignerEmail", e.target.value)}
                     onBlur={() => handleBlur("cosignerEmail")}
-                    className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
+                    className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
                       touched.cosignerEmail && errors.cosignerEmail
                         ? "border-red-500 dark:border-red-500"
                         : "border-[#E2E2E2] dark:border-[#4B4B4B]"
@@ -557,7 +557,7 @@ export default function FastPassStep5({
                     onChange={(e) => handleChange("cosignerPhone", e.target.value)}
                     onBlur={() => handleBlur("cosignerPhone")}
                     maxLength={18}
-                    className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
+                    className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
                       touched.cosignerPhone && errors.cosignerPhone
                         ? "border-red-500 dark:border-red-500"
                         : "border-[#E2E2E2] dark:border-[#4B4B4B]"
@@ -580,7 +580,7 @@ export default function FastPassStep5({
                     value={cosignerAddress}
                     onChange={(e) => handleChange("cosignerAddress", e.target.value)}
                     onBlur={() => handleBlur("cosignerAddress")}
-                    className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
+                    className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${
                       touched.cosignerAddress && errors.cosignerAddress
                         ? "border-red-500 dark:border-red-500"
                         : "border-[#E2E2E2] dark:border-[#4B4B4B]"
@@ -601,7 +601,7 @@ export default function FastPassStep5({
                 </label>
 
                 <label
-                  className={`w-full min-h-[117px] flex items-center justify-center border border-dashed rounded-lg bg-white dark:bg-[#282828] cursor-pointer hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors px-4 ${
+                  className={`w-full min-h-[117px] flex items-center justify-center border border-dashed rounded-lg bg-white dark:bg-[#282828] cursor-pointer hover:bg-gray-50 dark:hover:bg-background transition-colors px-4 ${
                     touched.cosignerIdFile && errors.cosignerIdFile
                       ? "border-red-500 dark:border-red-500"
                       : "border-[#E8E8E8] dark:border-[#4B4B4B]"
@@ -635,7 +635,7 @@ export default function FastPassStep5({
           <Button
             onClick={handleBack}
             variant="outline"
-            className="flex-1 h-12 order-2 sm:order-1 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+            className="flex-1 h-12 order-2 sm:order-1 bg-white dark:bg-background border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
           >
             Back
           </Button>

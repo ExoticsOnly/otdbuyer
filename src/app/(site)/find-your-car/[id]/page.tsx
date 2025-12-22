@@ -96,7 +96,7 @@ function IndividualListing({ data }: { data: any }) {
   };
   return (
     <>
-      <div className="min-h-screen bg-[#F9FAFB] overflow-x-hidden dark:bg-[#1F1F1F] pt-16 sm:mt-20 px-3 sm:px-4 md:px-8 lg:px-20 py-6 sm:py-10 lg:py-20">
+      <div className="min-h-screen bg-[#F9FAFB] overflow-x-hidden dark:bg-background pt-16 sm:mt-20 px-3 sm:px-4 md:px-8 lg:px-20 py-6 sm:py-10 lg:py-20">
         {/* Header with pricing card */}
         <div className="bg-white dark:bg-[#282828] px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 border-b border-[#E8E8E8] dark:border-[#424242] rounded-xl">
           <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -130,7 +130,7 @@ function IndividualListing({ data }: { data: any }) {
               {/* Main Image */}
               <button
                 onClick={() => setShowGalleryModal(true)}
-                className="relative w-full aspect-[16/10] sm:aspect-video bg-white dark:bg-[#1F1F1F] rounded-lg overflow-hidden border border-[#E8E8E8] dark:border-[#424242] hover:opacity-90 transition-opacity cursor-pointer group"
+                className="relative w-full aspect-[16/10] sm:aspect-video bg-white dark:bg-background rounded-lg overflow-hidden border border-[#E8E8E8] dark:border-[#424242] hover:opacity-90 transition-opacity cursor-pointer group"
               >
                 <Image
                   src={data?.images?.[currentImageIndex] || data?.thumbnailS3 || "/placeholder.jpg"}
@@ -146,7 +146,7 @@ function IndividualListing({ data }: { data: any }) {
                 <div className="flex gap-2 sm:gap-4 items-center w-full min-w-0">
                   <button
                     onClick={handlePrevImage}
-                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-none hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors flex-shrink-0"
+                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-none hover:bg-gray-50 dark:hover:bg-background transition-colors flex-shrink-0"
                     aria-label="Previous image"
                   >
                     <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
@@ -181,7 +181,7 @@ function IndividualListing({ data }: { data: any }) {
 
                   <button
                     onClick={handleNextImage}
-                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors flex-shrink-0"
+                    className="hidden sm:inline-flex p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors flex-shrink-0"
                     aria-label="Next image"
                   >
                     <ChevronRight className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
@@ -191,10 +191,10 @@ function IndividualListing({ data }: { data: any }) {
 
               {/* Actions */}
               <div className="flex gap-3 justify-center">
-                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors">
+                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors">
                   <Share2 className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                 </button>
-                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors">
+                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors">
                   <Heart className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                 </button>
               </div>
@@ -326,7 +326,7 @@ function IndividualListing({ data }: { data: any }) {
                   </h3>
 
                   <div className="space-y-4">
-                    <div className="bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded p-3 flex justify-between gap-4">
+                    <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4">
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">Listing Price</span>
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
                         ${data?.listingPrice?.toLocaleString()}
@@ -354,7 +354,7 @@ function IndividualListing({ data }: { data: any }) {
                       </span>
                     </div>
 
-                    <div className="bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded p-3 flex justify-between gap-4 mt-6">
+                    <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4 mt-6">
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">OutTheDoor Price</span>
                       <span className="font-bold text-[#008CFF] dark:text-[#008CFF] text-lg">
                         ${data?.otdPrice?.toLocaleString()}
@@ -538,7 +538,7 @@ function IndividualListing({ data }: { data: any }) {
                     </svg>
                   </Button>
 
-                  <div className="w-full h-48 sm:h-56 md:h-64 bg-[#F9FAFB] dark:bg-[#1F1F1F] rounded-xl flex items-center justify-center relative overflow-hidden">
+                  <div className="w-full h-48 sm:h-56 md:h-64 bg-[#F9FAFB] dark:bg-background rounded-xl flex items-center justify-center relative overflow-hidden">
                     <Image
                       src="/images/individual_listings/car-rental-panel-1.svg"
                       alt="Car buying illustration"
@@ -563,7 +563,7 @@ function IndividualListing({ data }: { data: any }) {
       {data?.images && data.images.length > 0 && (
         <Dialog open={showGalleryModal} onOpenChange={setShowGalleryModal}>
           <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-5xl lg:max-w-7xl bg-white dark:bg-[#282828] border-none p-0">
-            <div className="relative w-full aspect-[16/10] sm:aspect-video bg-gray-100 dark:bg-[#1F1F1F] flex items-center justify-center">
+            <div className="relative w-full aspect-[16/10] sm:aspect-video bg-gray-100 dark:bg-background flex items-center justify-center">
               <Image
                 src={data?.images?.[currentImageIndex] || "/placeholder.jpg"}
                 alt={`${data?.year} ${data?.make} ${data?.model}`}
@@ -575,7 +575,7 @@ function IndividualListing({ data }: { data: any }) {
 
               <button
                 onClick={handlePrevImage}
-                className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-[#1F1F1F]/90 dark:hover:bg-[#1F1F1F] flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-[#424242] p-2"
+                className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-background/90 dark:hover:bg-background flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-[#424242] p-2"
                 aria-label="Previous image"
               >
                 <ChevronLeft width={22} height={22} strokeWidth={2.5} />
@@ -583,7 +583,7 @@ function IndividualListing({ data }: { data: any }) {
 
               <button
                 onClick={handleNextImage}
-                className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-[#1F1F1F]/90 dark:hover:bg-[#1F1F1F] flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-[#424242] p-2"
+                className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 hover:bg-white dark:bg-background/90 dark:hover:bg-background flex items-center justify-center transition-all shadow-xl border-2 border-gray-200 dark:border-[#424242] p-2"
                 aria-label="Next image"
               >
                 <ChevronRight width={22} height={22} strokeWidth={2.5} />
@@ -735,7 +735,7 @@ function CalculatorTab({
               <button
                 type="button"
                 onClick={() => setDownPaymentPercent((p) => Math.max(0, p - 1))}
-                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F] flex items-center justify-center"
+                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-background flex items-center justify-center"
                 aria-label="Decrease down payment percent"
               >
                 <Minus className="w-4 h-4 text-[#737373]" />
@@ -744,7 +744,7 @@ function CalculatorTab({
               <button
                 type="button"
                 onClick={() => setDownPaymentPercent((p) => Math.min(50, p + 1))}
-                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F] flex items-center justify-center"
+                className="h-8 w-8 rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-background flex items-center justify-center"
                 aria-label="Increase down payment percent"
               >
                 <Plus className="w-4 h-4 text-[#737373]" />
@@ -767,7 +767,7 @@ function CalculatorTab({
             type="text"
             value={`$${downPayment.toFixed(0)}`}
             readOnly
-            className="flex items-center w-full h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base text-[#191919] dark:text-[#FFFFFF]"
+            className="flex items-center w-full h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base text-background dark:text-[#FFFFFF]"
             style={{
               fontFamily: "Satoshi, sans-serif",
               letterSpacing: "-0.16px",
@@ -826,7 +826,7 @@ function CalculatorTab({
                 onClick={() => setCreditScore(option.value)}
                 className={`flex flex-col justify-center items-center h-[76px] sm:h-[80px] transition-all ${creditScore === option.value
                     ? "bg-[#008CFF] border-none text-white"
-                    : "bg-[#F4F4F5] dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
+                    : "bg-[#F4F4F5] dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
                   }`}
               >
                 <div className="flex flex-col items-center p-0">
@@ -870,7 +870,7 @@ function CalculatorTab({
               <button
                 type="button"
                 onClick={() => setLoanTerm((t) => Math.max(24, t - 12))}
-                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F]"
+                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-background"
                 aria-label="Decrease loan term"
               >
                 <ChevronLeft className="w-4 h-4 text-[#737373]" />
@@ -879,7 +879,7 @@ function CalculatorTab({
               <button
                 type="button"
                 onClick={() => setLoanTerm((t) => Math.min(84, t + 12))}
-                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-[#1F1F1F]"
+                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-background"
                 aria-label="Increase loan term"
               >
                 <ChevronRight className="w-4 h-4 text-[#737373]" />
@@ -895,7 +895,7 @@ function CalculatorTab({
                 onClick={() => setLoanTerm(term)}
                 className={`flex justify-center items-center h-[64px] sm:h-[72px] transition-all ${loanTerm === term
                     ? "bg-[#008CFF] border-none text-white"
-                    : "bg-[#F4F4F5] dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
+                    : "bg-[#F4F4F5] dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
                   }`}
               >
                 <div className="flex flex-col items-center">
@@ -1004,7 +1004,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
     <div
       className={[
         "flex items-center justify-between gap-4 px-4",
-        shaded ? "py-2 bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded" : "py-1",
+        shaded ? "py-2 bg-[#F4F4F5] dark:bg-background rounded" : "py-1",
       ].join(" ")}
     >
       <span
@@ -1044,7 +1044,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
                 min={0}
                 value={tradeIn}
                 onChange={(e) => setTradeIn(Number(e.target.value))}
-                className="h-11 px-3 rounded-lg bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
+                className="h-11 px-3 rounded-lg bg-white dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
               />
             </div>
 
@@ -1055,7 +1055,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
                 min={0}
                 value={downPayment}
                 onChange={(e) => setDownPayment(Number(e.target.value))}
-                className="h-11 px-3 rounded-lg bg-white dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
+                className="h-11 px-3 rounded-lg bg-white dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
               />
             </div>
           </div>
@@ -1076,7 +1076,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
                   className={`h-11 rounded-lg border transition-colors ${
                     creditScore === opt.value
                       ? "bg-[#008CFF] text-white border-transparent"
-                      : "bg-[#F4F4F5] dark:bg-[#1F1F1F] text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
+                      : "bg-[#F4F4F5] dark:bg-background text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
                   }`}
                 >
                   <span className="text-sm font-medium">{opt.label}</span>
@@ -1093,7 +1093,7 @@ function PaymentBreakdownTab({ data }: { data: any }) {
                   className={`h-11 rounded-lg border transition-colors ${
                     loanTerm === t
                       ? "bg-[#008CFF] text-white border-transparent"
-                      : "bg-[#F4F4F5] dark:bg-[#1F1F1F] text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
+                      : "bg-[#F4F4F5] dark:bg-background text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
                   }`}
                 >
                   <span className="text-sm font-medium">{t} mo</span>

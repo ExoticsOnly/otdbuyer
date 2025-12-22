@@ -26,7 +26,7 @@ const ManagementSoftware = ({ setStep }: { setStep: (value: number) => void }) =
     <div
       className={cn(
         "min-h-svh flex flex-col", // better on mobile than min-h-screen
-        theme === "dark" ? "bg-[#191919]" : "bg-[#F7F7F7]"
+        theme === "dark" ? "bg-background" : "bg-[#F7F7F7]"
       )}
     >
       <Header />
@@ -35,7 +35,7 @@ const ManagementSoftware = ({ setStep }: { setStep: (value: number) => void }) =
       <main
         className={cn(
           "flex-1 w-full px-4 sm:px-6 py-10 sm:py-16",
-          theme === "dark" ? "bg-[#191919]" : "bg-[#F7F7F7]"
+          theme === "dark" ? "bg-background" : "bg-[#F7F7F7]"
         )}
       >
         <div className="mx-auto w-full max-w-2xl flex flex-col gap-6 sm:gap-8">
@@ -164,7 +164,7 @@ const ManagementSoftware = ({ setStep }: { setStep: (value: number) => void }) =
       <footer
         className={cn(
           "w-full border-t px-4 sm:px-10 py-4 sm:py-5",
-          theme === "dark" ? "bg-[#191919] border-[#282828]" : "bg-[#F7F7F7] border-gray-200"
+          theme === "dark" ? "bg-background border-[#282828]" : "bg-[#F7F7F7] border-gray-200"
         )}
       >
         <div className="mx-auto max-w-2xl flex flex-col sm:flex-row sm:items-center sm:justify-center gap-2 sm:gap-7 text-center">

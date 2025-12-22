@@ -122,7 +122,7 @@ const PauseModal = ({
 
   return (
     <Dialog open={true} onOpenChange={setShowPauseModal}>
-      <DialogContent className="sm:max-w-md dark:bg-[#191919] dark:border-[#424242]">
+      <DialogContent className="sm:max-w-md dark:bg-background dark:border-[#424242]">
         <DialogHeader className="text-center">
           <DialogTitle className="dark:text-white">
             Pause {rows.length} Listing{rows.length > 1 ? 's' : ''}

@@ -83,7 +83,7 @@ export default function PaymentMethod({ isOpen, onClose, vehicleData }: PaymentM
 
           {/* Vehicle Info */}
           <div className="flex items-center gap-8">
-            <div className="w-[216px] h-[99px] bg-white dark:bg-[#1F1F1F] rounded-lg flex items-center justify-center overflow-hidden">
+            <div className="w-[216px] h-[99px] bg-white dark:bg-background rounded-lg flex items-center justify-center overflow-hidden">
               {vehicleData?.image ? (
                 <Image
                   src={vehicleData.image}
@@ -139,7 +139,7 @@ export default function PaymentMethod({ isOpen, onClose, vehicleData }: PaymentM
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hopeToPurchase === "yes"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hopeToPurchase === "yes" && (
@@ -172,7 +172,7 @@ export default function PaymentMethod({ isOpen, onClose, vehicleData }: PaymentM
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hopeToPurchase === "no"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hopeToPurchase === "no" && (
@@ -214,7 +214,7 @@ export default function PaymentMethod({ isOpen, onClose, vehicleData }: PaymentM
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     paymentMethod === "cash"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {paymentMethod === "cash" && (
@@ -247,7 +247,7 @@ export default function PaymentMethod({ isOpen, onClose, vehicleData }: PaymentM
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     paymentMethod === "finance"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {paymentMethod === "finance" && (
@@ -275,7 +275,7 @@ export default function PaymentMethod({ isOpen, onClose, vehicleData }: PaymentM
           <Button
             onClick={handleBack}
             variant="outline"
-            className="flex-1 h-12 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+            className="flex-1 h-12 bg-white dark:bg-background border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
           >
             Back
           </Button>

@@ -92,7 +92,7 @@ const Packages = ({ setPlan, setStep }: any) => {
                       <span
                         className={cn(
                           "font-satoshi text-4xl font-bold leading-[44px] tracking-[-0.5px]",
-                          p.active ? "text-white" : "text-[#191919] dark:text-foreground"
+                          p.active ? "text-white" : "text-background dark:text-foreground"
                         )}
                       >
                         ${p.unit_amount}

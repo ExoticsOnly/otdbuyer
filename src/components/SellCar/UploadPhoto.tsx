@@ -103,7 +103,7 @@ export default function UploadPhoto({
         {/* Main Form */}
         <div
           className={`flex flex-col items-start p-4 sm:p-6 gap-6 flex-1 w-full min-w-0 border rounded-xl order-2 lg:order-none ${
-            isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+            isDark ? "border-[#424242] bg-background" : "border-[#E2E2E2] bg-white"
           }`}
         >
           {/* Heading */}

@@ -155,7 +155,7 @@ export default function TermsAndConditions({ isOpen, onClose }: FastPassStep1Pro
           <Button
             onClick={handleBack}
             variant="outline"
-            className="flex-1 h-12 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+            className="flex-1 h-12 bg-white dark:bg-background border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
           >
             Back
           </Button>

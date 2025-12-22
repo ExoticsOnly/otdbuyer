@@ -16,7 +16,7 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
     const ROLE = session?.user?.role;
 
     return (
-        <section className="bg-gray-2 dark:bg-[#191919]">
+        <section className="bg-gray-2 dark:bg-background">
             <Provider store={store}>
                 <main className=''>
                     <Header />

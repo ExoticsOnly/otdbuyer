@@ -98,7 +98,7 @@ const PublishModal = ({
 
     return (
         <Dialog open={true} onOpenChange={setShowPublishModal}>
-            <DialogContent className="sm:max-w-md dark:bg-[#191919] dark:border-[#424242]">
+            <DialogContent className="sm:max-w-md dark:bg-background dark:border-[#424242]">
                 <DialogHeader className="text-center">
                     <DialogTitle className="dark:text-white">Publish Car Listing</DialogTitle>
                     <DialogDescription className="dark:text-[#B1B1B1]">

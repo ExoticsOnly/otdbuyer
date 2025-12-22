@@ -124,7 +124,7 @@ export default function PricingPayment({
 
                 {/* Main column */}
                 <div className="flex flex-col justify-center items-start gap-6 w-[701px]">
-                    <div className="w-[701px] min-h-[496px] bg-white dark:bg-[#191919] border border-[#E8E8E8] dark:border-[#424242] rounded-[12px] flex flex-col items-start px-6 py-4 gap-4">
+                    <div className="w-[701px] min-h-[496px] bg-white dark:bg-background border border-[#E8E8E8] dark:border-[#424242] rounded-[12px] flex flex-col items-start px-6 py-4 gap-4">
                         <h1 className="text-2xl font-semibold text-[#242424] dark:text-white mt-5">
                             Select Payment Method
                         </h1>

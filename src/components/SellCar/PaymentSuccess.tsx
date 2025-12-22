@@ -92,7 +92,7 @@ export default function PaymentSuccess({ formData }: Props) {
   const cardClass = cn(
     "w-full max-w-2xl rounded-2xl text-center",
     "p-6 sm:p-12", // responsive padding
-    isDark ? "bg-[#191919]" : "bg-white"
+    isDark ? "bg-background" : "bg-white"
   );
 
   if (loading) {
@@ -100,7 +100,7 @@ export default function PaymentSuccess({ formData }: Props) {
       <div className="min-h-dvh flex items-center justify-center px-4 py-6">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-10 h-10 sm:w-12 sm:h-12 animate-spin text-[#008CFF]" />
-          <p className={cn("text-base sm:text-lg", isDark ? "text-white" : "text-[#191919]")}>
+          <p className={cn("text-base sm:text-lg", isDark ? "text-white" : "text-background")}>
             Creating your listing...
           </p>
         </div>
@@ -122,7 +122,7 @@ export default function PaymentSuccess({ formData }: Props) {
             className={cn(
               "font-bold mb-3 sm:mb-4",
               "text-2xl sm:text-4xl", // responsive heading
-              isDark ? "text-white" : "text-[#191919]"
+              isDark ? "text-white" : "text-background"
             )}
           >
             Something Went Wrong
@@ -167,7 +167,7 @@ export default function PaymentSuccess({ formData }: Props) {
           className={cn(
             "font-bold mb-3 sm:mb-4",
             "text-2xl sm:text-4xl",
-            isDark ? "text-white" : "text-[#191919]"
+            isDark ? "text-white" : "text-background"
           )}
         >
           Listing Created Successfully!
@@ -197,7 +197,7 @@ export default function PaymentSuccess({ formData }: Props) {
             className={cn(
               "font-bold mb-3 sm:mb-4",
               "text-lg sm:text-2xl",
-              isDark ? "text-white" : "text-[#191919]"
+              isDark ? "text-white" : "text-background"
             )}
           >
             {formData.year} {formData.make} {formData.model}

@@ -63,7 +63,7 @@ export const PaginationComponent = ({ searchParams, totalPages }: PaginationProp
               ${
                 page === 1
                   ? "pointer-events-none opacity-50 bg-white dark:bg-[#282828] text-[#606882] dark:text-[#7A7A7A]"
-                  : "cursor-pointer bg-white dark:bg-[#282828] text-[#606882] dark:text-[#B1B1B1] hover:bg-gray-50 dark:hover:bg-[#1F1F1F]"
+                  : "cursor-pointer bg-white dark:bg-[#282828] text-[#606882] dark:text-[#B1B1B1] hover:bg-gray-50 dark:hover:bg-background"
               }
             `}
           />
@@ -84,7 +84,7 @@ export const PaginationComponent = ({ searchParams, totalPages }: PaginationProp
                   ${
                     page === pageNum
                       ? "bg-[#008CFF] dark:bg-[#008CFF] text-white border border-[#008CFF] dark:border-[#008CFF]"
-                      : "bg-white dark:bg-[#282828] text-[#606882] dark:text-[#B1B1B1] border border-transparent hover:bg-gray-50 dark:hover:bg-[#1F1F1F]"
+                      : "bg-white dark:bg-[#282828] text-[#606882] dark:text-[#B1B1B1] border border-transparent hover:bg-gray-50 dark:hover:bg-background"
                   }
                 `}
               >
@@ -102,7 +102,7 @@ export const PaginationComponent = ({ searchParams, totalPages }: PaginationProp
               ${
                 page === totalPages
                   ? "pointer-events-none opacity-50 bg-white dark:bg-[#282828] text-[#606882] dark:text-[#7A7A7A]"
-                  : "cursor-pointer bg-white dark:bg-[#282828] text-[#606882] dark:text-[#B1B1B1] hover:bg-gray-50 dark:hover:bg-[#1F1F1F]"
+                  : "cursor-pointer bg-white dark:bg-[#282828] text-[#606882] dark:text-[#B1B1B1] hover:bg-gray-50 dark:hover:bg-background"
               }
             `}
           />

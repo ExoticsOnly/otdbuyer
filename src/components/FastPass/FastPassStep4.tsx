@@ -92,7 +92,7 @@ export default function FastPassStep4({
 
           {/* Vehicle Info */}
           <div className="flex items-center gap-8">
-            <div className="w-[216px] h-[99px] bg-white dark:bg-[#1F1F1F] rounded-lg flex items-center justify-center overflow-hidden">
+            <div className="w-[216px] h-[99px] bg-white dark:bg-background rounded-lg flex items-center justify-center overflow-hidden">
               {vehicleData?.image ? (
                 <Image
                   src={vehicleData.image}
@@ -143,7 +143,7 @@ export default function FastPassStep4({
             {/* Price Items */}
             <div className="flex flex-col gap-2">
               {/* Listing Price */}
-              <div className="flex items-center justify-between px-4 py-2 bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded">
+              <div className="flex items-center justify-between px-4 py-2 bg-[#F4F4F5] dark:bg-background rounded">
                 <span className="text-lg font-bold leading-7 tracking-[-0.2px] text-[#424242] dark:text-[#FFFFFF]">
                   Listing Price
                 </span>
@@ -183,7 +183,7 @@ export default function FastPassStep4({
               </div>
 
               {/* OutTheDoor Price */}
-              <div className="flex items-center justify-between px-4 py-2 bg-[#F4F4F5] dark:bg-[#1F1F1F] rounded">
+              <div className="flex items-center justify-between px-4 py-2 bg-[#F4F4F5] dark:bg-background rounded">
                 <span className="text-lg font-bold leading-7 tracking-[-0.2px] text-[#424242] dark:text-[#FFFFFF]">
                   OutTheDoor Price
                 </span>
@@ -200,7 +200,7 @@ export default function FastPassStep4({
           <Button
             onClick={handleBack}
             variant="outline"
-            className="flex-1 h-12 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+            className="flex-1 h-12 bg-white dark:bg-background border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
           >
             Back
           </Button>

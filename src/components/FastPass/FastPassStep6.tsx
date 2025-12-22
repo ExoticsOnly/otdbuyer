@@ -158,7 +158,7 @@ export default function FastPassStep6({
 
           {/* Vehicle Info */}
           <div className="flex items-center gap-8">
-            <div className="w-[216px] h-[99px] bg-white dark:bg-[#1F1F1F] rounded-lg flex items-center justify-center overflow-hidden">
+            <div className="w-[216px] h-[99px] bg-white dark:bg-background rounded-lg flex items-center justify-center overflow-hidden">
               {vehicleData?.image ? (
                 <Image
                   src={vehicleData.image}
@@ -213,7 +213,7 @@ export default function FastPassStep6({
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hasExistingInsurance === "yes"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hasExistingInsurance === "yes" && (
@@ -245,7 +245,7 @@ export default function FastPassStep6({
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hasExistingInsurance === "no"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hasExistingInsurance === "no" && (
@@ -277,8 +277,8 @@ export default function FastPassStep6({
               <label
                 className={`w-full h-[117px] flex items-center justify-center border rounded-lg cursor-pointer transition-colors ${
                   insuranceCardFile
-                    ? "border-[#008CFF] bg-blue-50 dark:bg-[#1F1F1F]"
-                    : "border-dashed border-[#E8E8E8] dark:border-[#4B4B4B] bg-white dark:bg-[#282828] hover:bg-gray-50 dark:hover:bg-[#1F1F1F]"
+                    ? "border-[#008CFF] bg-blue-50 dark:bg-background"
+                    : "border-dashed border-[#E8E8E8] dark:border-[#4B4B4B] bg-white dark:bg-[#282828] hover:bg-gray-50 dark:hover:bg-background"
                 }`}
               >
                 <input
@@ -312,7 +312,7 @@ export default function FastPassStep6({
           <Button
             onClick={handleBack}
             variant="outline"
-            className="flex-1 h-12 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+            className="flex-1 h-12 bg-white dark:bg-background border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
           >
             Back
           </Button>

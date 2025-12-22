@@ -127,7 +127,7 @@ const DeleteModal = ({
   return (
     <Dialog open={true} onOpenChange={setShowDeleteModal}>
       <DialogContent
-        className="sm:max-w-md dark:bg-[#191919] dark:border-[#424242]"
+        className="sm:max-w-md dark:bg-background dark:border-[#424242]"
         style={{
           position: "fixed",
           left: "50%",

@@ -161,7 +161,7 @@ export default function VehicleColorOptions({
 
         <div
           className={`flex flex-col items-start p-4 sm:p-5 gap-6 flex-1 w-full max-w-[650px] border rounded-xl order-2 lg:order-none ${
-            isDark ? "border-[#424242] bg-[#191919]" : "border-[#E2E2E2] bg-white"
+            isDark ? "border-[#424242] bg-background" : "border-[#E2E2E2] bg-white"
           }`}
         >
           <div className="flex flex-col items-start gap-5 w-full">

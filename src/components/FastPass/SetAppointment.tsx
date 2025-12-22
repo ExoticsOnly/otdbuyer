@@ -168,7 +168,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
 
           {/* Vehicle Info */}
           <div className="flex flex-col sm:flex-row items-center gap-8 min-w-0">
-            <div className="w-[216px] h-[99px] bg-white dark:bg-[#1F1F1F] rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+            <div className="w-[216px] h-[99px] bg-white dark:bg-background rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
               {vehicleData?.image ? (
                 <Image
                   src={vehicleData.image}
@@ -223,7 +223,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hopeToPurchase === "yes"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hopeToPurchase === "yes" && (
@@ -255,7 +255,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                     hopeToPurchase === "no"
                       ? "bg-[#008CFF]"
-                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                      : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                   }`}
                 >
                   {hopeToPurchase === "no" && (
@@ -458,7 +458,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                       className={`px-3 py-1 rounded-full text-sm font-normal leading-5 tracking-[-0.1px] transition-all ${
                         selectedTime === time
                           ? "bg-[#008CFF] border border-[#008CFF] text-white font-medium"
-                          : "bg-white dark:bg-[#1F1F1F] border border-[#D1D5DB] dark:border-[#4B4B4B] text-[#737373] dark:text-[#B1B1B1]"
+                          : "bg-white dark:bg-background border border-[#D1D5DB] dark:border-[#4B4B4B] text-[#737373] dark:text-[#B1B1B1]"
                       }`}
                       type="button"
                     >
@@ -490,7 +490,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                     className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                       paymentMethod === "cash"
                         ? "bg-[#008CFF]"
-                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                     }`}
                   >
                     {paymentMethod === "cash" && (
@@ -522,7 +522,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                     className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                       paymentMethod === "finance"
                         ? "bg-[#008CFF]"
-                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                     }`}
                   >
                     {paymentMethod === "finance" && (
@@ -565,7 +565,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                     className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                       hasPreapprovedCheck === "yes"
                         ? "bg-[#008CFF]"
-                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                     }`}
                   >
                     {hasPreapprovedCheck === "yes" && (
@@ -597,7 +597,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
                     className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 ${
                       hasPreapprovedCheck === "no"
                         ? "bg-[#008CFF]"
-                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-[#1F1F1F] dark:border-[#4B4B4B]"
+                        : "border border-[#D1D5DB] bg-[#F7F7F7] dark:bg-background dark:border-[#4B4B4B]"
                     }`}
                   >
                     {hasPreapprovedCheck === "no" && (
@@ -627,7 +627,7 @@ export default function FastPassStep3({ isOpen, onClose, vehicleData }: FastPass
     onClick={handleBack}
     type="button"
     variant="outline"
-    className="w-full sm:flex-1 h-12 order-2 sm:order-1 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+    className="w-full sm:flex-1 h-12 order-2 sm:order-1 bg-white dark:bg-background border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
   >
     Back
   </Button>

@@ -219,7 +219,7 @@ export default function OutTheDoorPrice({
     w-full rounded-[12px] flex flex-col justify-center items-start
     px-4 py-5 sm:px-6 sm:py-6
     bg-white border border-[#E8E8E8]
-    dark:bg-[#191919] dark:border-[#424242]
+    dark:bg-background dark:border-[#424242]
   `;
 
   const labelSm = `

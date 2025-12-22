@@ -119,7 +119,7 @@ const MarkSoldModal = ({
 
   return (
     <Dialog open={true} onOpenChange={setShowMarkSoldModal}>
-      <DialogContent className="sm:max-w-md dark:bg-[#191919] dark:border-[#424242]">
+      <DialogContent className="sm:max-w-md dark:bg-background dark:border-[#424242]">
         <DialogHeader className="text-center">
           <DialogTitle className="dark:text-white">
             Mark {rows.length} Car{rows.length > 1 ? 's' : ''} as Sold

@@ -353,7 +353,7 @@ export default function BuyerDetails({
 
           {/* Vehicle Info */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 min-w-0">
-            <div className="w-full sm:w-[216px] h-[99px] bg-white dark:bg-[#1F1F1F] rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+            <div className="w-full sm:w-[216px] h-[99px] bg-white dark:bg-background rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
               {vehicleData?.image ? (
                 <Image
                   src={vehicleData.image}
@@ -400,7 +400,7 @@ export default function BuyerDetails({
                 value={yourName}
                 onChange={(e) => handleChange("yourName", e.target.value)}
                 onBlur={() => handleBlur("yourName")}
-                className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.yourName && errors.yourName
+                className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.yourName && errors.yourName
                     ? "border-red-500 dark:border-red-500"
                     : "border-[#E2E2E2] dark:border-[#4B4B4B]"
                   }`}
@@ -422,7 +422,7 @@ export default function BuyerDetails({
                 value={email}
                 onChange={(e) => handleChange("email", e.target.value)}
                 onBlur={() => handleBlur("email")}
-                className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.email && errors.email
+                className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.email && errors.email
                     ? "border-red-500 dark:border-red-500"
                     : "border-[#E2E2E2] dark:border-[#4B4B4B]"
                   }`}
@@ -448,7 +448,7 @@ export default function BuyerDetails({
                 onChange={(e) => handleChange("phoneNumber", e.target.value)}
                 onBlur={() => handleBlur("phoneNumber")}
                 maxLength={18}
-                className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.phoneNumber && errors.phoneNumber
+                className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.phoneNumber && errors.phoneNumber
                     ? "border-red-500 dark:border-red-500"
                     : "border-[#E2E2E2] dark:border-[#4B4B4B]"
                   }`}
@@ -470,7 +470,7 @@ export default function BuyerDetails({
                 value={yourAddress}
                 onChange={(e) => handleChange("yourAddress", e.target.value)}
                 onBlur={() => handleBlur("yourAddress")}
-                className={`h-[46px] bg-[#F9FAFB] dark:bg-[#1F1F1F] border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.yourAddress && errors.yourAddress
+                className={`h-[46px] bg-[#F9FAFB] dark:bg-background border rounded-md px-5 text-base dark:text-[#FFFFFF] dark:placeholder:text-[#7A7A7A] ${touched.yourAddress && errors.yourAddress
                     ? "border-red-500 dark:border-red-500"
                     : "border-[#E2E2E2] dark:border-[#4B4B4B]"
                   }`}
@@ -490,7 +490,7 @@ export default function BuyerDetails({
             </label>
 
             <label
-              className={`w-full min-h-[117px] flex items-center justify-center border border-dashed rounded-lg bg-white dark:bg-[#282828] cursor-pointer hover:bg-gray-50 dark:hover:bg-[#1F1F1F] transition-colors px-4 ${touched.yourIdFile && errors.yourIdFile
+              className={`w-full min-h-[117px] flex items-center justify-center border border-dashed rounded-lg bg-white dark:bg-[#282828] cursor-pointer hover:bg-gray-50 dark:hover:bg-background transition-colors px-4 ${touched.yourIdFile && errors.yourIdFile
                   ? "border-red-500 dark:border-red-500"
                   : "border-[#E8E8E8] dark:border-[#4B4B4B]"
                 }`}
@@ -524,7 +524,7 @@ export default function BuyerDetails({
             onClick={handleBack}
             type="button"
             variant="outline"
-            className="w-full sm:flex-1 h-12 order-2 sm:order-1 bg-white dark:bg-[#1F1F1F] border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
+            className="w-full sm:flex-1 h-12 order-2 sm:order-1 bg-white dark:bg-background border border-[#008CFF] dark:border-[#008CFF] text-[#008CFF] dark:text-[#008CFF] rounded-[30px] text-base font-medium hover:bg-[#008CFF]/5 dark:hover:bg-[#008CFF]/10"
           >
             Back
           </Button>

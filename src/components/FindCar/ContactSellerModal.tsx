@@ -331,7 +331,7 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
                 onChange={(e) => handleChange("name", e.target.value)}
                 onBlur={() => handleBlur("name")}
                 placeholder="Your Name"
-                className={`h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0 ${
+                className={`h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-background border rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0 ${
                   touched.name && errors.name
                     ? "border-red-500 dark:border-red-500"
                     : "border-[#E2E2E2] dark:border-[#4B4B4B]"
@@ -356,7 +356,7 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
                 placeholder="(555) 123-4567"
                 type="tel"
                 maxLength={18} // +1 (555) 123-4567 format
-                className={`h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0 ${
+                className={`h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-background border rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0 ${
                   touched.phone && errors.phone
                     ? "border-red-500 dark:border-red-500"
                     : "border-[#E2E2E2] dark:border-[#4B4B4B]"
@@ -380,7 +380,7 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
                 onChange={(e) => handleChange("email", e.target.value)}
                 onBlur={() => handleBlur("email")}
                 placeholder="user@example.com"
-                className={`h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-[#1F1F1F] border rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0 ${
+                className={`h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-background border rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] focus-visible:ring-[#008CFF] focus-visible:ring-offset-0 ${
                   touched.email && errors.email
                     ? "border-red-500 dark:border-red-500"
                     : "border-[#E2E2E2] dark:border-[#4B4B4B]"
@@ -403,7 +403,7 @@ const ContactSellerModal = ({ isOpen, onClose, dealerName, listingId }: ContactS
                 onChange={(e) => setFormData({ ...formData, note: e.target.value })}
                 placeholder="Your Message"
                 maxLength={500}
-                className="min-h-[140px] sm:min-h-[186px] p-4 sm:p-5 bg-[#F7F7F7] dark:bg-[#1F1F1F] border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] resize-none focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
+                className="min-h-[140px] sm:min-h-[186px] p-4 sm:p-5 bg-[#F7F7F7] dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base leading-6 tracking-[-0.16px] text-slate-900 dark:text-[#FFFFFF] placeholder:text-[#B1B1B1] dark:placeholder:text-[#7A7A7A] resize-none focus-visible:ring-[#008CFF] focus-visible:ring-offset-0"
               />
               <p className="text-xs text-[#737373] dark:text-[#7A7A7A] text-right">
                 {formData.note.length}/500

@@ -177,7 +177,7 @@ export default function SellerInformation({
 
         {/* Card */}
         <div className="flex flex-col flex-1 w-full min-w-0 order-2 lg:order-none">
-          <div className="bg-white dark:bg-[#191919] border border-[#E8E8E8] dark:border-[#424242] rounded-xl px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
+          <div className="bg-white dark:bg-background border border-[#E8E8E8] dark:border-[#424242] rounded-xl px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
             <h2 className="font-bold text-xl sm:text-2xl leading-7 tracking-[-0.3px] text-[#242424] dark:text-white mb-6">
               Contact information
             </h2>

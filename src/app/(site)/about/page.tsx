@@ -2,7 +2,7 @@ const About = () => {
   return (
     <div className="bg-white dark:bg-[#282828] overflow-x-hidden">
       {/* Section 1 */}
-      <section className="bg-[#E9E9E9] dark:bg-[#1F1F1F] px-4 py-12 sm:px-8 sm:py-16 lg:px-40 lg:py-28">
+      <section className="bg-[#E9E9E9] dark:bg-background px-4 py-12 sm:px-8 sm:py-16 lg:px-40 lg:py-28">
         <div className="max-w-7xl mx-auto flex flex-col-reverse lg:flex-row items-center justify-between gap-10 lg:gap-16">
           <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl text-[#070708] dark:text-[#FFFFFF]">
@@ -128,7 +128,7 @@ const About = () => {
       </section>
 
       {/* Section 5 */}
-      <section className="bg-[#F7F7F7] dark:bg-[#1F1F1F] px-4 py-12 sm:px-8 sm:py-16 lg:px-40 lg:py-24">
+      <section className="bg-[#F7F7F7] dark:bg-background px-4 py-12 sm:px-8 sm:py-16 lg:px-40 lg:py-24">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start justify-between gap-10 lg:gap-16">
           <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left">
             <button className="primary">-- Fast Pass</button>
