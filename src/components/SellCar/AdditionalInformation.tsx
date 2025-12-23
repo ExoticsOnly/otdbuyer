@@ -14,6 +14,7 @@ type Props = {
   isFirstStep: boolean;
   isLastStep: boolean;
   isDealerFlow?: boolean;
+  currentProgressStep?: number;
 };
 
 export default function AdditionalInformation({
@@ -22,6 +23,7 @@ export default function AdditionalInformation({
   onNext,
   onBack,
   isDealerFlow = false,
+  currentProgressStep = 5
 }: Props) {
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -90,10 +92,11 @@ export default function AdditionalInformation({
         {/* Progress Sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-[280px] flex-shrink-0 order-1 lg:order-none">
           <ProgressSidebar
-            currentStep={5}
+            currentStep={currentProgressStep}
             vehicleInfo={vehicleInfo}
             onEdit={onBack}
             isDealerFlow={isDealerFlow}
+            isGetInstantOfferFlow={formData.listingType === "instant_offer"}
           />
         </div>
 

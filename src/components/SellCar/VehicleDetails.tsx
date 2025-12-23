@@ -75,7 +75,7 @@ export default function VehicleDetails({
                 <div className="flex flex-col lg:flex-row justify-start items-stretch lg:items-start gap-4 sm:gap-6">
                     {/* Sidebar */}
                     <div className="w-full lg:w-[280px] lg:flex-shrink-0">
-                        <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} isDealerFlow={isDealerFlow} />
+                        <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} isDealerFlow={isDealerFlow} isGetInstantOfferFlow={formData.listingType === "instant_offer"} />
                     </div>
 
                     {/* Form panel */}

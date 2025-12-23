@@ -1,7 +1,9 @@
 "use client";
 
 import AdditionalInformation from "@/components/SellCar/AdditionalInformation";
+import AgreeToTerms from "@/components/SellCar/AgreeToTerms";
 import ChooseListingType from "@/components/SellCar/ChooseListingType";
+import OfferGenerated from "@/components/SellCar/OfferGenerated";
 import OutTheDoorPrice from "@/components/SellCar/OutTheDoorPrice";
 import PaymentSuccess from "@/components/SellCar/PaymentSuccess";
 import PricingPayment from "@/components/SellCar/PricingPayment";
@@ -14,7 +16,7 @@ import VehicleEntry from "@/components/SellCar/VehicleEntry";
 import VehicleHistory from "@/components/SellCar/VehicleHistory";
 import VinDecodedPreview from "@/components/SellCar/VinDecodedPreview";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 
 // Define the form data type
 export type VehicleFormData = {
@@ -34,12 +36,11 @@ export type VehicleFormData = {
     licensePlate?: string;
     licenseState?: string;
 
-    listingPrice?: number;   // or string, but number is easier to use
-    otdPrice?: number;       // or string
+    listingPrice?: number;
+    otdPrice?: number;
     taxes?: number;
     registrationFees?: number;
     dealerFees?: number;
-
 
     // Step 4: Color & Options
     exteriorColor?: string;
@@ -56,7 +57,7 @@ export type VehicleFormData = {
 
     contactName?: string;
     contactPhone?: string;
-    vehicleLocation?: string; // ZIP code
+    vehicleLocation?: string;
 
     // Step 6: Vehicle Condition
     exteriorCondition?: {
@@ -89,8 +90,7 @@ export type VehicleFormData = {
     hasTireIssues?: boolean;
     hasWheelIssues?: boolean;
 
-    // Step 8: Photos - Note: File objects are NOT stored here
-    // They are stored separately in fileStorageRef
+    // Step 8: Photos
     photos?: string[];
 
     selectedPriceId?: string;
@@ -107,13 +107,14 @@ export type VehicleFormData = {
     plantCountry?: string;
     steering?: string;
 
-    // raw NHTSA rows for debugging/preview
+    agreedToTerms?: boolean;
+    generatedOffer?: number;
     vinDecodedRaw?: any[];
 };
 
 const STORAGE_KEY = "vehicle_form_data";
 
-const STEPS = [
+const ADD_NEW_LISTING_STEP = [
     { id: 1, name: "listing-type", component: ChooseListingType },
     { id: 2, name: "vehicle-entry", component: VehicleEntry },
     { id: 3, name: "vin-preview", component: VinDecodedPreview },
@@ -126,6 +127,19 @@ const STEPS = [
     { id: 10, name: "seller-information", component: SellerInformation },
     { id: 11, name: "set-price", component: OutTheDoorPrice },
     { id: 12, name: "payment-success", component: PaymentSuccess },
+];
+
+const GET_INSTANT_OFFER_STEPS = [
+    { id: 1, name: "listing-type", component: ChooseListingType },
+    { id: 2, name: "vehicle-entry", component: VehicleEntry },
+    { id: 3, name: "vin-preview", component: VinDecodedPreview },
+    { id: 4, name: "vehicle-details", component: VehicleDetails },
+    { id: 5, name: "color-options", component: VehicleColorOptions },
+    { id: 6, name: "vehicle-history", component: VehicleHistory },
+    { id: 7, name: "vehicle-condition", component: VehicleCondition },
+    { id: 8, name: "additional-info", component: AdditionalInformation },
+    { id: 9, name: "agree-to-terms", component: AgreeToTerms },
+    { id: 10, name: "offer-generated", component: OfferGenerated },
 ];
 
 export default function SellYouCarClient() {
@@ -143,6 +157,16 @@ export default function SellYouCarClient() {
     const currentStepParam = searchParams.get("step");
     const currentStep = currentStepParam ? parseInt(currentStepParam) : 1;
 
+    // ✅ Use useMemo to dynamically determine STEPS based on listingType
+    const STEPS = useMemo(() => {
+        return formData.listingType === "instant_offer" 
+            ? GET_INSTANT_OFFER_STEPS 
+            : ADD_NEW_LISTING_STEP;
+    }, [formData.listingType]);
+
+    console.log("STEPS", STEPS);
+    console.log("FormData listingType:", formData.listingType);
+
     // Load form data from sessionStorage on mount
     useEffect(() => {
         const savedData = sessionStorage.getItem(STORAGE_KEY);
@@ -157,7 +181,6 @@ export default function SellYouCarClient() {
     }, []);
 
     // Save form data to sessionStorage whenever it changes
-    // Note: File objects are stored separately in fileStorageRef
     useEffect(() => {
         if (!isLoading) {
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
@@ -231,16 +254,31 @@ export default function SellYouCarClient() {
         isLastStep: currentStep === STEPS.length,
     };
 
-    // Add file-specific props for UploadPhoto
-    if (currentStep === 9) {
+    // Add file-specific props for UploadPhoto (step 9 in ADD_NEW_LISTING flow)
+    if (formData.listingType === "list_for_sale" && currentStep === 9) {
         componentProps.photoFiles = fileStorageRef.current;
         componentProps.updateFiles = updateFiles;
     }
 
     return (
-        <div className="max-w-5xl mx-auto px-4 py-15 my-20 ">
+        <div className="max-w-5xl mx-auto px-4 py-15 my-20">
             {/* Current step component */}
             <CurrentStepComponent {...componentProps} />
+
+            {/* Optional: Debug info - Remove in production */}
+            {/* {process.env.NODE_ENV === "development" && (
+                <div className="fixed bottom-4 right-4 bg-black/80 text-white p-4 rounded-lg text-xs z-50">
+                    <div>Flow: {formData.listingType || "not selected"}</div>
+                    <div>Step: {currentStep} / {STEPS.length}</div>
+                    <div>Current: {STEPS[currentStep - 1]?.name}</div>
+                    <button
+                        onClick={clearFormData}
+                        className="mt-2 px-3 py-1 bg-red-500 rounded text-white"
+                    >
+                        Reset Form
+                    </button>
+                </div>
+            )} */}
         </div>
     );
 }

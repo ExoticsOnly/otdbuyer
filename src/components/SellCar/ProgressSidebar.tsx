@@ -20,7 +20,18 @@ type Props = {
   };
   onEdit?: () => void;
   isDealerFlow?: boolean;
+  isGetInstantOfferFlow?: boolean;
 };
+
+const INTSTANT_OFFER_FLOW_STEPS: Step[] = [
+  { label: "Vehicle Details", stepNumber: 1 },
+  { label: "Vehicle Color & Options", stepNumber: 2 },
+  { label: "Vehicle History", stepNumber: 3 },
+  { label: "Vehicle Condition", stepNumber: 4 },
+  { label: "Additional Information", stepNumber: 5 },
+  { label: "Agree To Terms", stepNumber: 6 },
+  { label: "OutTheDoor Offer", stepNumber: 7 },
+];
 
 const PRIVATE_STEPS: Step[] = [
   { label: "Vehicle Details", stepNumber: 1 },
@@ -48,6 +59,7 @@ export default function ProgressSidebar({
   vehicleInfo,
   onEdit,
   isDealerFlow = false,
+  isGetInstantOfferFlow = false,
 }: Props) {
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -55,7 +67,7 @@ export default function ProgressSidebar({
   useEffect(() => setMounted(true), []);
   const isDark = mounted && resolvedTheme === "dark";
 
-  const STEPS = isDealerFlow ? DEALER_STEPS : PRIVATE_STEPS;
+  const STEPS = isGetInstantOfferFlow ? INTSTANT_OFFER_FLOW_STEPS : isDealerFlow ? DEALER_STEPS : PRIVATE_STEPS;
 
   const current = useMemo(() => {
     return STEPS.find((s) => s.stepNumber === currentStep) ?? STEPS[0];

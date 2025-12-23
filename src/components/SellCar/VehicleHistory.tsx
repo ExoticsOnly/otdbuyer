@@ -91,6 +91,7 @@ export default function VehicleHistory({
             vehicleInfo={vehicleInfo}
             onEdit={onBack}
             isDealerFlow={isDealerFlow}
+            isGetInstantOfferFlow={formData.listingType === "instant_offer"}
           />
         </div>
 
