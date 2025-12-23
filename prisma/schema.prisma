@@ -213,6 +213,8 @@ model CarListing {
   taxes             Float?
   registrationFees  Float?
 
+  isInstantOffer Boolean? @default(false)  // NEW COLUMN
+
   stripeSessionId String? @unique
   stripePriceId   String?
   paymentStatus   String? @default("pending")
@@ -231,7 +233,6 @@ model CarListing {
 
   Leads Leads[]
 }
-
 
 
 model CarDetails {

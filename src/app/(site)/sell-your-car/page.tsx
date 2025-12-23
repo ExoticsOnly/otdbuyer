@@ -217,6 +217,10 @@ export default function SellYouCarClient() {
         }
     };
 
+    const handleFirstStep = () => {
+        goToStep(4)
+    }
+
     // Clear form data (optional, for testing or reset)
     const clearFormData = () => {
         sessionStorage.removeItem(STORAGE_KEY);
@@ -250,6 +254,7 @@ export default function SellYouCarClient() {
         updateFormData,
         onNext: handleNext,
         onBack: handleBack,
+        onFirstStep: handleFirstStep,
         isFirstStep: currentStep === 1,
         isLastStep: currentStep === STEPS.length,
     };
