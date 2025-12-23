@@ -201,7 +201,7 @@ ${companyName} Team
 
     // Send email
     await transporter.sendMail({
-      from: `Out The Door <noreply@leadcentral.io>`,
+      from: `Out The Door <noreply@outthedoor.ai>`,
       to: user.email,
       subject: `Email Verification Code - ${companyName}`,
       text: textContent,

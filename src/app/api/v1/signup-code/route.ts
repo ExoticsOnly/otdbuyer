@@ -33,7 +33,7 @@ Your email code is: ${tempPassword}
 `;
 
     const mailOptions = {
-      from: '"OutTheDoor" <noreply@leadcentral.io>', 
+      from: '"OutTheDoor" <noreply@outthedoor.ai>', 
       to: email, // recipient email address
       subject: "Email Code from OutTheDoor",
       text: body.replace(/<br\/>/g, "\n").replace(/<\/?b>/g, ""), // plain text version

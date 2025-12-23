@@ -227,8 +227,8 @@ export const followUpReminderTemplate = ({
     </div>
     
     <div class="footer">
-      <p>You're receiving this email because you scheduled a follow-up reminder on LeadCentral.</p>
-      <p>&copy; ${new Date().getFullYear()} LeadCentral. All rights reserved.</p>
+      <p>You're receiving this email because you scheduled a follow-up reminder on OutTheDoor.</p>
+      <p>&copy; ${new Date().getFullYear()} OutTheDoor. All rights reserved.</p>
     </div>
   </div>
 </body>

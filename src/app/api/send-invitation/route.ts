@@ -177,7 +177,7 @@ ${companyName} Team
 
     // Send email
     await transporter.sendMail({
-      from: '"OutTheDoor" <noreply@leadcentral.io>', // sender address
+      from: '"OutTheDoor" <noreply@outthedoor.ai>', // sender address
       to: email,
       subject: `Welcome to ${companyName} - Your Account Details`,
       text: textContent,
