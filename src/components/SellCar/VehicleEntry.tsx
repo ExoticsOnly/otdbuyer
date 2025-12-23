@@ -40,8 +40,9 @@ export default function VehicleEntry({
     }, []);
 
     const handleNext = async () => {
+        
         // Check listing limit before proceeding (only for VIN tab)
-        if (activeTab === "vin" && vin.length === 17) {
+        if (activeTab === "vin" && vin.length === 17 && formData.listingType !== "instant_offer") {
             setIsChecking(true);
 
             try {

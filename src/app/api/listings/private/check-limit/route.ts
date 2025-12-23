@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
     const listingCount = await prisma.carListing.count({
       where: {
         userId: user.id,
+        status: "published"
       },
     });
 
