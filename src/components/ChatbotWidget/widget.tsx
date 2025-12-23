@@ -120,7 +120,7 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                     {/* Header omitted for brevity... */}
 
                     {/* Header */}
-                    <div className="flex items-center justify-between rounded-t-3xl bg-white p-4 dark:bg-slate-800">
+                    <div className="flex items-center justify-between rounded-t-3xl bg-white p-4 dark:bg-background">
                         <div className="flex items-center gap-3">
                             <div className="relative">
                                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-pink-400 text-white font-semibold">
