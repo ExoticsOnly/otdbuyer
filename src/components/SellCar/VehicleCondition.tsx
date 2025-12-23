@@ -211,6 +211,7 @@ export default function VehicleCondition({
             vehicleInfo={vehicleInfo}
             onEdit={onBack}
             isDealerFlow={isDealerFlow}
+            isGetInstantOfferFlow={formData.listingType === "instant_offer"}
           />
         </div>
 

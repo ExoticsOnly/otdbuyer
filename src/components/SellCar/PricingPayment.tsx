@@ -119,7 +119,7 @@ export default function PricingPayment({
             <div className="flex flex-row justify-start items-start gap-8 w-full max-w-[1400px] mx-auto">
                 {/* Progress Sidebar */}
                 <div className="w-[280px] flex-shrink-0">
-                    <ProgressSidebar currentStep={12} vehicleInfo={vehicleInfo} />
+                    <ProgressSidebar currentStep={12} vehicleInfo={vehicleInfo} isGetInstantOfferFlow={formData.listingType === "instant_offer"} />
                 </div>
 
                 {/* Main column */}

@@ -156,7 +156,7 @@ export default function VehicleColorOptions({
       <div className="flex w-full mx-auto bg-white dark:bg-[#070708] rounded-xl max-w-6xl flex-col lg:flex-row justify-center items-start p-4 sm:p-5 gap-4 sm:gap-6">
         {/* Progress sidebar: top on mobile, left on desktop */}
         <div className="w-full lg:w-auto order-1 lg:order-none">
-          <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={onBack} isDealerFlow={isDealerFlow} />
+          <ProgressSidebar currentStep={2} vehicleInfo={vehicleInfo} onEdit={onBack} isDealerFlow={isDealerFlow} isGetInstantOfferFlow={formData.listingType === "instant_offer"} />
         </div>
 
         <div

@@ -24,6 +24,7 @@ type VehicleFormData = {
     licensePlate?: string;
     photos?: string[];
     vinDecodedRaw?: { Variable: string; Value: string | null }[];
+    agreedToTerms?: boolean;
 };
 
 type Props = {

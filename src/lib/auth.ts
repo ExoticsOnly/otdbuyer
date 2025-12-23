@@ -10,6 +10,7 @@ export interface AuthContext {
   email: string;
   companyId: number;
   role?: string;
+  name?: string;
 }
 
 export async function getAuthContext(req: NextRequest): Promise<AuthContext> {
@@ -31,12 +32,14 @@ export async function getAuthContext(req: NextRequest): Promise<AuthContext> {
     const email = session.user.email || "";
     const companyId = ((session.user as any).companyId as number) || 0;
     const role = ((session.user as any).role as string) || "";
+    const name = ((session.user as any).name as string) || "";
 
     return {
       id,
       email,
       companyId,
       role,
+      name
     };
   } catch (err) {
     console.error("getAuthContext (NextAuth) failed:", err);

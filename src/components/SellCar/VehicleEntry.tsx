@@ -109,14 +109,14 @@ export default function VehicleEntry({
                             className={`font-bold text-[24px] leading-[32px] tracking-[-0.4px] ${isDark ? "text-white" : "text-[#2E2E2E]"
                                 }`}
                         >
-                            {activeTab === "license" ? "Get Instant Offer" : "List Your Car For Sale"}
+                            {formData.listingType === "instant_offer" ? "Get Instant Offer" : "List Your Car For Sale"}
                         </h1>
                         <p
                             className={`font-normal text-[16px] leading-[24px] tracking-[-0.2px] ${isDark ? "text-[#EBEBF5]/60" : "text-[#424242]"
                                 }`}
                         >
                             The goal is to{" "}
-                            {activeTab === "license"
+                            {formData.listingType === "instant_offer"
                                 ? "allow users to instantly receive a price offer for their car"
                                 : "enable users to create a listing for their car, making it visible to potential buyers on the platform"}
                             .
