@@ -7,7 +7,7 @@ const prisma = new PrismaClient();
 export async function GET() {
   try {
     const listings = await prisma.carListing.findMany({
-      where: { status: "published" },
+      where: { status: "published", isInstantOffer: false },
       orderBy: { dateAdded: "desc" },
       include: {
         user: {

@@ -39,6 +39,7 @@ export async function getListings({
 
     let whereClause: any = {
       // status: "published",
+      isInstantOffer: false
     };
 
     // Filter by userId or companyId based on user role
