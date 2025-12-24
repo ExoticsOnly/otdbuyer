@@ -450,7 +450,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
                 <Badge
                   variant="secondary"
-                  className="bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-sm font-medium"
+                  className="bg-blue-50 dark:bg-blue-950/40 text-[#008CFF] dark:text-[#008CFF] border border-blue-200 dark:border-blue-800 text-sm font-medium"
                 >
                   {totalCount} Found
                 </Badge>

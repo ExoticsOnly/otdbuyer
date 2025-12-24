@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Search, SortAsc } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,7 @@ import ContactModal from "./components/ContactModal";
 import ScheduleModal from "./components/ScheduleModal";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
 import { useSession } from "next-auth/react";
+
 
 /* Icons from provided SVGs */
 const ContactIcon = () => (
@@ -82,6 +84,22 @@ const AssignIcon = () => (
     />
   </svg>
 );
+const MessageIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    xmlns="http://www.w3.org/2000/svg"
+    className="mr-0 sm:mr-2"
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M2 3.5C2 2.67157 2.67157 2 3.5 2H12.5C13.3284 2 14 2.67157 14 3.5V10.5C14 11.3284 13.3284 12 12.5 12H9.41421L6.20711 15.2071C5.81658 15.5976 5.18342 15.5976 4.79289 15.2071L4.58579 15H3.5C2.67157 15 2 14.3284 2 13.5V3.5ZM3.5 3C3.22386 3 3 3.22386 3 3.5V13.5C3 13.7761 3.22386 14 3.5 14H5C5.26522 14 5.51957 14.1054 5.70711 14.2929L8 16.5858L10.2929 14.2929C10.4804 14.1054 10.7348 14 11 14H12.5C12.7761 14 13 13.7761 13 13.5V3.5C13 3.22386 12.7761 3 12.5 3H3.5Z"
+      className="fill-[#737373] dark:fill-[#E5E7EB]"
+    />
+  </svg>
+);
 
 const getColumnMap = (userRole: string) => {
   const baseColumns: any = {
@@ -112,7 +130,6 @@ const getColumnOrder = (userRole: string) => {
   return [...baseOrder, "status"];
 };
 
-// ✅ Helper function to format type
 const formatType = (type?: string | null) => {
   if (!type) return "—";
   if (type === "FAST_PASS") return "Fast Pass";
@@ -121,9 +138,12 @@ const formatType = (type?: string | null) => {
 };
 
 const Leads = () => {
+  const router = useRouter();
+
   const [activeRow, setActiveRow] = useState<any>(undefined);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showContactModal, setShowContactModal] = useState(false);
 
   const leads = useAppSelector((state) => state.leads);
   const { users } = useAppSelector((state) => state.users);
@@ -134,26 +154,22 @@ const Leads = () => {
   const [paginateTo, setPaginateTo] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [searchKeys, setSearchKeys] = useState<string[]>(Object.keys(searchMap));
+  const [searchKeys] = useState<string[]>(Object.keys(searchMap));
   const [sortBy, setSortBy] = useState<Record<string, string | undefined>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
-  const [showContactModal, setShowContactModal] = useState(false);
-
-  // selection state
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   const isSingleSelection = selectedIds.size === 1;
 
   const { data: session } = useSession();
   const userRole = session?.user?.role || "";
 
-  // ✅ Get dynamic columns based on role
   const columnMap = getColumnMap(userRole);
   const columnOrder = getColumnOrder(userRole);
 
-  // debounce search
+  // Debounce search
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search);
@@ -184,14 +200,16 @@ const Leads = () => {
       const newDisplayData = leads.map((lead: any) => {
         const leadCopy: any = { ...lead };
 
-        // ✅ Add "assignedTo" field for display
-        if (lead.User) leadCopy.assignedTo = lead.User.name;
-        else leadCopy.assignedTo = "Unassigned";
+        // Add "assignedTo" field for display
+        if (lead.User?.name) {
+          leadCopy.assignedTo = lead.User.name;
+        } else {
+          leadCopy.assignedTo = "Unassigned";
+        }
 
-        // Keep userId for backward compatibility if needed
-        if (users) {
-          const userMatch = users.find((user: IUser) => lead.userId === user.id);
-          if (userMatch) leadCopy.userId = userMatch.name;
+        // Preserve CarListing data for messaging
+        if (lead.CarListing) {
+          leadCopy.CarListing = lead.CarListing;
         }
 
         return leadCopy;
@@ -200,6 +218,7 @@ const Leads = () => {
       setDisplayData(newDisplayData);
     }
   }, [leads, users]);
+
 
   useEffect(() => {
     if (paginateTo) setCurrentPage(paginateTo);
@@ -243,14 +262,14 @@ const Leads = () => {
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      const allIds = new Set(displayData.map((row: any) => row.id));
+      const allIds = new Set(displayData.map((row: any) => Number(row.id)));
       setSelectedIds(allIds);
     } else {
       setSelectedIds(new Set());
     }
   };
 
-  const handleSelectRow = (id: string, checked: boolean) => {
+  const handleSelectRow = (id: number, checked: boolean) => {
     const next = new Set(selectedIds);
     if (checked) next.add(id);
     else next.delete(id);
@@ -261,7 +280,7 @@ const Leads = () => {
 
   const getFirstSelectedRow = () => {
     const firstId = Array.from(selectedIds)[0];
-    return displayData.find((row: any) => row.id === firstId);
+    return displayData.find((row: any) => Number(row.id) === firstId);
   };
 
   const handleContact = () => {
@@ -285,6 +304,42 @@ const Leads = () => {
     setShowAssignModal(true);
   };
 
+  const handleMessage = async () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+
+    try {
+      // Check if lead has a listing attached
+      if (row.CarListing?.id) {
+        // Direct conversation creation with listingId
+        const response = await fetch('/api/conversations/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            listingId: row.CarListing.id,
+            leadId: row.id,
+            leadEmail: row.email,
+            leadName: row.name
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to create conversation');
+        }
+
+        const conversation = await response.json();
+        router.push(`/dealer/messages?conversation=${conversation.id}`);
+      } else {
+        // No listing attached - show error or modal to select listing
+        alert('This lead is not associated with a specific vehicle listing. Please associate it with a listing first.');
+      }
+    } catch (error) {
+      console.error('Failed to create conversation:', error);
+      alert('Failed to start conversation. Please try again.');
+    }
+  };
+
+
   return (
     <div className="space-y-4 mt-6">
       {/* Header bar */}
@@ -303,9 +358,21 @@ const Leads = () => {
 
           {/* Actions + Sort */}
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            {/* On mobile: allow horizontal scroll instead of squishing */}
             <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-gutter:stable] pb-1">
               <div className="flex items-center gap-2 flex-nowrap sm:flex-wrap">
+                {/* Message button - NEW */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!isSingleSelection}
+                  onClick={handleMessage}
+                  className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                >
+                  <MessageIcon />
+                  <span className="hidden sm:inline">Message</span>
+                </Button>
+
+                {/* Contact button */}
                 <Button
                   variant="outline"
                   size="sm"
@@ -317,6 +384,7 @@ const Leads = () => {
                   <span className="hidden sm:inline">Contact</span>
                 </Button>
 
+                {/* Follow Up button */}
                 <Button
                   variant="outline"
                   size="sm"
@@ -328,6 +396,7 @@ const Leads = () => {
                   <span className="hidden sm:inline">Follow Up</span>
                 </Button>
 
+                {/* Assign button - only for DEALER/ADMIN */}
                 {(userRole === "DEALER" || userRole === "ADMIN") && (
                   <Button
                     variant="outline"
@@ -395,7 +464,6 @@ const Leads = () => {
       {displayData.length > 0 && (
         <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
           <CardContent className="p-0">
-            {/* Mobile-safe horizontal scroll wrapper */}
             <div className="w-full overflow-x-auto">
               <Table className="min-w-[980px]">
                 <TableHeader>
@@ -416,7 +484,7 @@ const Leads = () => {
 
                 <TableBody>
                   {displayData.map((row: any, index: number) => {
-                    const isSelected = selectedIds.has(row.id);
+                    const isSelected = selectedIds.has(Number(row.id));
                     return (
                       <TableRow
                         key={row.id || index}
@@ -425,7 +493,7 @@ const Leads = () => {
                         <TableCell className="px-3 sm:px-6">
                           <CircularCheckbox
                             checked={isSelected}
-                            onCheckedChange={(checked: any) => handleSelectRow(row.id, checked)}
+                            onCheckedChange={(checked: any) => handleSelectRow(Number(row.id), checked)}
                           />
                         </TableCell>
 
@@ -434,15 +502,29 @@ const Leads = () => {
                             key={key}
                             className="whitespace-nowrap text-sm text-[#111827] py-3 px-3 sm:px-6 dark:text-white"
                           >
-                            {key === "type"
-                              ? formatType(row[key])
-                              : key === "status"
-                                ? renderStatusPill(row[key])
-                                : key === "assignedTo"
-                                  ? row[key] || "Unassigned"
-                                  : row[key] ?? "—"}
+                            {key === "type" ? (
+                              <div className="flex items-center gap-2">
+                                {formatType(row[key])}
+                                {/* Add indicator if lead has listing */}
+                                {/* {row.CarListing?.id && (
+                                  <span
+                                    className="inline-flex items-center justify-center w-5 h-5 text-xs bg-green-100 text-green-600 rounded-full dark:bg-green-900 dark:text-green-300"
+                                    title="Has associated listing"
+                                  >
+                                    🚗
+                                  </span>
+                                )} */}
+                              </div>
+                            ) : key === "status" ? (
+                              renderStatusPill(row[key])
+                            ) : key === "assignedTo" ? (
+                              row[key] || "Unassigned"
+                            ) : (
+                              row[key] ?? "—"
+                            )}
                           </TableCell>
                         ))}
+
                       </TableRow>
                     );
                   })}
@@ -494,6 +576,7 @@ const Leads = () => {
         </Card>
       )}
 
+      {/* Modals */}
       {showContactModal && <ContactModal row={activeRow} setShowContactModal={setShowContactModal} />}
       {showAssignModal && (
         <AssignModal row={activeRow} setShowAssignModal={setShowAssignModal} users={users} />

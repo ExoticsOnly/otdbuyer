@@ -1,7 +1,7 @@
 datasource db {
   provider          = "postgresql"
   url               = env("DATABASE_URL")
-  shadowDatabaseUrl = env("SHADOW_DATABASE_URL") // Only needed when using a cloud provider that doesn't support the creation of new databases, like Heroku. Learn more: https://pris.ly/d/migrate-shadow
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
 }
 
 generator client {
@@ -10,7 +10,6 @@ generator client {
 
 ///////////////////////
 // Accounts and Auth
-
 
 model FollowUpReminder {
   id             String   @id @default(cuid())
@@ -27,7 +26,7 @@ model FollowUpReminder {
   followUpMethod String
   note           String?  @db.Text
   
-  status         String   @default("PENDING") // PENDING, SENT, CANCELLED, FAILED
+  status         String   @default("PENDING")
   sentAt         DateTime?
   failureReason  String?
   
@@ -38,7 +37,6 @@ model FollowUpReminder {
   @@index([leadId])
   @@index([followUpDate, status])
 }
-
 
 model Account {
   id                String  @id @default(cuid())
@@ -115,9 +113,18 @@ model User {
   whatsappBusinessNumber String?    
   Company               Company?     @relation(fields: [companyId], references: [id])
   companyId             Int?
-  leads                 Leads[]
+  
+  // Leads - two types of relations
+  dealerLeads           Leads[]      @relation("DealerLeads")   // Leads assigned to this dealer
+  buyerLeads            Leads[]      @relation("BuyerLeads")    // Leads created by this buyer
+  
   carListings           CarListing[]
-  followUpReminders FollowUpReminder[]
+  followUpReminders     FollowUpReminder[]
+  
+  // Messaging relations
+  buyerConversations    Conversation[] @relation("BuyerConversations")
+  dealerConversations   Conversation[] @relation("DealerConversations")
+  sentMessages          Message[]
 }
 
 
@@ -136,7 +143,6 @@ model Company {
   id                  Int          @id @default(autoincrement())
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
-  //
   brands              Json?
   dealerType          String?
   email               String?
@@ -213,7 +219,7 @@ model CarListing {
   taxes             Float?
   registrationFees  Float?
 
-  isInstantOffer Boolean? @default(false)  // NEW COLUMN
+  isInstantOffer Boolean? @default(false)
 
   stripeSessionId String? @unique
   stripePriceId   String?
@@ -229,26 +235,24 @@ model CarListing {
   companyId Int? 
   Company   Company? @relation(fields: [companyId], references: [id])
 
-  carDetails CarDetails? @relation("CarListingToDetails")
-
-  Leads Leads[]
+  carDetails    CarDetails?    @relation("CarListingToDetails")
+  Leads         Leads[]
+  
+  // NEW: Messaging relation
+  conversations Conversation[]
 }
-
 
 model CarDetails {
   id                            Int        @id @default(autoincrement())
-  // color options
   exteriorColor                 String?
   interiorColor                 String?
   package                       String[]
-  // history
   title                         String?
   ownershipOutright             Boolean?
   ownershipFinancing            Json?
   priorAccident                 Boolean?
   priorStolen                   Boolean?
   priorRepaint                  Boolean?
-  // condition
   minorPanelDamage              Boolean?
   minorPanelDamageDetails       Json?
   significantPanelDamage        Boolean?
@@ -267,14 +271,12 @@ model CarDetails {
   mechanicalIssues              Boolean?
   fluidLeaks                    Boolean?
   aftermarketParts              Boolean?
-  // additional information
   keyCount                      Int?
   openRecall                    String?
   lastTireReplacement           String?
   tireIssues                    Boolean?
   wheelIssues                   Boolean?
   s3Buckets                     String[]
-  // relation
   carListingId                  Int        @unique
   carListing                    CarListing @relation("CarListingToDetails", fields: [carListingId], references: [id], onDelete: Cascade)
 }
@@ -324,37 +326,47 @@ model Leads {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  // core lead info
-  type           LeadType           // e.g. CALL | MESSAGE | EMAIL | FAST_PASS
+  // Lead type and contact info
+  type           LeadType
   name           String
   email          String
   phone          String
 
-  // vehicle info (optional - populated from listing if available)
+  // Vehicle info
   year           Int?
   make           String?
   model          String?
 
-  // workflow fields
+  // Workflow fields
   priority       String?
-  status         String?            // e.g. "NEW" | "CONTACTED" | "IN_PROGRESS"
+  status         String?
   followupMethod String?
   followupDate   DateTime?
   note           String?
 
+  // Relations
   listingId      Int?
   CarListing     CarListing? @relation(fields: [listingId], references: [id])
 
-  // relations - at least one of companyId or userId should exist
   Company        Company? @relation(fields: [companyId], references: [id])
   companyId      Int?
 
-  User           User?    @relation(fields: [userId], references: [id])
+  // Dealer/Seller who owns this lead (assigned to)
+  User           User?    @relation("DealerLeads", fields: [userId], references: [id])
   userId         String?
+
+  // NEW: Buyer/Customer who created this lead
+  BuyerUser      User?    @relation("BuyerLeads", fields: [buyerUserId], references: [id])
+  buyerUserId    String?
 
   FastPassLead   FastPassLead?
   followUpReminders FollowUpReminder[]
+
+  @@index([userId])
+  @@index([buyerUserId])
+  @@index([listingId])
 }
+
 
 enum LeadType {
   CALL
@@ -363,27 +375,71 @@ enum LeadType {
   FAST_PASS
 }
 
-
 model FastPassLead {
   id                   Int      @id @default(autoincrement())
   createdAt            DateTime @default(now())
 
-  // relation to Leads (1‑1)
   lead                 Leads    @relation(fields: [leadId], references: [id], onDelete: Cascade)
   leadId               Int      @unique
 
-  address              String            // yourAddress
-  license              String            // S3 link (driver license or ID)
+  address              String
+  license              String
   appointmentDateTime  DateTime
   hopeToPurchase       Boolean
-  cashOrCheck          Boolean           // true = cash, false = finance
+  cashOrCheck          Boolean
   havePreapprovedCheck Boolean
   coSigners            Boolean
   cosignerName         String?
   cosignerEmail        String?
   cosignerPhone        String?
   cosignerAddress      String?
-  cosignerLicense      String?          // optional S3 link if you add separate upload
+  cosignerLicense      String?
   addingToInsurance    Boolean
-  insuranceCardPicture String?          // S3 link
+  insuranceCardPicture String?
+}
+
+//////////////////
+// NEW: Messaging System
+
+model Conversation {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  // Buyer-Dealer relationship
+  buyerId   String
+  buyer     User      @relation("BuyerConversations", fields: [buyerId], references: [id], onDelete: Cascade)
+  
+  dealerId  String
+  dealer    User      @relation("DealerConversations", fields: [dealerId], references: [id], onDelete: Cascade)
+  
+  // Associated listing
+  listingId Int
+  listing   CarListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  
+  messages  Message[]
+  
+  @@unique([listingId, buyerId, dealerId])
+  @@index([buyerId])
+  @@index([dealerId])
+  @@index([listingId])
+  @@index([updatedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  createdAt      DateTime     @default(now())
+  
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  
+  content        String       @db.Text
+  isRead         Boolean      @default(false)
+  
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt])
 }

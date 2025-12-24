@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/libs/auth";
+import { getAuthContext } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
+    const authContext = await getAuthContext(request);
     const body = await request.json();
+    
     const {
       name,
       email,
@@ -56,6 +57,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Find or create buyer user account
+    let buyerUser = null;
+    if (email) {
+      buyerUser = await prisma.user.upsert({
+        where: { email: email },
+        update: {
+          name: name,
+          phone: phone || undefined,
+        },
+        create: {
+          email: email,
+          name: name,
+          phone: phone || null,
+          role: "USER",
+        },
+      });
+    }
+
     // Create lead in database
     const lead = await prisma.leads.create({
       data: {
@@ -78,6 +97,9 @@ export async function POST(request: NextRequest) {
         listingId: listingId ? parseInt(listingId) : null,
         companyId: finalCompanyId,
         userId: finalUserId,
+        
+        // NEW: Set buyer user ID
+        buyerUserId: buyerUser?.id ?? null,
       },
     });
 
@@ -93,4 +115,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

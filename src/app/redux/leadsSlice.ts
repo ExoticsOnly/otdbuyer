@@ -16,6 +16,9 @@ export interface ILead {
   updatedAt: string;
   userId?: string;
   year: number;
+  CarListing: {
+    id: number
+  }
 }
 
 const initialState: ILead[] = [];

@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
     // ✅ Add search filters with proper field type handling
     if (search && search.trim().length > 0) {
       const searchTerm = search.trim();
-      
+
       // Parse searchKeys or use defaults
       let searchKeys = ['name', 'email', 'phone', 'year', 'make', 'model', 'status', 'priority'];
       if (searchKeysParam) {
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
 
     // ✅ Parse sortBy - handle both JSON format and sortBy_ params
     let orderBy: any = { createdAt: "desc" };
-    
+
     const sortByKeys = Array.from(searchParams.keys()).filter(k => k.startsWith('sortBy_'));
     if (sortByKeys.length > 0) {
       orderBy = {};
@@ -149,6 +149,7 @@ export async function GET(req: NextRequest) {
           type: true,
           year: true,
           userId: true,
+          buyerUserId: true, // NEW
           User: {
             select: {
               id: true,
@@ -157,7 +158,21 @@ export async function GET(req: NextRequest) {
               role: true,
             },
           },
+          BuyerUser: { // NEW
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+            },
+          },
+          CarListing: {
+            select: {
+              id: true
+            }
+          }
         },
+
         skip: (currentPage - 1) * size,
         take: size,
       }),

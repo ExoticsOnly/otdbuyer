@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { uploadToS3 } from "@/lib/s3";
+import { getAuthContext } from "@/lib/auth";
 
 const BUCKET_NAME = process.env.S3_BUCKET_NAME ?? "";
 
 export async function POST(request: NextRequest) {
   try {
+    const authContext = await getAuthContext(request);
     const formData = await request.formData();
 
     const listingId = formData.get("listingId");
@@ -16,7 +18,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // FastPass core fields (strings from FE)
+    // FastPass core fields
     const yourName = String(formData.get("yourName") || "");
     const yourEmail = String(formData.get("yourEmail") || "");
     const yourPhone = String(formData.get("yourPhone") || "");
@@ -67,6 +69,24 @@ export async function POST(request: NextRequest) {
         { error: "Listing must have either companyId or userId" },
         { status: 400 }
       );
+    }
+
+    // Find or create buyer user account
+    let buyerUser = null;
+    if (yourEmail) {
+      buyerUser = await prisma.user.upsert({
+        where: { email: yourEmail },
+        update: {
+          name: yourName,
+          phone: yourPhone || undefined,
+        },
+        create: {
+          email: yourEmail,
+          name: yourName,
+          phone: yourPhone || null,
+          role: "USER",
+        },
+      });
     }
 
     // ---- S3 uploads ----
@@ -148,12 +168,10 @@ export async function POST(request: NextRequest) {
     let appointmentDateTime: Date | null = null;
 
     if (selectedDate && selectedTime) {
-      // selectedDate: "2025-11-28", selectedTime: "12:00"
       const isoString = `${selectedDate}T${selectedTime}:00`;
       const parsed = new Date(isoString);
       appointmentDateTime = isNaN(parsed.getTime()) ? null : parsed;
     }
-
 
     const result = await prisma.$transaction(async (tx) => {
       const lead = await tx.leads.create({
@@ -176,6 +194,8 @@ export async function POST(request: NextRequest) {
           listingId: listing.id,
           companyId: listing.companyId ?? null,
           userId: listing.userId ?? null,
+          
+          buyerUserId: buyerUser?.id ?? null,
         },
       });
 

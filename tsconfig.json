@@ -29,6 +29,6 @@
     "**/*.tsx",
     "middleware.ts",
     ".next/types/**/*.ts"
-, "src/components/Termly/TermlyCMP.tsx"  ],
+, "src/components/Termly/TermlyCMP.tsx", "src/components/Messages/ConversationList.Clienttsx"  ],
   "exclude": ["node_modules"]
 }
