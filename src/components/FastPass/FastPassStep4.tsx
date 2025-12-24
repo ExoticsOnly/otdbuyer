@@ -137,7 +137,7 @@ export default function FastPassStep4({
 
             {/* Description */}
             <p className="text-base font-medium leading-6 tracking-[-0.2px] text-[#424242] dark:text-[#D1D1D1]">
-              This is your out the door price please bring cash or certified casher check of this amount
+              This is your OutTheDoor price please bring cash or certified casher check of this amount
             </p>
 
             {/* Price Items */}

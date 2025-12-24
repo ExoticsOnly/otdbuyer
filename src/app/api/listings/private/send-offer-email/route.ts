@@ -351,14 +351,14 @@ export async function POST(req: NextRequest) {
 
               <p style="margin-top: 30px;">
                 Best regards,<br>
-                <strong>Out The Door Team</strong>
+                <strong>OutTheDoor Team</strong>
               </p>
             </div>
             
             <div class="footer">
               <p>This is an automated confirmation email.</p>
               <p>Reference: OTD-${listing.id.toString().padStart(6, '0')}</p>
-              <p>&copy; ${new Date().getFullYear()} Out The Door. All rights reserved.</p>
+              <p>&copy; ${new Date().getFullYear()} OutTheDoor. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -400,17 +400,17 @@ This offer is valid for 7 days or until you drive an additional 200 miles, which
 If you have any questions or need to make changes, please don't hesitate to contact us.
 
 Best regards,
-Out The Door Team
+OutTheDoor Team
 
 ---
 Reference: OTD-${listing.id.toString().padStart(6, '0')}
 This is an automated confirmation email.
-© ${new Date().getFullYear()} Out The Door. All rights reserved.
+© ${new Date().getFullYear()} OutTheDoor. All rights reserved.
     `;
 
         // Send email
         await transporter.sendMail({
-            from: `Out The Door <noreply@outthedoor.ai>`,
+            from: `OutTheDoor <noreply@outthedoor.ai>`,
             to: recipientEmail,
             subject: `Your Instant Cash Offer: ${formatCurrency(offer.offerAmount)} for ${vehicle.year} ${vehicle.make} ${vehicle.model}`,
             text: textContent,

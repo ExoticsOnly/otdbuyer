@@ -7,7 +7,7 @@ export async function POST(req: any) {
     const vehicleData = await req.json();
 
     // Build prompt
-    const prompt = `You are an expert automotive pricing analyst. Based on the following vehicle details, predict a fair market "Out The Door" (OTD) price in USD. The OTD price should include the vehicle price, taxes, fees, and other typical costs a buyer would pay.
+    const prompt = `You are an expert automotive pricing analyst. Based on the following vehicle details, predict a fair market "OutTheDoor" (OTD) price in USD. The OTD price should include the vehicle price, taxes, fees, and other typical costs a buyer would pay.
 
         Vehicle Details:
         - Year: ${vehicleData.year || "Unknown"}

@@ -6,7 +6,7 @@ const About = () => {
         <div className="max-w-7xl mx-auto flex flex-col-reverse lg:flex-row items-center justify-between gap-10 lg:gap-16">
           <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl text-[#070708] dark:text-[#FFFFFF]">
-              Get the Out The Door price
+              Get the OutTheDoor price
             </h1>
 
             <div className="h-4 sm:h-6" />
@@ -136,7 +136,7 @@ const About = () => {
             <div className="h-6" />
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl text-[#070708] dark:text-[#FFFFFF]">
-              A Faster, Simpler Way to Get Out the Door
+              A Faster, Simpler Way to Get OutTheDoor
             </h1>
 
             <div className="h-4 sm:h-6" />
