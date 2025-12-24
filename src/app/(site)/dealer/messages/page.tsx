@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, SortAsc } from "lucide-react";
+import { Search, SortAsc, MessageSquare } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,6 @@ const Messages = () => {
   }, []);
 
   useEffect(() => {
-    // Auto-select conversation from URL
     const conversationId = searchParams?.get('conversation');
     if (conversationId && conversations.length > 0) {
       const conv = conversations.find((c: any) => c.id === conversationId);
@@ -65,16 +64,16 @@ const Messages = () => {
     });
 
   return (
-    <div className="space-y-4 mt-6">
-      {/* Header bar */}
-      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
-        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-4 pb-4">
+    <div className="space-y-3 mt-4">
+      {/* Compact Header bar */}
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 p-3">
           {/* Search */}
           <div className="relative w-full sm:flex-1 sm:max-w-md">
-            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
             <Input
               placeholder="Search conversations..."
-              className="pl-11 h-11 rounded-none bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
+              className="pl-9 h-9 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#333333] dark:border-[#424242] dark:text-white dark:placeholder:text-[#B1B1B1]"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -85,16 +84,17 @@ const Messages = () => {
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
-                className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                size="sm"
+                className="h-9 rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#4B5563] px-3 flex items-center gap-1.5 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
               >
-                <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
-                <span className="hidden sm:inline">Sort By</span>
+                <SortAsc className="h-3.5 w-3.5 text-[#9CA3AF]" />
+                <span>Sort</span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 rounded-none border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
-              <div className="space-y-4">
-                <h4 className="font-medium text-sm text-[#111827] dark:text-white">Sort by</h4>
-                <div className="space-y-2">
+            <PopoverContent className="w-52 rounded-lg border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242] p-3">
+              <div className="space-y-3">
+                <h4 className="font-medium text-xs text-[#111827] dark:text-white">Sort by</h4>
+                <div className="space-y-1.5">
                   {sortOptions.map(({ type, value }) => (
                     <div key={value} className="flex items-center space-x-2">
                       <CircularCheckbox
@@ -108,7 +108,7 @@ const Messages = () => {
                       />
                       <label
                         htmlFor={value}
-                        className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
+                        className="text-xs font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
                       >
                         {value}
                       </label>
@@ -121,14 +121,17 @@ const Messages = () => {
         </CardContent>
       </Card>
 
-      {/* Messages Layout */}
-      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
+      {/* Compact Messages Layout */}
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
         <CardContent className="p-0">
-          <div className="flex h-[calc(100vh-200px)]">
+          <div className="flex h-[calc(100vh-180px)]">
             {/* Left Sidebar - Conversation List */}
-            <div className="w-[333px] flex flex-col bg-white dark:bg-[#282828] border-r dark:border-[#424242]">
-              <div className="p-4 border-b dark:border-[#424242]">
-                <h2 className="text-xl font-semibold dark:text-white">Conversations</h2>
+            <div className="w-[300px] flex flex-col bg-white dark:bg-[#282828] border-r dark:border-[#424242]">
+              <div className="px-3 py-2.5 border-b dark:border-[#424242]">
+                <h2 className="text-xl font-semibold dark:text-white">Messages</h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {filteredConversations.length} conversation{filteredConversations.length !== 1 ? 's' : ''}
+                </p>
               </div>
 
               <ConversationListClient
@@ -146,8 +149,10 @@ const Messages = () => {
                   onMessageSent={fetchConversations}
                 />
               ) : (
-                <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-                  Select a conversation to start messaging
+                <div className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
+                  <MessageSquare className="w-12 h-12 mb-3 text-gray-300 dark:text-gray-600" strokeWidth={1.5} />
+                  <p className="text-sm font-medium">Select a conversation</p>
+                  <p className="text-xs mt-1">Choose a conversation to start messaging</p>
                 </div>
               )}
             </div>

@@ -252,6 +252,7 @@ function ChatPageInner() {
 
                     <div className="w-full h-[160px] sm:h-[200px] rounded-[12px] sm:rounded-[14px] overflow-hidden bg-[#F3F4F6] dark:bg-muted">
                         {v.thumbnail ? (
+                            // <></>
                             <img
                                 src={v.thumbnail}
                                 alt={v.displayName}

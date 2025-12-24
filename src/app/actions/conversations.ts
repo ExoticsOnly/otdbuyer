@@ -164,7 +164,8 @@ export async function getAllConversations() {
           model: true,
           year: true,
           thumbnail: true,
-          otdPrice: true
+          otdPrice: true,
+          images: true
         }
       },
       buyer: {
