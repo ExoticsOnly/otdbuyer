@@ -116,7 +116,7 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
             </button>
 
             {isOpen && (
-                <div className="fixed bottom-24 right-6 z-50 flex h-[600px] w-[380px] flex-col rounded-3xl border border-gray-200 bg-[#F5F5F7] shadow-2xl transition-all duration-300 dark:border-gray-700 dark:bg-slate-900 md:w-[400px]">
+                <div className="fixed bottom-24 right-6 z-50 flex h-[600px] w-[380px] flex-col rounded-3xl border border-gray-200 bg-[#F5F5F7] shadow-2xl transition-all duration-300 dark:border-gray-700 dark:bg-background md:w-[400px]">
                     {/* Header omitted for brevity... */}
 
                     {/* Header */}
@@ -174,7 +174,7 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                                         <div
                                             className={`rounded-2xl px-4 py-2 ${message.sender === "user"
                                                     ? "bg-[#008CFF] text-white rounded-br-sm"
-                                                    : "bg-white text-gray-900 rounded-bl-sm dark:bg-slate-800 dark:text-white"
+                                                    : "bg-white text-gray-900 rounded-bl-sm dark:bg-[#191919] dark:text-white"
                                                 }`}
                                         >
                                             <p className="text-sm whitespace-pre-line">{message.text}</p>
@@ -205,7 +205,7 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                                 ref={!messages.length ? lastMessageRef : null}
                                 className="flex justify-start"
                             >
-                                <div className="rounded-2xl rounded-bl-sm bg-white px-4 py-3 dark:bg-slate-800">
+                                <div className="rounded-2xl rounded-bl-sm bg-white px-4 py-3 dark:bg-background">
                                     <div className="flex gap-1">
                                         <div
                                             className="h-2 w-2 rounded-full bg-gray-400 animate-bounce"
@@ -226,8 +226,8 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                     </div>
 
                     {/* Footer */}
-                    <div className="rounded-b-3xl bg-white p-4 dark:bg-slate-800">
-                        <div className="flex items-center gap-2 rounded-full bg-gray-100 px-2 py-2 dark:bg-slate-700">
+                    <div className="rounded-b-3xl bg-white p-4 dark:bg-background">
+                        <div className="flex items-center gap-2 rounded-full bg-gray-100 px-2 py-2 dark:bg-[#191919]">
                             <input
                                 type="text"
                                 value={inputValue}

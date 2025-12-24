@@ -4,7 +4,7 @@ import nodemailer from "nodemailer";
 import { getAuthContext } from "@/lib/auth";
 import { prisma } from "@/libs/prismaDb";
 
-// Configure Nodemailer transporter
+
 const transporter = nodemailer.createTransport({
     host: process.env.SMTP_SERVER,
     port: parseInt(process.env.SMTP_PORT || "587"),

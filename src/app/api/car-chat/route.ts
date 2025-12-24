@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     lastUserLower.includes("dealer phone") ||
     lastUserLower.includes("dealer email");
 
-  // If user explicitly asks how to contact the dealer → always show Connect button
+  // If user explicitly asks how to contact the dealer -> always show Connect button
   if (userAsksDealer) {
     return NextResponse.json({
       text: "You can contact the dealer directly using the Connect button below.",
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
       .join("\n") + "\n";
 
   const { text } = await generateText({
-    model: groq("llama-3.1-8b-instant"), // keep this model, just prompted better
+    model: groq("llama-3.1-8b-instant"),
     temperature: 0.3,
     prompt:
       carContext +
