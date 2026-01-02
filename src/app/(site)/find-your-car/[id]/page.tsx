@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import { getIndividualListing } from "./actions";
@@ -15,10 +17,9 @@ import {
 } from "@/components/ui/accordion";
 import { Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2, Minus, Plus } from "lucide-react";
 import ChatbotWidget from "@/components/ChatbotWidget/widget";
-
 import ContactSellerModal from "@/components/FindCar/ContactSellerModal";
-
 import FastPassModalManager from "@/components/FastPass/FastPassModalManager";
+import AuthModal from "@/components/Common/Modals/AuthModal";
 import { useSession } from "next-auth/react";
 
 export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
@@ -70,7 +71,9 @@ function IndividualListing({ data }: { data: any }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [showFastPassModal, setShowFastPassModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
+  const { data: session, status } = useSession();
 
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
@@ -94,6 +97,25 @@ function IndividualListing({ data }: { data: any }) {
   const handlePrevImage = () => {
     setCurrentImageIndex((prev) => (prev - 1 + (data?.images?.length || 1)) % (data?.images?.length || 1));
   };
+
+  // Handle opening contact modal with auth check
+  const handleContactClick = () => {
+    if (!session) {
+      setShowAuthModal(true);
+      return;
+    }
+    setIsContactModalOpen(true);
+  };
+
+  // Handle opening fast pass modal with auth check
+  const handleFastPassClick = () => {
+    if (!session) {
+      setShowAuthModal(true);
+      return;
+    }
+    setShowFastPassModal(true);
+  };
+
   return (
     <>
       <div className="min-h-screen bg-[#F9FAFB] overflow-x-hidden dark:bg-background pt-16 sm:mt-20 px-3 sm:px-4 md:px-8 lg:px-20 py-6 sm:py-10 lg:py-20">
@@ -152,7 +174,6 @@ function IndividualListing({ data }: { data: any }) {
                     <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                   </button>
 
-                  {/* KEY FIX: min-w-0 so this flex child can shrink instead of forcing page overflow */}
                   <div className="flex gap-2 sm:gap-3 flex-1 min-w-0 overflow-x-auto pb-1">
                     {data?.images?.slice(0, 10).map((img: string, idx: number) => (
                       <button
@@ -160,9 +181,9 @@ function IndividualListing({ data }: { data: any }) {
                         type="button"
                         onClick={() => setCurrentImageIndex(idx)}
                         className={`relative flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24
-  overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
-  border-0 bg-transparent
-  ${idx === currentImageIndex
+overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
+border-0 bg-transparent
+${idx === currentImageIndex
                             ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
                             : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
                           }`}
@@ -457,7 +478,7 @@ function IndividualListing({ data }: { data: any }) {
                     </div>
 
                     <button
-                      onClick={() => setIsContactModalOpen(true)}
+                      onClick={handleContactClick}
                       className="w-full sm:w-[220px] h-12 px-6 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] flex items-center justify-center transition-colors"
                     >
                       <span className="text-base font-medium leading-6 tracking-[-0.2px]">Connect</span>
@@ -521,7 +542,7 @@ function IndividualListing({ data }: { data: any }) {
                   </p>
 
                   <Button
-                    onClick={() => setShowFastPassModal(true)}
+                    onClick={handleFastPassClick}
                     className="w-full sm:w-[220px] h-12 bg-[#008CFF] hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base px-6 flex items-center justify-center gap-2"
                     style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "24px" }}
                   >
@@ -621,33 +642,41 @@ function IndividualListing({ data }: { data: any }) {
         </Dialog>
       )}
 
-      <ChatbotWidget listing={data} onConnectClick={() => setIsContactModalOpen(true)} />
+      <ChatbotWidget listing={data} onConnectClick={handleContactClick} />
 
-      <ContactSellerModal
-        isOpen={isContactModalOpen}
-        onClose={() => setIsContactModalOpen(false)}
-        dealerName={data?.dealerName}
-        listingId={data?.id}
-      />
+      {/* Auth Modal */}
+      {showAuthModal && <AuthModal />}
 
-      <FastPassModalManager
-        isOpen={showFastPassModal}
-        onClose={() => setShowFastPassModal(false)}
-        vehicleData={{
-          year: data?.year?.toString() || "2018",
-          make: data?.make || "Hyundai",
-          model: data?.model || "Elantra",
-          trim: data?.trim || "Limited 2.0L Sedan",
-          engine: data?.engine || "2.0L I4",
-          image: data?.thumbnail || data?.images?.[0] || "",
-        }}
-        listingId={data?.id}
-      />
+      {/* Contact Seller Modal - Only opens if authenticated */}
+      {session && (
+        <ContactSellerModal
+          isOpen={isContactModalOpen}
+          onClose={() => setIsContactModalOpen(false)}
+          dealerName={data?.dealerName}
+          listingId={data?.id}
+        />
+      )}
+
+      {/* Fast Pass Modal - Only opens if authenticated */}
+      {session && (
+        <FastPassModalManager
+          isOpen={showFastPassModal}
+          onClose={() => setShowFastPassModal(false)}
+          vehicleData={{
+            year: data?.year?.toString() || "2018",
+            make: data?.make || "Hyundai",
+            model: data?.model || "Elantra",
+            trim: data?.trim || "Limited 2.0L Sedan",
+            engine: data?.engine || "2.0L I4",
+            image: data?.thumbnail || data?.images?.[0] || "",
+          }}
+          listingId={data?.id}
+        />
+      )}
     </>
   );
-
-
 }
+
 
 // Finance Section Component with Tabs
 function FinanceSection({
@@ -669,7 +698,6 @@ function FinanceSection({
     </div>
   );
 }
-
 function CalculatorTab({
   listingPrice,
   otdPrice,
@@ -776,6 +804,91 @@ function CalculatorTab({
           />
         </div>
 
+        {/* Credit Score */}
+        <div className="flex flex-col items-start gap-3 w-full">
+          <label
+            className="text-sm sm:text-base font-medium text-[#424242] dark:text-[#D1D1D1]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+              letterSpacing: "-0.2px",
+              lineHeight: "24px",
+            }}
+          >
+            Credit Score
+          </label>
+
+          <select
+            value={creditScore}
+            onChange={(e) => setCreditScore(e.target.value)}
+            className="w-full h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base text-background dark:text-[#FFFFFF]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+              letterSpacing: "-0.16px",
+              lineHeight: "24px",
+            }}
+          >
+            <option value="excellent">Excellent (750+)</option>
+            <option value="good">Good (700-749)</option>
+            <option value="fair">Fair (650-699)</option>
+            <option value="rebuilding">Rebuilding (650 or less)</option>
+          </select>
+        </div>
+
+        {/* Loan Term */}
+        <div className="flex flex-col items-start gap-3 w-full">
+          <label
+            className="text-sm sm:text-base font-medium text-[#424242] dark:text-[#D1D1D1]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+              letterSpacing: "-0.2px",
+              lineHeight: "24px",
+            }}
+          >
+            Loan Term (Months)
+          </label>
+
+          <select
+            value={loanTerm}
+            onChange={(e) => setLoanTerm(Number(e.target.value))}
+            className="w-full h-[46px] px-[18px] sm:px-[22px] py-3 bg-white dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] rounded-lg text-base text-background dark:text-[#FFFFFF]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+              letterSpacing: "-0.16px",
+              lineHeight: "24px",
+            }}
+          >
+            <option value={36}>36 months</option>
+            <option value={48}>48 months</option>
+            <option value={60}>60 months</option>
+            <option value={72}>72 months</option>
+            <option value={84}>84 months</option>
+          </select>
+        </div>
+
+        {/* APR */}
+        <div className="flex justify-between items-start w-full gap-4">
+          <span
+            className="text-base sm:text-lg font-normal text-[#424242] dark:text-[#D1D1D1]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+              letterSpacing: "-0.2px",
+              lineHeight: "28px",
+            }}
+          >
+            APR
+          </span>
+          <span
+            className="text-base sm:text-lg font-medium text-[#424242] dark:text-[#FFFFFF]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+              letterSpacing: "-0.2px",
+              lineHeight: "28px",
+            }}
+          >
+            {apr.toFixed(1)}%
+          </span>
+        </div>
+
         {/* Total */}
         <div className="flex justify-between items-start w-full gap-4">
           <span
@@ -799,368 +912,63 @@ function CalculatorTab({
             ${Number.isFinite(monthlyPayment) ? monthlyPayment.toFixed(2) : "0.00"}
           </span>
         </div>
-
-        {/* Credit Score */}
-        <div className="flex flex-col items-start gap-4 w-full">
-          <label
-            className="text-sm sm:text-base font-medium text-[#424242] dark:text-[#D1D1D1]"
-            style={{
-              fontFamily: "Satoshi, sans-serif",
-              letterSpacing: "-0.2px",
-              lineHeight: "24px",
-            }}
-          >
-            Credit Score
-          </label>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
-            {[
-              { label: "Rebuilding", value: "rebuilding", range: "<640" },
-              { label: "Fair", value: "fair", range: "641-699" },
-              { label: "Good", value: "good", range: "700-749" },
-              { label: "Excellent", value: "excellent", range: "750-850" },
-            ].map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setCreditScore(option.value)}
-                className={`flex flex-col justify-center items-center h-[76px] sm:h-[80px] transition-all ${creditScore === option.value
-                    ? "bg-[#008CFF] border-none text-white"
-                    : "bg-[#F4F4F5] dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
-                  }`}
-              >
-                <div className="flex flex-col items-center p-0">
-                  <span
-                    className="text-xs font-bold"
-                    style={{ fontFamily: "Satoshi, sans-serif", lineHeight: "18px" }}
-                  >
-                    {option.label}
-                  </span>
-                  <span
-                    className="text-xs font-medium"
-                    style={{
-                      fontFamily: "Satoshi, sans-serif",
-                      letterSpacing: "-0.1px",
-                      lineHeight: "18px",
-                    }}
-                  >
-                    {option.range}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Loan Term */}
-        <div className="flex flex-col items-start gap-4 w-full">
-          <div className="flex justify-between items-center w-full">
-            <label
-              className="text-sm sm:text-base font-medium text-[#424242] dark:text-[#D1D1D1]"
-              style={{
-                fontFamily: "Satoshi, sans-serif",
-                letterSpacing: "-0.2px",
-                lineHeight: "24px",
-              }}
-            >
-              Loan Term
-            </label>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setLoanTerm((t) => Math.max(24, t - 12))}
-                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-background"
-                aria-label="Decrease loan term"
-              >
-                <ChevronLeft className="w-4 h-4 text-[#737373]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLoanTerm((t) => Math.min(84, t + 12))}
-                className="w-8 h-8 flex items-center justify-center rounded-md border border-[#E2E2E2] dark:border-[#4B4B4B] bg-white dark:bg-background"
-                aria-label="Increase loan term"
-              >
-                <ChevronRight className="w-4 h-4 text-[#737373]" />
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 w-full">
-            {[48, 60, 72].map((term) => (
-              <button
-                key={term}
-                type="button"
-                onClick={() => setLoanTerm(term)}
-                className={`flex justify-center items-center h-[64px] sm:h-[72px] transition-all ${loanTerm === term
-                    ? "bg-[#008CFF] border-none text-white"
-                    : "bg-[#F4F4F5] dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] text-[#424242] dark:text-[#D1D1D1]"
-                  }`}
-              >
-                <div className="flex flex-col items-center">
-                  <span
-                    className="text-xs font-bold"
-                    style={{ fontFamily: "Satoshi, sans-serif", lineHeight: "18px" }}
-                  >
-                    {term}
-                  </span>
-                  <span
-                    className="text-xs font-medium"
-                    style={{
-                      fontFamily: "Satoshi, sans-serif",
-                      letterSpacing: "-0.1px",
-                      lineHeight: "18px",
-                    }}
-                  >
-                    Months
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* CTA */}
-        <Button
-          type="button"
-          className="flex justify-center items-center w-full h-12 px-6 gap-2 bg-[#008CFF] hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base"
-          style={{
-            fontFamily: "Satoshi, sans-serif",
-            letterSpacing: "-0.2px",
-            lineHeight: "24px",
-          }}
-        >
-          Calculate
-        </Button>
       </div>
     </div>
-
   );
 }
 
 
 
-
 function PaymentBreakdownTab({ data }: { data: any }) {
-  const { data: session } = useSession();
-
-  const [downPayment, setDownPayment] = useState(2000);
-  const [tradeIn, setTradeIn] = useState(3000);
-  const [creditScore, setCreditScore] = useState("good");
-  const [loanTerm, setLoanTerm] = useState(60);
-
-  const getAPR = (score: string) => {
-    const aprMap: Record<string, number> = {
-      excellent: 4.5,
-      good: 5.5,
-      fair: 7.5,
-      rebuilding: 10.5,
-    };
-    return aprMap[score] ?? 5.5;
-  };
-
-  const apr = getAPR(creditScore);
-  const monthlyRate = apr / 100 / 12;
-
-  const dealerFees =
-    data?.dealerFees ??
-    // optional: if your session contains company fees
-    (session as any)?.user?.company?.fees ??
-    0;
-
-  const taxes = data?.taxes ?? 0;
-  const registrationFees = data?.registrationFees ?? 0;
-
-  const otdPrice =
-    data?.otdPrice ??
-    (data?.listingPrice ?? 0) + taxes + registrationFees + (dealerFees ?? 0);
-
-  const safeDownPayment = Math.max(0, downPayment);
-  const safeTradeIn = Math.max(0, tradeIn);
-
-  const loanBalance = Math.max(0, (otdPrice || 0) - safeDownPayment - safeTradeIn);
-
-  const monthlyPayment =
-    monthlyRate === 0
-      ? loanBalance / Math.max(1, loanTerm)
-      : (loanBalance * (monthlyRate * Math.pow(1 + monthlyRate, loanTerm))) /
-        (Math.pow(1 + monthlyRate, loanTerm) - 1);
-
-  const totalLoanInterest = monthlyPayment * loanTerm - loanBalance;
-  const totalFinancedCost = loanBalance + totalLoanInterest;
-
-  const Row = ({
-    label,
-    value,
-    bold = false,
-    shaded = false,
-  }: {
-    label: string;
-    value: React.ReactNode;
-    bold?: boolean;
-    shaded?: boolean;
-  }) => (
-    <div
-      className={[
-        "flex items-center justify-between gap-4 px-4",
-        shaded ? "py-2 bg-[#F4F4F5] dark:bg-background rounded" : "py-1",
-      ].join(" ")}
-    >
-      <span
-        className={`${bold ? "font-bold" : "font-normal"} text-sm sm:text-lg text-[#424242] dark:text-[#D1D1D1]`}
-      >
-        {label}
-      </span>
-      <span
-        className={`${bold ? "font-bold" : "font-normal"} text-sm sm:text-lg text-[#424242] dark:text-[#D1D1D1]`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-
   return (
-    <Card className="border border-[#E8E8E8] dark:border-[#424242] bg-white dark:bg-[#282828] rounded-xl">
-      <CardContent className="p-4 sm:p-6 lg:p-8">
-        <div className="flex flex-col gap-6">
-          <h3
-            className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-[#FFFFFF]"
-            style={{
-              fontFamily: "Satoshi, sans-serif",
-              letterSpacing: "-0.5px",
-              lineHeight: "30px",
-            }}
-          >
-            OutTheDoor Payment Breakdown
-          </h3>
+    <div className="bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] rounded-xl p-4 sm:p-6 lg:p-8">
+      <h3
+        className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-[#FFFFFF] mb-6"
+        style={{
+          fontFamily: "Satoshi, sans-serif",
+          letterSpacing: "-0.5px",
+          lineHeight: "30px",
+        }}
+      >
+        OutTheDoor Payment Breakdown
+      </h3>
 
-          {/* Quick inputs (used in math) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label className="text-sm text-[#424242] dark:text-[#D1D1D1]">Trade-In</label>
-              <input
-                type="number"
-                min={0}
-                value={tradeIn}
-                onChange={(e) => setTradeIn(Number(e.target.value))}
-                className="h-11 px-3 rounded-lg bg-white dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-sm text-[#424242] dark:text-[#D1D1D1]">Down Payment</label>
-              <input
-                type="number"
-                min={0}
-                value={downPayment}
-                onChange={(e) => setDownPayment(Number(e.target.value))}
-                className="h-11 px-3 rounded-lg bg-white dark:bg-background border border-[#E2E2E2] dark:border-[#4B4B4B] dark:text-[#FFFFFF]"
-              />
-            </div>
-          </div>
-
-          {/* Credit Score + Term (used in math) */}
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: "Rebuilding", value: "rebuilding" },
-                { label: "Fair", value: "fair" },
-                { label: "Good", value: "good" },
-                { label: "Excellent", value: "excellent" },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setCreditScore(opt.value)}
-                  className={`h-11 rounded-lg border transition-colors ${
-                    creditScore === opt.value
-                      ? "bg-[#008CFF] text-white border-transparent"
-                      : "bg-[#F4F4F5] dark:bg-background text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
-                  }`}
-                >
-                  <span className="text-sm font-medium">{opt.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              {[48, 60, 72].map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setLoanTerm(t)}
-                  className={`h-11 rounded-lg border transition-colors ${
-                    loanTerm === t
-                      ? "bg-[#008CFF] text-white border-transparent"
-                      : "bg-[#F4F4F5] dark:bg-background text-[#424242] dark:text-[#D1D1D1] border-[#E2E2E2] dark:border-[#4B4B4B]"
-                  }`}
-                >
-                  <span className="text-sm font-medium">{t} mo</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            {/* Section 1 */}
-            <div className="flex flex-col gap-2">
-              <Row label="Listing Price" value={`$${(data?.listingPrice ?? 0).toLocaleString()}`} bold shaded />
-              <Row label="Taxes" value={`$${(taxes ?? 0).toLocaleString()}`} />
-              <Row
-                label="Registration and Title Fees"
-                value={`$${(registrationFees ?? 0).toLocaleString()}`}
-              />
-              <Row label="Dealer Fees" value={`$${(dealerFees ?? 0).toLocaleString()}`} />
-            </div>
-
-            {/* Section 2 */}
-            <div className="flex flex-col gap-2">
-              <Row label="OutTheDoor Price" value={`$${(otdPrice ?? 0).toLocaleString()}`} bold shaded />
-              <Row label="Trade-In" value={`$${safeTradeIn.toLocaleString()}`} />
-              <Row label="Down Payment" value={`$${safeDownPayment.toLocaleString()}`} />
-            </div>
-
-            {/* Section 3 */}
-            <div className="flex flex-col gap-2">
-              <Row label="Loan Balance" value={`$${loanBalance.toLocaleString()}`} bold shaded />
-              <Row label="Term" value={`${loanTerm} months`} />
-              <Row label="APR" value={`${apr}%`} />
-              <Row
-                label="Total Loan Interest"
-                value={`$${Number.isFinite(totalLoanInterest) ? totalLoanInterest.toFixed(2) : "0.00"}`}
-              />
-            </div>
-
-            {/* Section 4 */}
-            <div className="flex flex-col gap-2">
-              <Row
-                label="OutTheDoor Financed Cost"
-                value={`$${Number.isFinite(totalFinancedCost) ? totalFinancedCost.toFixed(2) : "0.00"}`}
-                bold
-                shaded
-              />
-              <Row
-                label="Estimated Monthly Cost"
-                value={`$${Number.isFinite(monthlyPayment) ? monthlyPayment.toFixed(2) : "0.00"}`}
-                bold
-                shaded
-              />
-            </div>
-
-            <p
-              className="text-sm sm:text-lg font-normal text-[#64748B] dark:text-[#B1B1B1]"
-              style={{
-                fontFamily: "Satoshi, sans-serif",
-                letterSpacing: "-0.2px",
-                lineHeight: "28px",
-              }}
-            >
-              Prices are Estimates and may differ at time of purchase
-            </p>
-          </div>
+      <div className="space-y-4">
+        <div className="flex justify-between items-center p-3 bg-[#F4F4F5] dark:bg-background rounded">
+          <span className="font-medium text-[#292929] dark:text-[#FFFFFF]">Listing Price</span>
+          <span className="font-bold text-[#292929] dark:text-[#FFFFFF]">
+            ${data?.listingPrice?.toLocaleString()}
+          </span>
         </div>
-      </CardContent>
-    </Card>
+
+        <div className="flex justify-between items-center p-3">
+          <span className="text-[#64748B] dark:text-[#B1B1B1]">Taxes</span>
+          <span className="text-[#292929] dark:text-[#FFFFFF]">
+            ${data?.taxes?.toLocaleString() || "0"}
+          </span>
+        </div>
+
+        <div className="flex justify-between items-center p-3">
+          <span className="text-[#64748B] dark:text-[#B1B1B1]">Registration and Title Fees</span>
+          <span className="text-[#292929] dark:text-[#FFFFFF]">
+            ${data?.registrationFees?.toLocaleString() || "0"}
+          </span>
+        </div>
+
+        <div className="flex justify-between items-center p-3">
+          <span className="text-[#64748B] dark:text-[#B1B1B1]">Dealer Fees</span>
+          <span className="text-[#292929] dark:text-[#FFFFFF]">
+            ${data?.dealerFees?.toLocaleString() || "0"}
+          </span>
+        </div>
+
+        <div className="flex justify-between items-center p-3 bg-[#F4F4F5] dark:bg-background rounded mt-6">
+          <span className="font-medium text-[#292929] dark:text-[#FFFFFF]">OutTheDoor Price</span>
+          <span className="font-bold text-[#008CFF] text-lg">
+            ${data?.otdPrice?.toLocaleString()}
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
