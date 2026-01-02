@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, SortAsc, Bell } from "lucide-react";
+import { Search, SortAsc, Bell, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ const Messages = () => {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<Record<string, string>>({ updatedAt: 'desc' });
   const [filter, setFilter] = useState<'all' | 'buying' | 'selling'>('all');
+  const [showMobileChat, setShowMobileChat] = useState(false);
   const searchParams = useSearchParams();
   const { data: session } = useSession();
   
@@ -43,7 +44,7 @@ const Messages = () => {
       const conv = conversations.find((c: any) => c.id === conversationId);
       if (conv) {
         setSelectedConversation(conv);
-        // Mark as read when opening conversation
+        setShowMobileChat(true); // 📱 Show chat on mobile
         markAsRead(conversationId);
       }
     }
@@ -52,15 +53,29 @@ const Messages = () => {
   // Mark as read when selecting conversation
   const handleSelectConversation = (conv: any) => {
     setSelectedConversation(conv);
+    setShowMobileChat(true); // 📱 Show chat on mobile
     if (conv?.id) {
       markAsRead(conv.id);
     }
+  };
+
+  // 📱 Handle back button on mobile
+  const handleBackToList = () => {
+    setShowMobileChat(false);
   };
 
   const fetchConversations = async () => {
     try {
       const { data } = await getAllConversations();
       setConversations(data || []);
+      
+      // Update selected conversation if it exists in the new list
+      if (selectedConversation) {
+        const updatedConv = data?.find((c: any) => c.id === selectedConversation.id);
+        if (updatedConv) {
+          setSelectedConversation(updatedConv);
+        }
+      }
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
     }
@@ -100,21 +115,22 @@ const Messages = () => {
 
   return (
     <div className="space-y-4 mt-6">
-      {/* Header bar */}
-      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
-        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-4 pb-4">
-          {/* Search */}
-          <div className="relative w-full sm:flex-1 sm:max-w-md">
+      {/* Header bar - Hide on mobile when chat is open */}
+      <Card className={`border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242] ${showMobileChat ? 'hidden md:block' : ''}`}>
+        <CardContent className="flex flex-col gap-3 pt-4 pb-4">
+          {/* Search - Full width on mobile */}
+          <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
             <Input
               placeholder="Search conversations..."
-              className="pl-11 h-11 rounded-none bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
+              className="pl-11 h-11 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] text-sm dark:bg-[#282828] dark:border-[#737373] dark:text-white dark:placeholder:text-[#B1B1B1]"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Controls row */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2">
             {/* 🔔 Notification Badge */}
             {unreadCount.total > 0 && (
               <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
@@ -126,12 +142,12 @@ const Messages = () => {
             )}
 
             {/* Filter Tabs */}
-            <div className="flex gap-1 bg-[#F9FAFB] dark:bg-[#333333] p-1 rounded-lg">
+            <div className="flex gap-1 bg-[#F9FAFB] dark:bg-[#333333] p-1 rounded-lg flex-1 sm:flex-initial">
               <Button
                 variant={filter === 'all' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilter('all')}
-                className={`h-9 px-4 text-xs font-medium text-black dark:text-white relative ${
+                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium text-black dark:text-white relative ${
                   filter === 'all' 
                     ? 'bg-white dark:bg-[#424242] shadow-sm' 
                     : 'hover:bg-white/50 dark:hover:bg-[#424242]/50'
@@ -149,7 +165,7 @@ const Messages = () => {
                 variant={filter === 'buying' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilter('buying')}
-                className={`h-9 px-4 text-xs font-medium ${
+                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium ${
                   filter === 'buying' 
                     ? 'bg-white dark:bg-[#424242] shadow-sm' 
                     : 'hover:bg-white/50 dark:hover:bg-[#424242]/50'
@@ -161,7 +177,7 @@ const Messages = () => {
                 variant={filter === 'selling' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilter('selling')}
-                className={`h-9 px-4 text-xs font-medium ${
+                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium ${
                   filter === 'selling' 
                     ? 'bg-white dark:bg-[#424242] shadow-sm' 
                     : 'hover:bg-white/50 dark:hover:bg-[#424242]/50'
@@ -176,13 +192,13 @@ const Messages = () => {
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center justify-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
                 >
                   <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
-                  <span className="hidden sm:inline">Sort By</span>
+                  <span>Sort By</span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-64 rounded-none border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
+              <PopoverContent className="w-64 rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
                 <div className="space-y-4">
                   <h4 className="font-medium text-sm text-[#111827] dark:text-white">Sort by</h4>
                   <div className="space-y-2">
@@ -216,9 +232,16 @@ const Messages = () => {
       {/* Messages Layout */}
       <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
         <CardContent className="p-0">
-          <div className="flex h-[calc(100vh-200px)]">
+          <div className="flex h-[calc(100vh-200px)] md:h-[calc(100vh-250px)]">
             {/* Left Sidebar - Conversation List */}
-            <div className="w-[333px] flex flex-col bg-white dark:bg-[#282828] border-r dark:border-[#424242]">
+            <div className={`
+              ${showMobileChat ? 'hidden' : 'flex'} 
+              md:flex 
+              w-full md:w-[333px] 
+              flex-col 
+              bg-white dark:bg-[#282828] 
+              md:border-r dark:border-[#424242]
+            `}>
               <div className="p-4 border-b dark:border-[#424242]">
                 <h2 className="text-xl font-semibold dark:text-white">Messages</h2>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -238,15 +261,45 @@ const Messages = () => {
             </div>
 
             {/* Right Side - Chat Window */}
-            <div className="flex-1">
+            <div className={`
+              ${showMobileChat ? 'flex' : 'hidden'} 
+              md:flex 
+              flex-1 
+              flex-col
+            `}>
               {selectedConversation ? (
-                <ChatWindowClient
-                  conversation={selectedConversation}
-                  onMessageSent={handleMessageSent}
-                  currentUserId={session?.user?.id}
-                />
+                <>
+                  {/* 📱 Mobile Back Button */}
+                  <div className="md:hidden flex items-center gap-3 p-4 border-b border-[#E5E7EB] dark:border-[#424242] bg-white dark:bg-[#282828]">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={handleBackToList}
+                      className="h-10 w-10 rounded-full"
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </Button>
+                    <div className="flex-1">
+                      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                        {selectedConversation.buyerId === session?.user?.id 
+                          ? selectedConversation.dealer.name || selectedConversation.dealer.email
+                          : selectedConversation.buyer.name || selectedConversation.buyer.email
+                        }
+                      </h3>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {selectedConversation.listing.year} {selectedConversation.listing.make} {selectedConversation.listing.model}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <ChatWindowClient
+                    conversation={selectedConversation}
+                    onMessageSent={handleMessageSent}
+                    currentUserId={session?.user?.id}
+                  />
+                </>
               ) : (
-                <div className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
+                <div className="hidden md:flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
                   <svg
                     className="w-16 h-16 mb-4 text-gray-300 dark:text-gray-600"
                     fill="none"
