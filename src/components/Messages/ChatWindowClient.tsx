@@ -1,237 +1,188 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useState } from "react";
-import { Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { getConversationMessages, sendMessage } from "@/app/actions/conversations";
-import { useSession } from "next-auth/react";
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Send } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import Image from 'next/image';
 
-interface ChatWindowProps {
+interface ChatWindowClientProps {
   conversation: any;
   onMessageSent?: () => void;
+  currentUserId?: string;
 }
 
-export default function ChatWindowClient({ conversation, onMessageSent }: ChatWindowProps) {
-  const [messages, setMessages] = useState<any[]>([]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+export default function ChatWindowClient({ 
+  conversation, 
+  onMessageSent,
+  currentUserId
+}: ChatWindowClientProps) {
+  const [messages, setMessages] = useState(conversation.messages || []);
+  const [newMessage, setNewMessage] = useState('');
+  const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const lastMessageIdRef = useRef<string | null>(null);
-  const { data: session } = useSession();
+  const [isPolling, setIsPolling] = useState(true);
 
-  const isBuyer = conversation.buyerId === session?.user?.id;
-  const otherUser = isBuyer ? conversation.dealer : conversation.buyer;
-  const role = isBuyer ? 'Seller' : 'Buyer';
-
-  // Fetch messages initially
+  // 🆕 Update messages when conversation changes
   useEffect(() => {
-    fetchMessages();
-  }, [conversation.id]);
+    console.log('[ChatWindow] Conversation changed, updating messages');
+    setMessages(conversation.messages || []);
+  }, [conversation.id, conversation.messages]);
 
-  // Optimized polling with lastMessageId tracking
+  // 🆕 Poll for new messages every 5 seconds when chat is open
   useEffect(() => {
-    const poll = async () => {
+    if (!conversation?.id || !isPolling) return;
+
+    const pollMessages = async () => {
       try {
-        const { data: newMessages } = await getConversationMessages(conversation.id);
-        const lastMessageId = newMessages[newMessages.length - 1]?.id;
-        if (lastMessageId !== lastMessageIdRef.current) {
-          setMessages(newMessages);
-          lastMessageIdRef.current = lastMessageId;
+        console.log('[ChatWindow] Polling for new messages...');
+        const response = await fetch(`/api/conversations/${conversation.id}/messages`, {
+          cache: 'no-store'
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.messages && data.messages.length > messages.length) {
+            console.log('[ChatWindow] New messages detected:', data.messages.length);
+            setMessages(data.messages);
+            scrollToBottom();
+          }
         }
       } catch (error) {
-        console.error('Polling error:', error);
+        console.error('[ChatWindow] Error polling messages:', error);
       }
     };
 
-    poll();
-    pollingIntervalRef.current = setInterval(poll, 5000);
+    // Poll immediately and then every 5 seconds
+    pollMessages();
+    const interval = setInterval(pollMessages, 5000);
 
-    return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-    };
-  }, [conversation.id]);
+    return () => clearInterval(interval);
+  }, [conversation?.id, messages.length, isPolling]);
 
-  // Stop polling when tab is not visible
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        if (pollingIntervalRef.current) {
-          clearInterval(pollingIntervalRef.current);
-          pollingIntervalRef.current = null;
-        }
-      } else {
-        if (!pollingIntervalRef.current) {
-          const poll = async () => {
-            try {
-              const { data: newMessages } = await getConversationMessages(conversation.id);
-              const lastMessageId = newMessages[newMessages.length - 1]?.id;
-              if (lastMessageId !== lastMessageIdRef.current) {
-                setMessages(newMessages);
-                lastMessageIdRef.current = lastMessageId;
-              }
-            } catch (error) {
-              console.error('Polling error:', error);
-            }
-          };
-
-          poll();
-          pollingIntervalRef.current = setInterval(poll, 5000);
-        }
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [conversation.id]);
-
-  // Auto-scroll to bottom
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    scrollToBottom();
   }, [messages]);
 
-  const fetchMessages = async () => {
-    try {
-      const { data } = await getConversationMessages(conversation.id);
-      setMessages(data);
-      lastMessageIdRef.current = data[data.length - 1]?.id || null;
-    } catch (error) {
-      console.error('Failed to fetch messages:', error);
-    }
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSend = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  const handleSend = async () => {
+    if (!newMessage.trim() || sending) return;
 
-    setIsLoading(true);
     try {
-      const formData = new FormData();
-      formData.append('conversationId', conversation.id);
-      formData.append('message', input);
+      setSending(true);
+      console.log('[ChatWindow] Sending message...');
+      
+      const response = await fetch('/api/conversations/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          conversationId: conversation.id,
+          content: newMessage.trim()
+        })
+      });
 
-      await sendMessage(formData);
-      setInput("");
-      await fetchMessages();
-      onMessageSent?.();
+      if (response.ok) {
+        const sentMessage = await response.json();
+        console.log('[ChatWindow] Message sent successfully');
+        
+        // Add the new message optimistically
+        setMessages((prev: any) => [...prev, sentMessage]);
+        setNewMessage('');
+        
+        // Notify parent to refresh
+        onMessageSent?.();
+        
+        // Scroll to bottom
+        setTimeout(scrollToBottom, 100);
+      }
     } catch (error) {
-      console.error("Failed to send message:", error);
+      console.error('[ChatWindow] Error sending message:', error);
     } finally {
-      setIsLoading(false);
+      setSending(false);
     }
   };
 
-  const vehicleInfo = `${conversation.listing.year} ${conversation.listing.make} ${conversation.listing.model}`;
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const otherUser = conversation.buyerId === currentUserId 
+    ? conversation.dealer 
+    : conversation.buyer;
 
   return (
     <div className="flex flex-col h-full">
-      {/* Compact Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b dark:border-[#424242] bg-white dark:bg-[#282828]">
-        <div className="flex items-center flex-1 min-w-0 gap-3">
-          {conversation.listing.images?.length > 0 && (
-            <img
-              src={conversation.listing.images[0]}
-              alt={vehicleInfo}
-              className="w-14 h-14 rounded-lg object-cover flex-shrink-0"
-            />
-          )}
-
-          {/* Text container */}
-          <div className="min-w-0">
-            <h3 className="font-semibold text-lg dark:text-white truncate">
-              {vehicleInfo}
+      {/* Header */}
+      <div className="p-4 border-b border-[#E5E7EB] dark:border-[#424242] bg-white dark:bg-[#282828]">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden">
+            {otherUser.image ? (
+              <Image 
+                src={otherUser.image} 
+                alt={otherUser.name || ''} 
+                width={40}
+                height={40}
+                className="w-full h-full object-cover" 
+              />
+            ) : (
+              <span className="text-sm font-semibold text-white">
+                {otherUser.name?.[0]?.toUpperCase() || otherUser.email?.[0]?.toUpperCase() || '?'}
+              </span>
+            )}
+          </div>
+          <div className="flex-1">
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+              {otherUser.name || otherUser.email}
             </h3>
-
-            <div className="flex items-center gap-1.5 leading-none">
-              <p className="text-[10px] leading-none text-gray-500 dark:text-gray-400 truncate">
-                {role}: {otherUser.name || otherUser.email?.split("@")[0]}
-              </p>
-
-              {conversation.listing.otdPrice && (
-                <>
-                  <span className="text-[10px] leading-none text-gray-400">•</span>
-                  <p className="text-[10px] leading-none font-semibold text-green-600 dark:text-green-400">
-                    ${conversation.listing.otdPrice.toLocaleString()}
-                  </p>
-                </>
-              )}
-            </div>
-
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {conversation.listing.year} {conversation.listing.make} {conversation.listing.model}
+            </p>
           </div>
         </div>
-
-        <span
-          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ml-2 flex-shrink-0 ${isBuyer
-            ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-            : "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-            }`}
-        >
-          {isBuyer ? "🛒 Buying" : "💰 Selling"}
-        </span>
       </div>
 
-
-      {/* Compact Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50 dark:bg-[#1a1a1a]">
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-[#1a1a1a]">
         {messages.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-            <p className="text-sm">No messages yet. Start the conversation!</p>
+          <div className="flex items-center justify-center h-full">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              No messages yet. Start the conversation!
+            </p>
           </div>
         ) : (
-          messages.map((message) => {
-            const isCurrentUser = message.senderId === session?.user?.id;
-            const displayName = message.sender.email?.split('@')[0]?.toLowerCase() || 'User';
-
+          messages.map((message: any) => {
+            const isSender = message.senderId === currentUserId;
+            
             return (
               <div
                 key={message.id}
-                className={`flex ${isCurrentUser ? 'justify-end' : 'justify-start'}`}
+                className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}
               >
-                {!isCurrentUser && (
-                  <div className="w-8 h-8 rounded-full bg-[#EEF2FF] flex items-center justify-center mr-2 flex-shrink-0">
-                    <span className="text-xs font-bold text-[#008CFF]">
-                      {displayName.substring(0, 2).toUpperCase()}
-                    </span>
-                  </div>
-                )}
-
-                <div className={`flex flex-col max-w-md ${isCurrentUser ? 'items-end' : 'items-start'}`}>
-                  <div
-                    className={`px-3 py-2 rounded-2xl ${isCurrentUser
-                      ? 'bg-[#008CFF] text-white rounded-br-none'
-                      : 'bg-white dark:bg-[#2a2a2a] text-[#1a1a1a] dark:text-white rounded-bl-none shadow-sm'
-                      }`}
-                  >
-                    <p className="text-xs leading-relaxed">{message.content}</p>
-                  </div>
-                  <span className="text-[10px] text-[#B1B1B1] mt-0.5">
+                <div
+                  className={`max-w-[70%] rounded-2xl px-4 py-2 ${
+                    isSender
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-white dark:bg-[#282828] text-gray-900 dark:text-white border border-[#E5E7EB] dark:border-[#424242]'
+                  }`}
+                >
+                  <p className="text-sm whitespace-pre-wrap break-words">
+                    {message.content}
+                  </p>
+                  <p className={`text-xs mt-1 ${
+                    isSender ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'
+                  }`}>
                     {new Date(message.createdAt).toLocaleTimeString('en-US', {
-                      hour: '2-digit',
+                      hour: 'numeric',
                       minute: '2-digit'
                     })}
-                  </span>
+                  </p>
                 </div>
-
-                {isCurrentUser && (
-                  <div className="w-8 h-8 rounded-full bg-[#A6C4FF] ml-2 flex-shrink-0 overflow-hidden">
-                    {session?.user?.image ? (
-                      <img
-                        src={session.user.image}
-                        alt="You"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs font-bold text-white">
-                        {session?.user?.name?.substring(0, 2).toUpperCase() || 'ME'}
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             );
           })
@@ -239,35 +190,25 @@ export default function ChatWindowClient({ conversation, onMessageSent }: ChatWi
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Compact Input Area */}
-      <div className="p-3 bg-white dark:bg-[#282828] border-t dark:border-[#424242]">
-        <form onSubmit={handleSend}>
-          <div className="flex items-center gap-2 px-3 py-2 border border-[#E2E8F0] dark:border-[#424242] rounded-2xl shadow-sm bg-white dark:bg-[#333333]">
-            <Textarea
-              placeholder="Type your message..."
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSend(e as any);
-                }
-              }}
-              className="flex-1 border-none resize-none focus:outline-none focus-visible:ring-0 text-xs text-[#475569] dark:text-white dark:bg-[#333333] max-h-24 min-h-[28px] py-1 placeholder:text-gray-400"
-              rows={1}
-            />
-
-            <Button
-              type="submit"
-              disabled={!input.trim() || isLoading}
-              size="sm"
-              className="rounded-full bg-[#008CFF] hover:bg-[#0070CC] text-white px-4 h-7 text-xs flex-shrink-0"
-            >
-              {isLoading ? "..." : "Send"}
-              {!isLoading && <Send className="w-3 h-3 ml-1.5" />}
-            </Button>
-          </div>
-        </form>
+      {/* Input */}
+      <div className="p-4 border-t border-[#E5E7EB] dark:border-[#424242] bg-white dark:bg-[#282828]">
+        <div className="flex gap-2">
+          <Textarea
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="Type a message..."
+            className="flex-1 min-h-[44px] max-h-[120px] resize-none rounded-xl"
+            disabled={sending}
+          />
+          <Button
+            onClick={handleSend}
+            disabled={!newMessage.trim() || sending}
+            className="h-11 px-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

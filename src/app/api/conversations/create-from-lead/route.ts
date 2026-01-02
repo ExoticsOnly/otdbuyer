@@ -77,6 +77,18 @@ export async function POST(request: NextRequest) {
               select: { id: true, name: true, email: true, image: true }
             }
           }
+        },
+        _count: {
+          select: {
+            messages: {
+              where: {
+                isRead: false,
+                senderId: {
+                  not: authContext.id
+                }
+              }
+            }
+          }
         }
       }
     });
@@ -114,6 +126,18 @@ export async function POST(request: NextRequest) {
           include: {
             sender: {
               select: { id: true, name: true, email: true, image: true }
+            }
+          }
+        },
+        _count: {
+          select: {
+            messages: {
+              where: {
+                isRead: false,
+                senderId: {
+                  not: authContext.id
+                }
+              }
             }
           }
         }

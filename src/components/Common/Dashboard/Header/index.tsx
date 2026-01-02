@@ -33,7 +33,7 @@ export default function Header({ openSidebar, setOpenSidebar }: any) {
           <div className="flex-shrink-0">
             <ThemeToggler />
           </div>
-          {/* <Notifications role={session?.user?.role as string} /> */}
+         
           <AccountButton user={session?.user} company={session?.user?.company} />
         </div>
       </div>

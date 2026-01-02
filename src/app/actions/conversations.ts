@@ -30,7 +30,8 @@ export async function createOrGetConversation(listingId: number, leadId?: number
       make: true,
       model: true,
       year: true,
-      thumbnail: true
+      thumbnail: true,
+      otdPrice: true
     }
   });
 
@@ -84,7 +85,8 @@ export async function createOrGetConversation(listingId: number, leadId?: number
           model: true,
           year: true,
           thumbnail: true,
-          otdPrice: true
+          otdPrice: true,
+          images: true
         }
       },
       buyer: {
@@ -98,6 +100,18 @@ export async function createOrGetConversation(listingId: number, leadId?: number
         include: {
           sender: {
             select: { id: true, name: true, email: true, image: true }
+          }
+        }
+      },
+      _count: {
+        select: {
+          messages: {
+            where: {
+              isRead: false,
+              senderId: {
+                not: userId
+              }
+            }
           }
         }
       }
@@ -122,7 +136,8 @@ export async function createOrGetConversation(listingId: number, leadId?: number
           model: true,
           year: true,
           thumbnail: true,
-          otdPrice: true
+          otdPrice: true,
+          images: true
         }
       },
       buyer: {
@@ -138,11 +153,24 @@ export async function createOrGetConversation(listingId: number, leadId?: number
             select: { id: true, name: true, email: true, image: true }
           }
         }
+      },
+      _count: {
+        select: {
+          messages: {
+            where: {
+              isRead: false,
+              senderId: {
+                not: userId
+              }
+            }
+          }
+        }
       }
     }
   });
 
   revalidatePath('/dealer/messages');
+  revalidatePath('/messages');
   return newConversation;
 }
 
@@ -179,7 +207,19 @@ export async function getAllConversations() {
         take: 1,
         include: {
           sender: {
-            select: { id: true, name: true, email: true }
+            select: { id: true, name: true, email: true, image: true }
+          }
+        }
+      },
+      _count: {
+        select: {
+          messages: {
+            where: {
+              isRead: false,
+              senderId: {
+                not: userId
+              }
+            }
           }
         }
       }
@@ -200,6 +240,25 @@ export async function getConversationMessages(conversationId: string) {
         { buyerId: userId },
         { dealerId: userId }
       ]
+    },
+    include: {
+      listing: {
+        select: {
+          id: true,
+          make: true,
+          model: true,
+          year: true,
+          thumbnail: true,
+          otdPrice: true,
+          images: true
+        }
+      },
+      buyer: {
+        select: { id: true, name: true, email: true, image: true }
+      },
+      dealer: {
+        select: { id: true, name: true, email: true, image: true }
+      }
     }
   });
 
@@ -215,7 +274,7 @@ export async function getConversationMessages(conversationId: string) {
     }
   });
 
-  // Mark as read
+  // Mark all unread messages as read
   await prisma.message.updateMany({
     where: {
       conversationId,
@@ -225,7 +284,11 @@ export async function getConversationMessages(conversationId: string) {
     data: { isRead: true }
   });
 
-  return { data: messages };
+  // Revalidate to update unread counts
+  revalidatePath('/dealer/messages');
+  revalidatePath('/messages');
+
+  return { data: { conversation, messages } };
 }
 
 export async function sendMessage(formData: FormData) {
@@ -242,7 +305,8 @@ export async function sendMessage(formData: FormData) {
     data: {
       conversationId,
       senderId: userId,
-      content: content.trim()
+      content: content.trim(),
+      isRead: false // Explicitly set as unread
     },
     include: {
       sender: {
@@ -251,11 +315,169 @@ export async function sendMessage(formData: FormData) {
     }
   });
 
+  // Update conversation timestamp
   await prisma.conversation.update({
     where: { id: conversationId },
     data: { updatedAt: new Date() }
   });
 
   revalidatePath('/dealer/messages');
+  revalidatePath('/messages');
+  
   return { data: message };
+}
+
+// New action to get unread count for a specific user
+export async function getUnreadCount() {
+  const { userId } = await getSession();
+
+  const unreadCount = await prisma.message.count({
+    where: {
+      isRead: false,
+      senderId: {
+        not: userId
+      },
+      conversation: {
+        OR: [
+          { buyerId: userId },
+          { dealerId: userId }
+        ]
+      }
+    }
+  });
+
+  // Get unread count per conversation
+  const conversationsWithUnread = await prisma.conversation.findMany({
+    where: {
+      OR: [
+        { buyerId: userId },
+        { dealerId: userId }
+      ]
+    },
+    select: {
+      id: true,
+      _count: {
+        select: {
+          messages: {
+            where: {
+              isRead: false,
+              senderId: {
+                not: userId
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  const unreadByConversation = conversationsWithUnread.reduce((acc, conv) => {
+    if (conv._count.messages > 0) {
+      acc[conv.id] = conv._count.messages;
+    }
+    return acc;
+  }, {} as Record<string, number>);
+
+  return {
+    total: unreadCount,
+    byConversation: unreadByConversation
+  };
+}
+
+// New action to mark messages as read
+export async function markMessagesAsRead(conversationId: string) {
+  const { userId } = await getSession();
+
+  // Verify user is part of conversation
+  const conversation = await prisma.conversation.findFirst({
+    where: {
+      id: conversationId,
+      OR: [
+        { buyerId: userId },
+        { dealerId: userId }
+      ]
+    }
+  });
+
+  if (!conversation) {
+    return { error: 'Conversation not found' };
+  }
+
+  await prisma.message.updateMany({
+    where: {
+      conversationId,
+      senderId: {
+        not: userId
+      },
+      isRead: false
+    },
+    data: {
+      isRead: true
+    }
+  });
+
+  revalidatePath('/dealer/messages');
+  revalidatePath('/messages');
+
+  return { success: true };
+}
+
+// New action to get conversation by ID with all details
+export async function getConversationById(conversationId: string) {
+  const { userId } = await getSession();
+
+  const conversation = await prisma.conversation.findFirst({
+    where: {
+      id: conversationId,
+      OR: [
+        { buyerId: userId },
+        { dealerId: userId }
+      ]
+    },
+    include: {
+      listing: {
+        select: {
+          id: true,
+          make: true,
+          model: true,
+          year: true,
+          thumbnail: true,
+          otdPrice: true,
+          images: true
+        }
+      },
+      buyer: {
+        select: { id: true, name: true, email: true, image: true }
+      },
+      dealer: {
+        select: { id: true, name: true, email: true, image: true }
+      },
+      messages: {
+        orderBy: { createdAt: 'asc' },
+        include: {
+          sender: {
+            select: { id: true, name: true, email: true, image: true }
+          }
+        }
+      },
+      _count: {
+        select: {
+          messages: {
+            where: {
+              isRead: false,
+              senderId: {
+                not: userId
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  if (!conversation) {
+    return { error: 'Conversation not found' };
+  }
+
+  return { data: conversation };
 }

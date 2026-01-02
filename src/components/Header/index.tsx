@@ -33,6 +33,8 @@ import {
 } from "@/components/ui/navigation-menu";
 import { cn } from "@/lib/utils";
 import ThemeToggler from "../Common/Dashboard/Header/ThemeToggler";
+import Notification from "../Common/Notification";
+import Notifications from "../Common/Dashboard/Header/NotificationMenu/Notifications";
 
 const Header = (style: object) => {
   const [stickyMenu, setStickyMenu] = useState(false);
@@ -160,6 +162,7 @@ const Header = (style: object) => {
 
           {/* Right Side Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+             <Notifications role={session?.user?.role as string} />   
             <ThemeToggler />
 
             {/* Auth Buttons / Account */}

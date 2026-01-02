@@ -1,108 +1,140 @@
-"use client";
+'use client';
 
-import { formatDistanceToNow } from "date-fns";
-import { useSession } from "next-auth/react";
+import Image from 'next/image';
 
-interface ConversationListProps {
+interface ConversationListClientProps {
   conversations: any[];
   selectedId?: string;
   onSelect: (conversation: any) => void;
   currentUserId?: string;
+  unreadCount?: Record<string, number>;
 }
 
 export default function ConversationListClient({
   conversations,
   selectedId,
   onSelect,
-  currentUserId
-}: ConversationListProps) {
-
-  const { data: session } = useSession();
-
-  console.log("conv", conversations);
-
+  currentUserId,
+  unreadCount = {}
+}: ConversationListClientProps) {
   if (conversations.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center p-4">
-        <p className="text-xs text-gray-500 dark:text-gray-400">No conversations yet</p>
+      <div className="flex flex-col items-center justify-center h-full p-6 text-center">
+        <svg
+          className="w-16 h-16 mb-4 text-gray-300 dark:text-gray-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+          />
+        </svg>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          No conversations yet
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div className="overflow-y-auto flex-1">
       {conversations.map((conv) => {
-        const lastMessage = conv.messages[0];
-        const vehicleInfo = `${conv.listing.year} ${conv.listing.make} ${conv.listing.model}`;
-
-        // Determine if current user is buyer or seller
-        const isBuyer = conv.buyerId === currentUserId;
-        const otherUser = isBuyer ? conv.dealer : conv.buyer;
-        const role = isBuyer ? 'Buying from' : 'Selling to';
+        const unread = unreadCount[conv.id] || 0;
+        const isSelected = conv.id === selectedId;
+        const otherUser = conv.buyerId === currentUserId ? conv.dealer : conv.buyer;
+        const lastMessage = conv.messages?.[0];
 
         return (
-          <div
+          <button
             key={conv.id}
             onClick={() => onSelect(conv)}
-            className={`flex items-start p-3 border-b dark:border-[#424242] cursor-pointer hover:bg-gray-50 dark:hover:bg-[#2e2e2e] transition ${selectedId === conv.id ? 'bg-blue-50 dark:bg-[#1e3a5f] border-l-2 border-l-blue-500' : ''
-              }`}
+            className={`w-full p-4 border-b border-[#E5E7EB] dark:border-[#424242] hover:bg-gray-50 dark:hover:bg-[#333333] transition-colors text-left ${
+              isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500' : ''
+            } ${unread > 0 ? 'bg-blue-50/30 dark:bg-blue-900/10' : ''}`}
           >
-            {conv.listing.images && conv.listing.images.length > 0 ? (
-              <img
-                src={conv.listing.images[0]}
-                alt={vehicleInfo}
-                className="w-14 h-14 rounded-lg object-cover mr-3 flex-shrink-0"
-              />
-            ) : (
-              <div className="w-14 h-14 rounded-lg bg-gray-200 dark:bg-gray-700 mr-3 flex-shrink-0 flex items-center justify-center">
-                <svg className="w-7 h-7 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-              </div>
-            )}
-
-            <div className="flex-1 min-w-0">
-              <div className="flex justify-between items-start mb-0.5">
-                <div className="flex-1">
-                  <h3 className="font-medium text-xs truncate dark:text-white">
-                    {vehicleInfo}
-                  </h3>
-                  <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
-                    {role}: {otherUser.name || otherUser.email?.split('@')[0]}
-                  </p>
+            <div className="flex items-start gap-3">
+              {/* Avatar */}
+              <div className="relative flex-shrink-0">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden">
+                  {otherUser.image ? (
+                    <Image 
+                      src={otherUser.image} 
+                      alt={otherUser.name || ''} 
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-cover" 
+                    />
+                  ) : (
+                    <span className="text-lg font-semibold text-white">
+                      {otherUser.name?.[0]?.toUpperCase() || otherUser.email?.[0]?.toUpperCase() || '?'}
+                    </span>
+                  )}
                 </div>
-                {lastMessage && (
-                  <span className="text-[10px] text-gray-500 dark:text-gray-400 ml-2 flex-shrink-0">
-                    {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}
+                {unread > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 bg-red-500 rounded-full flex items-center justify-center text-xs text-white font-semibold">
+                    {unread > 99 ? '99+' : unread}
                   </span>
                 )}
               </div>
 
-              {lastMessage && (
-                <div className="flex items-center gap-1 mt-1">
-                  {lastMessage.senderId === currentUserId && (
-                    <span className="text-[10px] text-gray-500 dark:text-gray-400">You:</span>
-                  )}
-                  <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className={`text-sm truncate ${
+                    unread > 0 
+                      ? 'font-bold text-gray-900 dark:text-white' 
+                      : 'font-semibold text-gray-700 dark:text-gray-300'
+                  }`}>
+                    {otherUser.name || otherUser.email}
+                  </h3>
+                  <span className="text-xs text-gray-500 dark:text-gray-400 ml-2 flex-shrink-0">
+                    {formatTime(conv.updatedAt)}
+                  </span>
+                </div>
+                
+                <p className="text-xs text-gray-600 dark:text-gray-400 truncate mb-1">
+                  {conv.listing.year} {conv.listing.make} {conv.listing.model}
+                </p>
+                
+                {lastMessage && (
+                  <p className={`text-sm truncate ${
+                    unread > 0 
+                      ? 'font-semibold text-gray-900 dark:text-white' 
+                      : 'text-gray-500 dark:text-gray-400'
+                  }`}>
+                    {lastMessage.senderId === currentUserId && (
+                      <span className="text-gray-500 dark:text-gray-400">You: </span>
+                    )}
                     {lastMessage.content}
                   </p>
-                </div>
-              )}
-
-              {/* Compact Badge */}
-              <div className="mt-1.5">
-                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${isBuyer
-                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
-                    : 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                  }`}>
-                  {isBuyer ? '🛒 Buying' : '💰 Selling'}
-                </span>
+                )}
               </div>
             </div>
-          </div>
+          </button>
         );
-
       })}
     </div>
   );
+}
+
+function formatTime(date: string | Date): string {
+  const d = new Date(date);
+  const now = new Date();
+  const diffMs = now.getTime() - d.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  
+  return d.toLocaleDateString('en-US', { 
+    month: 'short', 
+    day: 'numeric' 
+  });
 }

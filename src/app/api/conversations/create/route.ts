@@ -62,10 +62,8 @@ export async function POST(request: NextRequest) {
     let sellerId: string | null = null;
 
     if (listing.userId) {
-      // Listing owned by individual user
       sellerId = listing.userId;
     } else if (listing.companyId && listing.Company?.Users && listing.Company.Users.length > 0) {
-      // Listing owned by company - use first dealer/admin from company
       sellerId = listing.Company.Users[0].id;
     }
 
@@ -79,11 +77,8 @@ export async function POST(request: NextRequest) {
     // Determine buyer and seller
     let buyerId: string;
 
-    // If current user owns the listing, they are the seller
     if (authContext.id === sellerId) {
       // Current user is the dealer/seller
-      
-      // Try to get buyer from lead
       if (leadId) {
         const lead = await prisma.leads.findUnique({
           where: { id: Number(leadId) },
@@ -95,10 +90,8 @@ export async function POST(request: NextRequest) {
         });
 
         if (lead?.buyerUserId) {
-          // Use existing buyer user from lead
           buyerId = lead.buyerUserId;
         } else if (lead?.email) {
-          // Find or create user from lead email
           const leadUser = await prisma.user.upsert({
             where: { email: lead.email },
             update: {
@@ -111,7 +104,6 @@ export async function POST(request: NextRequest) {
             }
           });
           
-          // Update the lead with buyerUserId
           await prisma.leads.update({
             where: { id: Number(leadId) },
             data: { buyerUserId: leadUser.id }
@@ -125,7 +117,6 @@ export async function POST(request: NextRequest) {
           );
         }
       } else if (leadEmail && leadName) {
-        // Fallback: create from provided info
         const leadUser = await prisma.user.upsert({
           where: { email: leadEmail },
           update: {
@@ -149,7 +140,6 @@ export async function POST(request: NextRequest) {
       buyerId = authContext.id;
     }
 
-    // Validate both IDs exist
     if (!buyerId || !sellerId) {
       return NextResponse.json(
         { error: 'Invalid buyer or seller ID' },
@@ -186,6 +176,18 @@ export async function POST(request: NextRequest) {
           include: {
             sender: {
               select: { id: true, name: true, email: true, image: true }
+            }
+          }
+        },
+        _count: {
+          select: {
+            messages: {
+              where: {
+                isRead: false,
+                senderId: {
+                  not: authContext.id
+                }
+              }
             }
           }
         }
@@ -227,6 +229,18 @@ export async function POST(request: NextRequest) {
               select: { id: true, name: true, email: true, image: true }
             }
           }
+        },
+        _count: {
+          select: {
+            messages: {
+              where: {
+                isRead: false,
+                senderId: {
+                  not: authContext.id
+                }
+              }
+            }
+          }
         }
       }
     });
@@ -246,7 +260,6 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('Error creating conversation:', error);
     
-    // More detailed error message
     const errorMessage = error.message || 'Failed to create conversation';
     const errorDetails = error.meta ? JSON.stringify(error.meta) : '';
     

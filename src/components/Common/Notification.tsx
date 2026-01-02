@@ -19,7 +19,7 @@ export default function Notification() {
 					/>
 				</svg>
 			</div>
-			<div className='w-full md:w-10/12'>
+			{/* <div className='w-full md:w-10/12'>
 				<h5 className='font-satoshi text-lg font-bold text-dark dark:text-white'>
 					New Update is here!
 				</h5>
@@ -30,7 +30,7 @@ export default function Notification() {
 				<span className='text-sm font-medium text-body dark:text-gray-4'>
 					5 min ago
 				</span>
-			</div>
+			</div> */}
 		</div>
 	);
 }

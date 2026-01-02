@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, SortAsc } from "lucide-react";
+import { Search, SortAsc, Bell } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import ChatWindowClient from "@/components/Messages/ChatWindowClient";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
 import { useSession } from "next-auth/react";
+import { useMessageNotifications } from "@/hooks/useMessageNotifications";
+import { NotificationBadge } from "@/components/Messages/NotificationBadge";
 
 const sortOptions = [
   { type: { updatedAt: 'desc' }, value: 'Most Recent' },
@@ -26,6 +28,9 @@ const Messages = () => {
   const [filter, setFilter] = useState<'all' | 'buying' | 'selling'>('all');
   const searchParams = useSearchParams();
   const { data: session } = useSession();
+  
+  // 🔔 Use notification hook
+  const { unreadCount, markAsRead, refresh } = useMessageNotifications();
 
   useEffect(() => {
     fetchConversations();
@@ -36,9 +41,21 @@ const Messages = () => {
     const conversationId = searchParams?.get('conversation');
     if (conversationId && conversations.length > 0) {
       const conv = conversations.find((c: any) => c.id === conversationId);
-      if (conv) setSelectedConversation(conv);
+      if (conv) {
+        setSelectedConversation(conv);
+        // Mark as read when opening conversation
+        markAsRead(conversationId);
+      }
     }
-  }, [searchParams, conversations]);
+  }, [searchParams, conversations, markAsRead]);
+
+  // Mark as read when selecting conversation
+  const handleSelectConversation = (conv: any) => {
+    setSelectedConversation(conv);
+    if (conv?.id) {
+      markAsRead(conv.id);
+    }
+  };
 
   const fetchConversations = async () => {
     try {
@@ -47,6 +64,11 @@ const Messages = () => {
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
     }
+  };
+
+  const handleMessageSent = async () => {
+    await fetchConversations();
+    await refresh(); // Refresh notification count
   };
 
   const filteredConversations = conversations
@@ -93,19 +115,35 @@ const Messages = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* 🔔 Notification Badge */}
+            {unreadCount.total > 0 && (
+              <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                  {unreadCount.total} new {unreadCount.total === 1 ? 'message' : 'messages'}
+                </span>
+              </div>
+            )}
+
             {/* Filter Tabs */}
             <div className="flex gap-1 bg-[#F9FAFB] dark:bg-[#333333] p-1 rounded-lg">
               <Button
                 variant={filter === 'all' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilter('all')}
-                className={`h-9 px-4 text-xs font-medium ${
+                className={`h-9 px-4 text-xs font-medium text-black dark:text-white relative ${
                   filter === 'all' 
                     ? 'bg-white dark:bg-[#424242] shadow-sm' 
                     : 'hover:bg-white/50 dark:hover:bg-[#424242]/50'
                 }`}
               >
                 All ({conversations.length})
+                {filter === 'all' && unreadCount.total > 0 && (
+                  <NotificationBadge 
+                    count={unreadCount.total} 
+                    className="absolute -top-2 -right-2"
+                  />
+                )}
               </Button>
               <Button
                 variant={filter === 'buying' ? 'default' : 'ghost'}
@@ -193,8 +231,9 @@ const Messages = () => {
               <ConversationListClient
                 conversations={filteredConversations}
                 selectedId={selectedConversation?.id}
-                onSelect={setSelectedConversation}
+                onSelect={handleSelectConversation}
                 currentUserId={session?.user?.id}
+                unreadCount={unreadCount.byConversation}
               />
             </div>
 
@@ -203,7 +242,8 @@ const Messages = () => {
               {selectedConversation ? (
                 <ChatWindowClient
                   conversation={selectedConversation}
-                  onMessageSent={fetchConversations}
+                  onMessageSent={handleMessageSent}
+                  currentUserId={session?.user?.id}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
