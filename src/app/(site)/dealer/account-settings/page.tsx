@@ -5,6 +5,7 @@ import PasswordChange from "@/components/User/AccountSettings/PasswordChange";
 import ManageSubscription from "@/components/User/AccountSettings/ManageSubscription";
 import FacebookSettings from "@/components/User/AccountSettings/FacebookSettings";
 import WhatsappSettings from "@/components/User/AccountSettings/WhatsappSettings";
+import DealerCenterSettings from "@/components/User/AccountSettings/DealerCenterSettings";
 import EmailVerification from "@/components/User/AccountSettings/EmailVerification";
 import { useSession } from "next-auth/react";
 
@@ -42,9 +43,12 @@ export default function AccountSettingsPage() {
                             <div className="mb-11 flex flex-wrap gap-11">
                                 <ManageSubscription />
                             </div>
-                            <div className="flex flex-wrap gap-11">
+                            <div className="mb-11 flex flex-wrap gap-11">
                                 <FacebookSettings />
                                 <WhatsappSettings />
+                            </div>
+                            <div className="flex flex-wrap gap-11">
+                                <DealerCenterSettings />
                             </div>
                         </>
                     )}
