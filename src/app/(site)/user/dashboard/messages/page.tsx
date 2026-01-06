@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SortAsc, Bell, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +20,8 @@ const sortOptions = [
   { type: { updatedAt: 'asc' }, value: 'Oldest First' },
 ];
 
-const Messages = () => {
+// Main Messages Content Component
+const MessagesContent = () => {
   const [conversations, setConversations] = useState<any[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<any>(null);
   const [search, setSearch] = useState("");
@@ -321,6 +322,31 @@ const Messages = () => {
         </CardContent>
       </Card>
     </div>
+  );
+};
+
+// Loading Component
+const MessagesLoading = () => {
+  return (
+    <div className="space-y-4 mt-6">
+      <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
+        <CardContent className="flex items-center justify-center py-20">
+          <div className="flex flex-col items-center gap-3">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Loading messages...</p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// Main Wrapper Component with Suspense
+const Messages = () => {
+  return (
+    <Suspense fallback={<MessagesLoading />}>
+      <MessagesContent />
+    </Suspense>
   );
 };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SortAsc, Bell, ArrowLeft } from "lucide-react";
@@ -20,7 +21,8 @@ const sortOptions = [
   { type: { updatedAt: 'asc' }, value: 'Oldest First' },
 ];
 
-const Messages = () => {
+// Main Messages Component
+const MessagesContent = () => {
   const [conversations, setConversations] = useState<any[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<any>(null);
   const [search, setSearch] = useState("");
@@ -345,6 +347,19 @@ const Messages = () => {
         </CardContent>
       </Card>
     </div>
+  );
+};
+
+// Wrapper with Suspense
+const Messages = () => {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    }>
+      <MessagesContent />
+    </Suspense>
   );
 };
 

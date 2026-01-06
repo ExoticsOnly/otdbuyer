@@ -342,7 +342,6 @@ export async function updateUser(formData: {
   }
 }
 
-// ✅ Server action for deleting user
 export async function deleteUser(id: string) {
   try {
     const session = await getServerSession(authOptions);
@@ -373,7 +372,7 @@ export async function deleteUser(id: string) {
         email: true,
         _count: {
           select: {
-            leads: true,
+            dealerLeads: true,  // Fixed: use dealerLeads instead of leads
           },
         },
       },
@@ -401,7 +400,7 @@ export async function deleteUser(id: string) {
       // Step 1: Unassign all leads from this user (set userId to null)
       const unassignedLeads = await tx.leads.updateMany({
         where: {
-          userId: id,
+          userId: id,  // This targets the dealerLeads relation
         },
         data: {
           userId: null,
@@ -419,8 +418,8 @@ export async function deleteUser(id: string) {
 
     return {
       success: true,
-      message: `User removed successfully. ${userToDelete._count.leads} lead(s) have been unassigned.`,
-      unassignedLeadsCount: userToDelete._count.leads,
+      message: `User removed successfully. ${userToDelete._count.dealerLeads} lead(s) have been unassigned.`,
+      unassignedLeadsCount: userToDelete._count.dealerLeads,  // Fixed: use dealerLeads
     };
   } catch (error) {
     console.error("Error deleting user:", error);
