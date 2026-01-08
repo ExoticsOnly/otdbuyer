@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import ThemeToggler from "@/components/Common/Dashboard/Header/ThemeToggler";
+import Account from "@/components/Header/Account";
+import AccountButton from "@/components/Common/Dashboard/Header/AccountButton";
 
 interface ChooseYourPurposeProps {
   onChoose?: (purpose: "sell" | "buy" | "dealer") => void;
@@ -51,7 +53,10 @@ export default function ChooseYourPurpose({ onChoose, setSteps }: ChooseYourPurp
             alt="OutTheDoor Logo"
             className="h-[22px] sm:h-[26px]"
           />
-          <ThemeToggler />
+          <div className="flex items-center gap-4">
+            <ThemeToggler />
+            <AccountButton />
+          </div>
         </div>
 
         {/* Main Content - Centered */}
