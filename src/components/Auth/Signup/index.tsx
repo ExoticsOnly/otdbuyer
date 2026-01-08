@@ -121,7 +121,7 @@ export default function Signup() {
 
           {/* Footer */}
           <p className="mt-8 text-center font-satoshi text-sm font-normal leading-5 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground">
-            Copyright © 2024 OutTheDoor- All Rights Reserved
+            Copyright © 2026 OutTheDoor- All Rights Reserved
           </p>
         </div>
       </div>

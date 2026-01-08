@@ -169,7 +169,7 @@ const ManagementSoftware = ({ setStep }: { setStep: (value: number) => void }) =
       >
         <div className="mx-auto max-w-2xl flex flex-col sm:flex-row sm:items-center sm:justify-center gap-2 sm:gap-7 text-center">
           <p className={cn("text-sm sm:text-base font-outfit", theme === "dark" ? "text-[#B1B1B1]" : "text-[#596780]")}>
-            Copyright © 2024 OutTheDoor- All Rights Reserved
+            Copyright © 2026 OutTheDoor- All Rights Reserved
           </p>
 
           <div className={cn("hidden sm:block h-7 border-l", theme === "dark" ? "border-[#B1B1B1]" : "border-[#596780]")} />

@@ -166,7 +166,7 @@ const CreateAccount = ({
 
           {/* Footer */}
           <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground">
-            Copyright © 2024 OutTheDoor- All Rights Reserved
+            Copyright © 2026 OutTheDoor- All Rights Reserved
           </p>
         </div>
       </div>
@@ -302,7 +302,7 @@ const CreateAccount = ({
 
           {/* Footer */}
           <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground">
-            Copyright © 2024 OutTheDoor- All Rights Reserved
+            Copyright © 2026 OutTheDoor- All Rights Reserved
           </p>
         </div>
       </div>
@@ -525,7 +525,7 @@ const CreateAccount = ({
 
         {/* Footer */}
         <p className="text-center font-satoshi text-xs font-normal leading-4 tracking-[-0.1px] text-gray-600 dark:text-muted-foreground px-4">
-          Copyright © 2024 OutTheDoor- All Rights Reserved
+          Copyright © 2026 OutTheDoor- All Rights Reserved
         </p>
       </div>
     </div>
