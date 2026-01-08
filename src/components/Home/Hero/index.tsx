@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from "next/image";
 import React from "react";
 import Header from "@/components/Header";
@@ -161,10 +161,52 @@ const Hero = () => {
     router.push(`/find-your-car?searchKeys=${searchKeys}`, { scroll: false });
   };
 
+  // In the component with the Sparkles input
   const handleAiSearch = () => {
     if (!aiInput.trim()) return;
-    router.push(`/chat?initial=${encodeURIComponent(aiInput.trim())}`);
+
+    // Clear any existing chat history
+    localStorage.removeItem('chatMessages');
+
+    // Navigate to chat with initial message
+    router.push(`/chat?initial=${encodeURIComponent(aiInput)}`);
   };
+
+  // Placeholder suggestions
+  const PLACEHOLDER_SUGGESTIONS = [
+    "I want a car with less than 50k miles",
+    "I want a sports car under $40,000",
+    "Show me family SUVs with 3 rows",
+    "I need a fuel-efficient hybrid for commuting",
+    "Find me a luxury sedan from 2022",
+    "Affordable trucks for towing under $30k",
+  ];
+
+  // State variables
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Animation effect
+  useEffect(() => {
+    // Start after 1 second
+    const startDelay = setTimeout(() => {
+      intervalRef.current = setInterval(() => {
+        setIsAnimating(true);
+
+        // After animation completes, update index
+        setTimeout(() => {
+          setActiveIndex((prev) => (prev + 1) % PLACEHOLDER_SUGGESTIONS.length);
+          setIsAnimating(false);
+        }, 300); // Animation duration
+      }, 3000); // Change every 3 seconds
+    }, 1000);
+
+    return () => {
+      clearTimeout(startDelay);
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, []);
 
   return (
     <>
@@ -308,18 +350,67 @@ const Hero = () => {
               {/* AI Search Card */}
               <div className="rounded-lg bg-white dark:bg-secondary p-3 sm:p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center">
+
                   <div className="relative flex-1">
-                    <Sparkles className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-muted-foreground" />
+                    <Sparkles className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-muted-foreground z-10" />
+
+                    {/* Animated placeholder container - ONLY show when input is empty */}
+                    {!aiInput && (
+                      <div className="absolute left-10 right-3 top-0 bottom-0 flex items-center pointer-events-none overflow-hidden">
+                        <span
+                          className={`block w-full text-sm text-gray-500 dark:text-muted-foreground transition-all duration-300 ease-out ${isAnimating
+                              ? 'translate-y-full opacity-0'  // Old text slides DOWN
+                              : '-translate-y-full opacity-0 animate-[slideInFromTop_0.3s_ease-out_forwards]'  // New text comes from ABOVE
+                            }`}
+                        >
+                          {PLACEHOLDER_SUGGESTIONS[activeIndex]}
+                        </span>
+                      </div>
+                    )}
+
                     <Input
                       value={aiInput}
                       onChange={(e) => setAiInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAiSearch())}
-                      placeholder="Not sure what you're looking for? Get AI recommendations"
-                      className="bg-gray-100 dark:bg-muted border-gray-300 dark:border-border pl-10 h-11 sm:h-10 text-base sm:text-sm text-black dark:text-foreground placeholder:text-gray-500 dark:placeholder:text-muted-foreground"
+                      placeholder=" " // Empty placeholder since we show our own
+                      className="bg-gray-100 dark:bg-muted border-gray-300 dark:border-border pl-10 h-11 sm:h-10 text-base sm:text-sm text-black dark:text-foreground placeholder:text-transparent"
+                      onFocus={() => {
+                        // Pause animation on focus
+                        if (intervalRef.current) {
+                          clearInterval(intervalRef.current);
+                          intervalRef.current = null;
+                        }
+                      }}
+                      onBlur={() => {
+                        // Resume animation on blur if empty
+                        if (!intervalRef.current && !aiInput) {
+                          intervalRef.current = setInterval(() => {
+                            setIsAnimating(true);
+                            setTimeout(() => {
+                              setActiveIndex((prev) => (prev + 1) % PLACEHOLDER_SUGGESTIONS.length);
+                              setIsAnimating(false);
+                            }, 300);
+                          }, 3000);
+                        }
+                      }}
                     />
                   </div>
-                  <Button 
-                    className="bg-[#008CFF] hover:bg-[#0077d9] text-white w-full md:w-auto h-11 sm:h-10 text-base sm:text-sm shrink-0" 
+
+                  <style jsx global>{`
+  @keyframes slideInFromTop {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+`}</style>
+
+                  <Button
+                    className="bg-[#008CFF] hover:bg-[#0077d9] text-white w-full md:w-auto h-11 sm:h-10 text-base sm:text-sm shrink-0"
                     onClick={handleAiSearch}
                   >
                     <Search className="mr-2 h-5 w-5" />

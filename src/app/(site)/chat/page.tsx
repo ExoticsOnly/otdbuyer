@@ -91,14 +91,16 @@ function ChatPageInner() {
         setStatus('submitting');
 
         try {
+            // In sendToApi, make sure you're sending the text field
             const uiMessages = [
                 ...messages.map((m) => ({
                     id: m.id,
                     role: m.role,
-                    text: m.text,
+                    text: m.text, // This is what the API expects
                 })),
                 { id: crypto.randomUUID(), role: 'user' as const, text: userText },
             ];
+
 
             const res = await fetch('/api/chat', {
                 method: 'POST',
@@ -115,6 +117,12 @@ function ChatPageInner() {
             ]);
         } catch (e) {
             console.error('sendToApi error', e);
+            // Add error message to UI
+            setMessages(prev => [...prev, {
+                id: crypto.randomUUID(),
+                role: 'assistant',
+                text: 'Sorry, I encountered an error. Please try again.'
+            }]);
         } finally {
             setStatus('idle');
         }
@@ -301,7 +309,7 @@ function ChatPageInner() {
     const time = formatTime();
 
     return (
-        <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background">
+        <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background pb-20">
             {/* Header - Mobile Responsive */}
             <header className="flex items-center justify-between px-4 sm:px-6 lg:px-7 py-3 sm:py-4 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
                 <h1 className="font-satoshi text-[20px] sm:text-[24px] lg:text-[28px] font-bold leading-[28px] sm:leading-[34px] lg:leading-[40px] tracking-[-0.5px] text-[#1E293B] dark:text-foreground truncate">
@@ -329,6 +337,23 @@ function ChatPageInner() {
                 className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8"
             >
                 <div className="max-w-[1360px] mx-auto space-y-4 sm:space-y-6">
+                    {status === 'submitting' && (
+                        <div className="flex justify-start">
+                            <div className="flex items-start gap-2">
+                                <div className="w-8 h-8 rounded-full bg-[#EEF2FF] flex items-center justify-center">
+                                    <span className="font-bold text-[12px] text-[#008CFF]">OTD</span>
+                                </div>
+                                <div className="px-3 py-2 bg-white dark:bg-secondary rounded-2xl rounded-tl-none">
+                                    <div className="flex gap-1">
+                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
+                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
+                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {messages.map((m) => {
                         if (m.role === 'user') {
                             const textContent = getUserDisplayText(m.text);
@@ -398,8 +423,8 @@ function ChatPageInner() {
                                                     onClick={() => handleOptionClick(value, payload.id)}
                                                     disabled={isBusy}
                                                     className={`box-border flex flex-row items-center gap-2 sm:gap-[10px] px-3 sm:px-[15px] py-2.5 sm:py-3 w-full sm:w-auto sm:min-w-[200px] sm:max-w-[400px] bg-white dark:bg-secondary border rounded-[14px] sm:rounded-[16px] text-left transition-colors ${isBusy
-                                                            ? 'border-[#E2E2E2] opacity-60 cursor-not-allowed'
-                                                            : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
+                                                        ? 'border-[#E2E2E2] opacity-60 cursor-not-allowed'
+                                                        : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
                                                         }`}
                                                 >
                                                     <span className="font-['Outfit'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1] flex-1 whitespace-nowrap">
@@ -421,8 +446,8 @@ function ChatPageInner() {
                                                 onClick={handleBackClick}
                                                 disabled={isBusy}
                                                 className={`box-border flex flex-row items-center justify-center gap-1 px-4 sm:px-[15px] py-2.5 sm:py-3 w-auto h-[40px] sm:h-[44px] bg-white border rounded-[14px] sm:rounded-[16px] ${isBusy
-                                                        ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
-                                                        : 'border-[#E2E8F0] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
+                                                    ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
+                                                    : 'border-[#E2E8F0] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
                                                     }`}
                                             >
                                                 <span className="font-['Satoshi_Variable'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#292929]">

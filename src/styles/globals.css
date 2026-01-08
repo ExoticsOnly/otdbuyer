@@ -24,6 +24,17 @@ button:not([role="radio"], [data-radix-collection-item], .theme-toggle, .rdp-but
 
 
 
+  @keyframes slideInFromTop {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
   
   /* Force theme toggle to keep its padding */
   button.theme-toggle {

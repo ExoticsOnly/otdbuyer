@@ -1,5 +1,6 @@
 // app/api/chat/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import type { UIMessage } from "ai";
 import { prisma } from "@/lib/prisma";
 import type { QuestionId } from "./types";
@@ -8,15 +9,26 @@ import { generateText } from "ai";
 import { z } from "zod";
 
 const groq = createGroq({ apiKey: process.env.GROQ_API_KEY! });
-
 export const maxDuration = 30;
+
+// ---- constants ----
+
+const MILEAGE_RANGES = {
+  ALMOST_NEW: "<10k miles - almost new with minimal mileage.",
+  LIGHTLY_USED: "10k - 50k miles - Lightly used, well maintained.",
+  MODERATE: "50k - 100k miles - Affordable with moderate usage.",
+  BUDGET: "100k+ miles - Budget-friendly, often older models.",
+} as const;
+
+const NO_PREFERENCE = "No Preference";
+const UNKNOWN = "Unknown";
 
 const preferenceSchema = z.object({
   carType: z.string().optional(),
   fuelType: z.string().optional(),
   condition: z.string().optional(),
   mileageBucket: z.string().optional(),
-  brand: z.string().nullable().optional(), // <-- allow null
+  brand: z.string().nullable().optional(),
   usage: z
     .enum([
       "Daily Commute",
@@ -24,263 +36,268 @@ const preferenceSchema = z.object({
       "City Only",
       "Family Use",
       "Performance",
-      "Unknown",
+      UNKNOWN,
     ])
     .optional(),
 });
 
-async function extractPreferencesFromText(text: string) {
-  const { text: raw } = await generateText({
-    model: groq("llama-3.1-8b-instant"),
-    temperature: 0.2,
-    prompt:
-      "You are a car-buying assistant.\n" +
-      "From the user's message, infer their preferences and respond with ONLY valid JSON.\n" +
-      "The JSON object MUST have this shape (keys are optional, but values must follow these choices):\n" +
-      `{
-  "carType": "Sedan|SUV|Hatchback|Coupe|Truck|Unknown",
-  "fuelType": "Gasoline|Diesel|Hybrid|Electric|No Preference|Unknown",
-  "condition": "New|Used",
-  "mileageBucket": "<10k miles - almost new with minimal mileage.|10k - 50k miles - Lightly used, well maintained.|50k - 100k miles - Affordable with moderate usage.|100k+ miles - Budget-friendly, often older models.|Unknown",
-  "brand": "string or null",
-  "usage": "Daily Commute|Long Trips|City Only|Family Use|Performance|Unknown"
-}\n` +
-      'If you are not sure about a value, use "Unknown" (or null for brand).\n' +
-      "Do NOT include any explanation or extra text, only the JSON object.\n\n" +
-      "User message:\n" +
-      text,
-  });
+// ---- LLM preference extraction ----
 
-  let parsed: unknown;
+async function extractPreferencesFromText(
+  text: string,
+): Promise<Partial<z.infer<typeof preferenceSchema>>> {
   try {
-    parsed = JSON.parse(raw);
-  } catch {
-    // if model fails, fall back to empty object
+    const { text: raw } = await generateText({
+      model: groq("llama-3.1-8b-instant"),
+      temperature: 0.2,
+      prompt:
+        "You are a car-buying assistant.\n" +
+        "From the user message, extract preferences as JSON. Only include values you are confident about.\n" +
+        `Allowed values:\n` +
+        `- carType: Sedan|SUV|Hatchback|Coupe|Truck|${UNKNOWN}\n` +
+        `- fuelType: Gasoline|Diesel|Hybrid|Electric|${NO_PREFERENCE}|${UNKNOWN}\n` +
+        `- condition: New|Used|${UNKNOWN}\n` +
+        `- mileageBucket: ${Object.values(MILEAGE_RANGES).join("|")}|${UNKNOWN}\n` +
+        `- brand: string or null\n` +
+        `- usage: Daily Commute|Long Trips|City Only|Family Use|Performance|${UNKNOWN}\n\n` +
+        `Respond with ONLY a JSON object. No explanations.\n\n` +
+        `User: "${text}"`,
+    });
+
+    const parsed = JSON.parse(raw);
+    return preferenceSchema.parse(parsed);
+  } catch (error) {
+    console.error("Preference extraction failed:", error);
     return {};
   }
-
-  // runtime validation / cleanup
-  return preferenceSchema.partial().catchall(z.any()).parse(parsed);
 }
 
-// POST /api/chat
+// ---- main handler ----
+
 export async function POST(req: NextRequest) {
-  const {
-    messages,
-  }: {
-    messages: UIMessage[];
-  } = await req.json();
+  try {
+    const { messages }: { messages: UIMessage[] } = await req.json();
 
-  // Find last user message text
-  const lastUser = [...messages].reverse().find((m) => m.role === "user") as
-    | (UIMessage & { text?: string; content?: string })
-    | undefined;
+    // Aggregate answers from all user messages (stateless; no DB session)
+    const allAnswers: Partial<Record<QuestionId, string>> = {};
 
-  const raw =
-    lastUser && typeof lastUser.text === "string"
-      ? lastUser.text
-      : lastUser && typeof lastUser.content === "string"
-        ? lastUser.content
-        : "";
+    for (const m of messages) {
+      if (m.role !== "user") continue;
 
-  // Parse last user payload
-  let lastQuestionId: QuestionId | null = null;
-  let backFromQuestionId: QuestionId | null = null;
+      // Safely get text from custom `text` or `content` fields (your client sends `text`)
+      const txt =
+        typeof (m as any).text === "string"
+          ? (m as any).text
+          : typeof (m as any).content === "string"
+            ? ((m as any).content as string)
+            : null;
 
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        if (typeof parsed.questionId === "string") {
-          lastQuestionId = parsed.questionId as QuestionId;
-        } else if (typeof parsed.backFromQuestionId === "string") {
-          backFromQuestionId = parsed.backFromQuestionId as QuestionId;
+      if (!txt) continue;
+
+      // Try structured payload first (button clicks)
+      try {
+        const parsed = JSON.parse(txt);
+        if (parsed && typeof parsed === "object" && typeof parsed.questionId === "string") {
+          const qid = parsed.questionId as QuestionId;
+          allAnswers[qid] = String(parsed.answer ?? "");
+          continue;
+        }
+      } catch {
+        // Not JSON → treat as free text and extract prefs
+        const prefs = await extractPreferencesFromText(txt);
+
+        if (!allAnswers["car-type"] && prefs.carType && prefs.carType !== UNKNOWN) {
+          const ct = normalizeCarType(prefs.carType);
+          if (ct) allAnswers["car-type"] = ct;
+        }
+
+        if (!allAnswers["fuel-type"] && prefs.fuelType && prefs.fuelType !== UNKNOWN) {
+          allAnswers["fuel-type"] = prefs.fuelType;
+        }
+
+        if (!allAnswers.condition && prefs.condition && prefs.condition !== UNKNOWN) {
+          const cond = normalizeCondition(prefs.condition);
+          if (cond) allAnswers.condition = cond;
+        }
+
+        if (!allAnswers.mileage && prefs.mileageBucket && prefs.mileageBucket !== UNKNOWN) {
+          allAnswers.mileage = prefs.mileageBucket;
+        }
+
+        if (!allAnswers.brand && prefs.brand && prefs.brand !== UNKNOWN) {
+          allAnswers.brand = prefs.brand;
+        }
+
+        if (!allAnswers.usage && prefs.usage && prefs.usage !== UNKNOWN) {
+          allAnswers.usage = prefs.usage;
         }
       }
-    } catch {
-      // free text, ignore
     }
-  }
 
-  // Aggregate all answers from history + remember first free-text
-  const allAnswers: Partial<Record<QuestionId, string>> = {};
-  let firstFreeText: string | null = null;
+    // Handle Back button from the last message
+    let backFromQuestionId: QuestionId | null = null;
+    const lastMessage = messages[messages.length - 1];
 
-  for (const m of messages) {
-    if (m.role !== "user") continue;
-    const txt =
-      typeof (m as any).text === "string"
-        ? (m as any).text
-        : typeof (m as any).content === "string"
-          ? (m as any).content
-          : null;
-    if (!txt) continue;
-    try {
-      const parsed = JSON.parse(txt);
-      if (
-        parsed &&
-        typeof parsed === "object" &&
-        typeof parsed.questionId === "string"
-      ) {
-        const qid = parsed.questionId as QuestionId;
-        allAnswers[qid] = String(parsed.answer ?? "");
-        continue;
-      }
-    } catch {
-      // non-JSON → treat as initial free text
-      if (!firstFreeText) {
-        firstFreeText = txt;
+    const lastText =
+      typeof (lastMessage as any)?.text === "string"
+        ? ((lastMessage as any).text as string)
+        : typeof (lastMessage as any)?.content === "string"
+          ? ((lastMessage as any).content as string)
+          : "";
+
+    if (lastText) {
+      try {
+        const parsed = JSON.parse(lastText);
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          typeof parsed.backFromQuestionId === "string"
+        ) {
+          backFromQuestionId = parsed.backFromQuestionId as QuestionId;
+          delete allAnswers[backFromQuestionId];
+        }
+      } catch {
+        // ignore
       }
     }
+
+    // Decide next step
+    const matchCount = await countMatchingListings(allAnswers);
+    const nextQuestion = await getNextQuestion(allAnswers, matchCount, backFromQuestionId);
+
+    if (!nextQuestion) {
+      const recs = await buildRecommendations(allAnswers);
+      return NextResponse.json({
+        id: randomUUID(),
+        role: "assistant",
+        content: JSON.stringify(recs),
+      });
+    }
+
+    return jsonQuestion(nextQuestion);
+  } catch (error) {
+    console.error("Chat API error:", error);
+    return NextResponse.json(
+      { error: "Failed to process request", success: false },
+      { status: 500 },
+    );
+  }
+}
+
+// ---------- helpers ----------
+
+function normalizeCarType(raw?: string | null): string | null {
+  if (!raw) return null;
+  const v = raw.trim().toLowerCase();
+  if (v.includes("suv")) return "SUV";
+  if (v.includes("hatch")) return "Hatchback";
+  if (v.includes("coupe")) return "Coupe";
+  if (v.includes("truck") || v.includes("pickup")) return "Truck";
+  if (v.includes("sedan") || v.includes("saloon")) return "Sedan";
+  return null;
+}
+
+function normalizeCondition(raw?: string | null): string | null {
+  if (!raw) return null;
+  const v = raw.trim().toLowerCase();
+  if (v.includes("new")) return "New";
+  if (v.includes("used") || v.includes("pre-owned") || v.includes("preowned")) return "Used";
+  return null;
+}
+
+function buildWhereClause(answers: Partial<Record<QuestionId, string>>): any {
+  const where: any = { status: "published" };
+
+  if (answers["car-type"]) {
+    where.bodyType = { equals: answers["car-type"], mode: "insensitive" };
   }
 
-  // Handle back: drop that answer
-  if (backFromQuestionId) {
-    delete allAnswers[backFromQuestionId];
+  if (answers["fuel-type"] && answers["fuel-type"] !== NO_PREFERENCE) {
+    where.fuelType = { equals: answers["fuel-type"], mode: "insensitive" };
   }
 
-  const normalizeCarType = (raw?: string | null) => {
-    if (!raw) return null;
-    const v = raw.trim().toLowerCase();
-    if (v.includes("suv")) return "SUV";
-    if (v.includes("hatch")) return "Hatchback";
-    if (v.includes("coupe")) return "Coupe";
-    if (v.includes("truck") || v.includes("pickup")) return "Truck";
-    if (v.includes("sedan") || v.includes("saloon")) return "Sedan";
-    return null;
-  };
-
-  const normalizeCondition = (raw?: string | null) => {
-    if (!raw) return null;
-    const v = raw.trim().toLowerCase();
-    if (v.includes("new")) return "New";
-    if (v.includes("used") || v.includes("pre-owned") || v.includes("preowned"))
-      return "Used";
-    return null;
-  };
-
-  if (firstFreeText) {
-    const prefs = await extractPreferencesFromText(firstFreeText);
-
-    if (!allAnswers["car-type"]) {
-      const ct = normalizeCarType(prefs.carType as string | undefined);
-      if (ct) allAnswers["car-type"] = ct;
-    }
-
-    if (
-      !allAnswers["fuel-type"] &&
-      prefs.fuelType &&
-      prefs.fuelType !== "Unknown"
-    ) {
-      allAnswers["fuel-type"] = prefs.fuelType;
-    }
-
-    if (!allAnswers.condition) {
-      const cond = normalizeCondition(prefs.condition as string | undefined);
-      if (cond) allAnswers.condition = cond;
-    }
-
-    if (
-      !allAnswers.mileage &&
-      prefs.mileageBucket &&
-      prefs.mileageBucket !== "Unknown"
-    ) {
-      allAnswers.mileage = prefs.mileageBucket;
-    }
-
-    if (!allAnswers.brand && prefs.brand) {
-      allAnswers.brand = prefs.brand;
-    }
-
-    if (!allAnswers.usage && prefs.usage && prefs.usage !== "Unknown") {
-      allAnswers.usage = prefs.usage;
-    }
+  if (answers["brand"] && answers["brand"] !== NO_PREFERENCE) {
+    where.make = { equals: answers["brand"], mode: "insensitive" };
   }
 
-  const order: QuestionId[] = [
+  if (answers.mileage) {
+    const m = answers.mileage;
+    if (m === MILEAGE_RANGES.ALMOST_NEW) where.mileage = { lte: 10000 };
+    else if (m === MILEAGE_RANGES.LIGHTLY_USED) where.mileage = { gte: 10001, lte: 50000 };
+    else if (m === MILEAGE_RANGES.MODERATE) where.mileage = { gte: 50001, lte: 100000 };
+    else if (m === MILEAGE_RANGES.BUDGET) where.mileage = { gte: 100001 };
+  }
+
+  return where;
+}
+
+async function getNextQuestion(
+  answers: Partial<Record<QuestionId, string>>,
+  matchCount: number,
+  backFromQuestionId: QuestionId | null,
+): Promise<QuestionId | null> {
+  // Base question order
+  const baseOrder: QuestionId[] = [
     "car-type",
     "fuel-type",
     "condition",
     "mileage",
     "brand-category",
     "brand",
-    "usage-intent", // ask this before final usage
+    "usage-intent",
     "usage",
   ];
 
-  // If no structured question yet, choose the first unanswered one
-  if (!lastQuestionId && !backFromQuestionId) {
-    const firstUnanswered =
-      (order.find((qid) => !allAnswers[qid]) as QuestionId | undefined) ?? null;
-
-    if (!firstUnanswered) {
-      const recs = await buildRecommendations(allAnswers);
-      return NextResponse.json({
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: JSON.stringify(recs),
-      });
+  // SMART FILTERING: Skip questions that are already answered or redundant
+  const filteredOrder = baseOrder.filter((qid) => {
+    // If brand is already known, skip brand-category (it's redundant)
+    if (qid === "brand-category" && answers.brand) {
+      return false;
     }
 
-    return jsonQuestion(firstUnanswered);
-  }
+    // If specific usage is known, skip usage-intent (it's redundant)
+    if (qid === "usage-intent" && answers.usage) {
+      return false;
+    }
 
-  // After we have at least one answer (or inferred prefs), see how many cars match so far
-  const matchCount = await countMatchingListings(allAnswers);
-
-  // If 3 or fewer cars match current filters → stop asking, show recs now
-  if (matchCount <= 3) {
-    const recs = await buildRecommendations(allAnswers);
-    return NextResponse.json({
-      id: crypto.randomUUID(),
-      role: "assistant",
-      content: JSON.stringify(recs),
-    });
-  }
-
-  // Otherwise, keep asking the next unanswered question (up to the last one)
-  let nextId: QuestionId | null = null;
-
-  if (backFromQuestionId) {
-    // user hit Back: go to previous in order, regardless of answers
-    const idx = order.indexOf(backFromQuestionId);
-    nextId = idx > 0 ? order[idx - 1] : "car-type";
-  } else {
-    // find the first question in order that does NOT have an answer yet
-    nextId =
-      (order.find((qid) => !allAnswers[qid]) as QuestionId | undefined) ?? null;
-  }
-
-  // if everything is answered, just build recommendations
-  if (!nextId) {
-    const recs = await buildRecommendations(allAnswers);
-    return NextResponse.json({
-      id: crypto.randomUUID(),
-      role: "assistant",
-      content: JSON.stringify(recs),
-    });
-  }
-
-  const q = buildQuestion(nextId);
-
-  return NextResponse.json({
-    id: crypto.randomUUID(),
-    role: "assistant",
-    content: JSON.stringify(q),
+    // Keep all other questions
+    return true;
   });
-}
 
-// ---------- helpers ----------
+  // Handle back button
+  if (backFromQuestionId) {
+    const idx = filteredOrder.indexOf(backFromQuestionId);
+    return idx > 0 ? filteredOrder[idx - 1] : "car-type";
+  }
+
+  // If few matches, ask broader questions first
+  if (matchCount < 5) {
+    const broadQuestions: QuestionId[] = ["brand-category", "car-type"];
+    const next = broadQuestions.find((q) => !answers[q] && filteredOrder.includes(q));
+    return next ?? null;
+  }
+
+  // If many matches, ask clarifying questions
+  if (matchCount > 50) {
+    const clarifying: QuestionId[] = ["usage-intent", "fuel-type", "mileage"];
+    const next = clarifying.find((q) => !answers[q] && filteredOrder.includes(q));
+    return next ?? null;
+  }
+
+  // Default: first unanswered in filtered order
+  const next = filteredOrder.find((q) => !answers[q]);
+  return next ?? null;
+}
 
 function buildQuestion(id: QuestionId) {
   const map: Record<QuestionId, { question: string; options: string[] }> = {
     "car-type": {
       question: "What type of car are you looking for?",
-      options: ["Sedan", "SUV", "Hatchback", "Coupe", "Truck", "No Preference"],
+      options: ["Sedan", "SUV", "Hatchback", "Coupe", "Truck", NO_PREFERENCE],
     },
     "fuel-type": {
       question: "What fuel type do you prefer?",
-      options: ["Gasoline", "Diesel", "Hybrid", "Electric", "No Preference"],
+      options: ["Gasoline", "Diesel", "Hybrid", "Electric", NO_PREFERENCE],
     },
     condition: {
       question: "Do you want a new or used car?",
@@ -288,23 +305,11 @@ function buildQuestion(id: QuestionId) {
     },
     mileage: {
       question: "What mileage range are you comfortable with?",
-      options: [
-        "<10k miles - almost new with minimal mileage.",
-        "10k - 50k miles - Lightly used, well maintained.",
-        "50k - 100k miles - Affordable with moderate usage.",
-        "100k+ miles - Budget-friendly, often older models.",
-      ],
+      options: Object.values(MILEAGE_RANGES),
     },
     brand: {
       question: "Any brand preference?",
-      options: [
-        "No Preference",
-        "BMW",
-        "Audi",
-        "Mercedes-Benz",
-        "Toyota",
-        "Honda",
-      ],
+      options: [NO_PREFERENCE, "BMW", "Audi", "Mercedes-Benz", "Toyota", "Honda"],
     },
     "usage-intent": {
       question: "How do you plan to use your car?",
@@ -317,28 +322,15 @@ function buildQuestion(id: QuestionId) {
     },
     usage: {
       question: "What will you mainly use the car for?",
-      options: [
-        "Daily Commute",
-        "Long Trips",
-        "City Only",
-        "Family Use",
-        "Performance",
-      ],
+      options: ["Daily Commute", "Long Trips", "City Only", "Family Use", "Performance"],
     },
     "brand-category": {
       question: "Which brand category do you prefer?",
-      options: [
-        "American 🇺🇸",
-        "Japanese 🇯🇵",
-        "German 🇩🇪",
-        "Korean 🇰🇷",
-        "Any 🌐",
-      ],
+      options: ["American 🇺🇸", "Japanese 🇯🇵", "German 🇩🇪", "Korean 🇰🇷", "Any 🌐"],
     },
   };
 
   const { question, options } = map[id];
-
   return {
     type: "question",
     id,
@@ -350,103 +342,29 @@ function buildQuestion(id: QuestionId) {
 
 function jsonQuestion(id: QuestionId) {
   return NextResponse.json({
-    id: crypto.randomUUID(),
+    id: randomUUID(),
     role: "assistant",
     content: JSON.stringify(buildQuestion(id)),
   });
 }
 
 async function countMatchingListings(
-  answers: Partial<Record<QuestionId, string>>
-) {
-  const where: any = { status: "published" };
-
-  if (answers["car-type"]) {
-    where.bodyType = {
-      equals: answers["car-type"],
-      mode: "insensitive",
-    };
-  }
-
-  if (answers["fuel-type"] && answers["fuel-type"] !== "No Preference") {
-    where.fuelType = {
-      equals: answers["fuel-type"],
-      mode: "insensitive",
-    };
-  }
-
-  if (answers["brand"] && answers["brand"] !== "No Preference") {
-    where.make = {
-      equals: answers["brand"],
-      mode: "insensitive",
-    };
-  }
-
-  if (answers["mileage"]) {
-    const m = answers["mileage"];
-    if (m === "<10k miles - almost new with minimal mileage.")
-      where.mileage = { lte: 10000 };
-    else if (m === "10k - 50k miles - Lightly used, well maintained.")
-      where.mileage = { gte: 10001, lte: 50000 };
-    else if (m === "50k - 100k miles - Affordable with moderate usage.")
-      where.mileage = { gte: 50001, lte: 100000 };
-    else if (m === "100k+ miles - Budget-friendly, often older models.")
-      where.mileage = { gte: 100001 };
-  }
-
+  answers: Partial<Record<QuestionId, string>>,
+): Promise<number> {
+  const where = buildWhereClause(answers);
   return prisma.carListing.count({ where });
 }
 
-async function buildRecommendations(
-  answers: Partial<Record<QuestionId, string>>
-) {
-  // 1) Build the *strict* filter from answers
-  let where: any = { status: "published" };
+async function buildRecommendations(answers: Partial<Record<QuestionId, string>>) {
+  let where = buildWhereClause(answers);
 
-  if (answers["car-type"]) {
-    where.bodyType = {
-      equals: answers["car-type"],
-      mode: "insensitive",
-    };
-  }
-
-  if (answers["fuel-type"] && answers["fuel-type"] !== "No Preference") {
-    where.fuelType = {
-      equals: answers["fuel-type"],
-      mode: "insensitive",
-    };
-  }
-
-  if (answers["brand"] && answers["brand"] !== "No Preference") {
-    where.make = {
-      equals: answers["brand"],
-      mode: "insensitive",
-    };
-  }
-
-  if (answers["mileage"]) {
-    const m = answers["mileage"];
-    if (m === "<10k miles - almost new with minimal mileage.")
-      where.mileage = { lte: 10000 };
-    else if (m === "10k - 50k miles - Lightly used, well maintained.")
-      where.mileage = { gte: 10001, lte: 50000 };
-    else if (m === "50k - 100k miles - Affordable with moderate usage.")
-      where.mileage = { gte: 50001, lte: 100000 };
-    else if (m === "100k+ miles - Budget-friendly, often older models.")
-      where.mileage = { gte: 100001 };
-  }
-
-  // 2) Try strict filters first
   let listings = await prisma.carListing.findMany({
     where,
     orderBy: { dateAdded: "desc" },
     take: 3,
   });
 
-  // 3) If nothing matched, progressively relax constraints
-
   if (listings.length === 0) {
-    // drop mileage filter
     const { mileage, ...rest } = where;
     listings = await prisma.carListing.findMany({
       where: rest,
@@ -456,13 +374,9 @@ async function buildRecommendations(
   }
 
   if (listings.length === 0) {
-    // keep only status + maybe brand, drop bodyType/fuelType
     const relaxed: any = { status: "published" };
-    if (answers["brand"] && answers["brand"] !== "No Preference") {
-      relaxed.make = {
-        equals: answers["brand"],
-        mode: "insensitive",
-      };
+    if (answers["brand"] && answers["brand"] !== NO_PREFERENCE) {
+      relaxed.make = { equals: answers["brand"], mode: "insensitive" };
     }
     listings = await prisma.carListing.findMany({
       where: relaxed,
@@ -472,7 +386,6 @@ async function buildRecommendations(
   }
 
   if (listings.length === 0) {
-    // final fallback: just latest published, no user filters
     listings = await prisma.carListing.findMany({
       where: { status: "published" },
       orderBy: { dateAdded: "desc" },
@@ -482,8 +395,7 @@ async function buildRecommendations(
 
   const vehicles = listings.map((l) => ({
     id: l.id,
-    displayName:
-      `${l.year ?? ""} ${l.make ?? ""} ${l.model ?? ""}`.trim() || "Vehicle",
+    displayName: `${l.year ?? ""} ${l.make ?? ""} ${l.model ?? ""}`.trim() || "Vehicle",
     make: l.make ?? null,
     model: l.model ?? null,
     year: l.year ?? null,
@@ -496,29 +408,20 @@ async function buildRecommendations(
     engine: l.engine ?? null,
     exteriorColor: l.exteriorColor ?? null,
     interiorColor: l.interiorColor ?? null,
-    // use thumbnail, else first image, else null
-    thumbnail:
-      l.thumbnail && l.thumbnail.length > 0
-        ? l.thumbnail
-        : l.images && l.images.length > 0
-          ? l.images[0]
-          : null,
+    thumbnail: l.thumbnail?.length ? l.thumbnail : l.images?.[0] ?? null,
     seats: l.seats ?? null,
     driveType: l.driveType ?? null,
     hasAccident: l.hasAccident ?? null,
     titleType: l.titleType ?? null,
-    keyFeatures: [
-      ...(l.technologyFeatures ?? []),
-      ...(l.safetyFeatures ?? []),
-    ].slice(0, 5),
+    keyFeatures: [...(l.technologyFeatures ?? []), ...(l.safetyFeatures ?? [])].slice(0, 5),
   }));
 
   const { text: summary } = await generateText({
     model: groq("llama-3.1-8b-instant"),
     prompt:
-      "User answers:\n" +
+      "User preferences:\n" +
       JSON.stringify(answers, null, 2) +
-      "\n\nMatching vehicles:\n" +
+      "\n\nRecommended vehicles:\n" +
       JSON.stringify(
         vehicles.map((v) => ({
           displayName: v.displayName,
@@ -528,9 +431,9 @@ async function buildRecommendations(
           bodyType: v.bodyType,
         })),
         null,
-        2
+        2,
       ) +
-      "\n\nWrite a short, friendly summary explaining why these cars fit the user's needs.",
+      "\n\nWrite a brief, friendly summary (2-3 sentences) explaining why these cars fit the user.",
   });
 
   return {
