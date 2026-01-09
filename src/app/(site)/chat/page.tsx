@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Send, Check, User, Undo2 } from 'lucide-react';
-
+import { Plus, Send, Check, User, Undo2, MapPin } from 'lucide-react';
 type QuestionOption = {
     value: string;
     label: string;
@@ -51,7 +51,13 @@ type RecommendationsPayload = {
     vehicles: VehiclePayload[];
 };
 
-type AssistantPayload = QuestionPayload | RecommendationsPayload;
+type ConversationPayload = {
+    type: 'conversation';
+    message: string;
+};
+
+
+type AssistantPayload = QuestionPayload | RecommendationsPayload | ConversationPayload;
 
 type ChatMessage = {
     id: string;
@@ -81,31 +87,49 @@ function ChatPageInner() {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [status, setStatus] = useState<'idle' | 'submitting'>('idle');
     const [text, setText] = useState(initial);
+    const [zipCode, setZipCode] = useState('');
     const hasSentInitialRef = useRef(false);
     const messagesContainerRef = useRef<HTMLDivElement | null>(null);
     const [questionHistory, setQuestionHistory] = useState<string[]>([]);
 
     const isBusy = status === 'submitting';
 
+    // Load zip code from localStorage on mount
+    useEffect(() => {
+        const savedZipCode = localStorage.getItem('userZipCode');
+        if (savedZipCode) {
+            setZipCode(savedZipCode);
+        }
+    }, []);
+
+    // Save zip code to localStorage whenever it changes
+    useEffect(() => {
+        if (zipCode.trim()) {
+            localStorage.setItem('userZipCode', zipCode.trim());
+        }
+    }, [zipCode]);
+
     async function sendToApi(userText: string) {
         setStatus('submitting');
 
         try {
-            // In sendToApi, make sure you're sending the text field
             const uiMessages = [
                 ...messages.map((m) => ({
                     id: m.id,
                     role: m.role,
-                    text: m.text, // This is what the API expects
+                    text: m.text,
                 })),
                 { id: crypto.randomUUID(), role: 'user' as const, text: userText },
             ];
 
-
             const res = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: uiMessages, threadId }),
+                body: JSON.stringify({
+                    messages: uiMessages,
+                    threadId,
+                    zipCode: zipCode.trim() || null
+                }),
             });
 
             const data = await res.json();
@@ -117,7 +141,6 @@ function ChatPageInner() {
             ]);
         } catch (e) {
             console.error('sendToApi error', e);
-            // Add error message to UI
             setMessages(prev => [...prev, {
                 id: crypto.randomUUID(),
                 role: 'assistant',
@@ -159,7 +182,7 @@ function ChatPageInner() {
             const candidate = text.slice(firstBrace, end + 1);
             try {
                 const parsed = JSON.parse(candidate);
-                if (parsed?.type === 'question' || parsed?.type === 'recommendations') {
+                if (parsed?.type === 'question' || parsed?.type === 'recommendations' || parsed?.type === 'conversation') {
                     return parsed as AssistantPayload;
                 }
             } catch {
@@ -170,6 +193,7 @@ function ChatPageInner() {
         return null;
     };
 
+    // You can keep this for tracking state, but don't use it to hide input
     const recommendationsComplete = useMemo(
         () =>
             messages.some((m) => {
@@ -187,7 +211,7 @@ function ChatPageInner() {
 
     const onSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (recommendationsComplete) return;
+        // Removed the recommendationsComplete check here
         if (isBusy) return;
         const value = text.trim();
         if (!value) return;
@@ -200,7 +224,6 @@ function ChatPageInner() {
         opt: string | QuestionOption,
         questionId: string,
     ) => {
-        if (recommendationsComplete) return;
         if (isBusy) return;
 
         const value = typeof opt === 'string' ? opt : opt.value;
@@ -243,6 +266,15 @@ function ChatPageInner() {
             },
         ];
 
+        // Add distance if available
+        if ((v as any).distance !== null && (v as any).distance !== undefined) {
+            specs.push({
+                label: "Distance",
+                value: `${(v as any).distance} miles away`,
+                icon: "/assets/recommendations/distance.svg" // Add your distance icon
+            });
+        }
+
         const handleViewListing = () => {
             if (!v.id) return;
             window.open(`/find-your-car/${v.id}`, "_blank");
@@ -254,13 +286,12 @@ function ChatPageInner() {
                 className="box-border flex flex-col items-start p-4 sm:p-6 gap-3 sm:gap-4 w-full bg-white dark:bg-background border border-[#E8E8E8] dark:border-border rounded-[16px] sm:rounded-[24px]"
             >
                 <div className="flex flex-col items-start gap-3 sm:gap-4 w-full">
-                    <h3 className="w-full font-['Satoshi_Variable'] font-bold text-[14px] sm:text-[16px] leading-[20px] sm:leading-[24px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
+                    <h3 className="w-full font-satoshi font-bold text-[14px] sm:text-[16px] leading-[20px] sm:leading-[24px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
                         {`Recommendation ${index + 1}: ${titleParts || v.displayName || "Vehicle"}`}
                     </h3>
 
                     <div className="w-full h-[160px] sm:h-[200px] rounded-[12px] sm:rounded-[14px] overflow-hidden bg-[#F3F4F6] dark:bg-muted">
                         {v.thumbnail ? (
-                            // <></>
                             <img
                                 src={v.thumbnail}
                                 alt={v.displayName}
@@ -281,13 +312,13 @@ function ChatPageInner() {
                                     <img src={spec.icon} alt={spec.label} className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
 
-                                <span className="font-['Satoshi_Variable'] text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
+                                <span className="font-satoshi text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#474747] dark:text-muted-foreground flex items-center">
                                     {spec.label}
                                 </span>
-                                <span className="font-['Satoshi_Variable'] text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#8F8F8F] dark:text-muted-foreground flex items-center">
+                                <span className="font-satoshi text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#474747] dark:text-muted-foreground flex items-center">
                                     :
                                 </span>
-                                <span className="font-['Satoshi_Variable'] font-bold text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#424242] dark:text-foreground flex items-center">
+                                <span className="font-satoshi font-bold text-[12px] sm:text-[14px] leading-[18px] sm:leading-[22px] tracking-[-0.2px] text-[#424242] dark:text-foreground flex items-center">
                                     {spec.value}
                                 </span>
                             </div>
@@ -297,7 +328,7 @@ function ChatPageInner() {
                     <button
                         type="button"
                         onClick={handleViewListing}
-                        className="font-['Satoshi_Variable'] font-bold text-[12px] sm:text-[14px] leading-[20px] sm:leading-[22px] tracking-[-0.2px] text-[#008CFF] hover:underline"
+                        className="font-satoshi font-bold text-[12px] sm:text-[14px] leading-[20px] sm:leading-[22px] tracking-[-0.2px] text-[#008CFF] hover:underline"
                     >
                         [View Full Listing]
                     </button>
@@ -307,28 +338,39 @@ function ChatPageInner() {
     };
 
     const time = formatTime();
-
     return (
         <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background pb-20">
-            {/* Header - Mobile Responsive */}
-            <header className="flex items-center justify-between px-4 sm:px-6 lg:px-7 py-3 sm:py-4 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
-                <h1 className="font-satoshi text-[20px] sm:text-[24px] lg:text-[28px] font-bold leading-[28px] sm:leading-[34px] lg:leading-[40px] tracking-[-0.5px] text-[#1E293B] dark:text-foreground truncate">
-                    OutTheDoor Bot
-                </h1>
-                <Button
-                    onClick={() => {
-                        setMessages([]);
-                        setText('');
-                        setQuestionHistory([]);
-                        hasSentInitialRef.current = false;
-                        router.push('/chat');
-                    }}
-                    className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-[18px] py-1.5 sm:py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs sm:text-sm h-auto flex-shrink-0"
-                >
-                    <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    <span className="hidden xs:inline">New Chat</span>
-                    <span className="xs:hidden">New</span>
-                </Button>
+            {/* Header with Zip Code Input */}
+            <header className="flex items-center justify-center px-4 sm:px-6 lg:px-10 py-3 sm:py-4 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
+                <div className="flex items-center justify-between w-full max-w-[1360px] gap-3">
+                    <Button
+                        onClick={() => {
+                            setMessages([]);
+                            setText('');
+                            setQuestionHistory([]);
+                            hasSentInitialRef.current = false;
+                            router.push('/chat');
+                        }}
+                        disabled={messages.length === 0}
+                        className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-[18px] py-1.5 sm:py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs sm:text-sm h-auto flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                        <span className="hidden xs:inline">New Chat</span>
+                        <span className="xs:hidden">New Chat</span>
+                    </Button>
+
+                    {/* Zip Code Input */}
+                    <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-card border border-[#E2E8F0] dark:border-border rounded-[20px] flex-shrink-0">
+                        <MapPin className="w-4 h-4 text-[#008CFF]" />
+                        <input
+                            type="text"
+                            value={zipCode}
+                            onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                            placeholder="Zip Code"
+                            className="w-20 sm:w-24 bg-transparent border-0 focus:outline-none font-satoshi text-xs sm:text-sm text-[#475569] dark:text-foreground placeholder:text-[#94A3B8]"
+                        />
+                    </div>
+                </div>
             </header>
 
             {/* Messages - Mobile Responsive */}
@@ -337,23 +379,6 @@ function ChatPageInner() {
                 className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8"
             >
                 <div className="max-w-[1360px] mx-auto space-y-4 sm:space-y-6">
-                    {status === 'submitting' && (
-                        <div className="flex justify-start">
-                            <div className="flex items-start gap-2">
-                                <div className="w-8 h-8 rounded-full bg-[#EEF2FF] flex items-center justify-center">
-                                    <span className="font-bold text-[12px] text-[#008CFF]">OTD</span>
-                                </div>
-                                <div className="px-3 py-2 bg-white dark:bg-secondary rounded-2xl rounded-tl-none">
-                                    <div className="flex gap-1">
-                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
-                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
                     {messages.map((m) => {
                         if (m.role === 'user') {
                             const textContent = getUserDisplayText(m.text);
@@ -391,18 +416,14 @@ function ChatPageInner() {
                                 <div key={m.id} className="flex flex-col gap-2 sm:gap-3">
                                     <div className="flex justify-start">
                                         <div className="flex items-start gap-1.5 sm:gap-2 w-full max-w-full sm:max-w-[90%] lg:max-w-[600px]">
-                                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
-                                                <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-[12px] sm:text-[16px] leading-[18px] sm:leading-[22px] tracking-[-0.007em] text-[#008CFF]">
-                                                    OTD
-                                                </span>
-                                            </div>
+                                            <Image className="rounded-full" src={"/assets/logo/otd_square_logo.png"} alt="OTD Logo" width={44} height={44} />
                                             <div className="flex flex-col gap-[2px] sm:gap-[4px] flex-1 min-w-0">
                                                 <div className="flex flex-col justify-center items-start px-3 py-2 sm:px-3 sm:py-3 bg-white dark:bg-secondary rounded-[14px] sm:rounded-[16px] rounded-tl-none">
-                                                    <p className="w-full font-['Satoshi_Variable'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#737373] dark:text-foreground break-words">
+                                                    <p className="w-full font-satoshi font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#737373] dark:text-foreground break-words">
                                                         {payload.question}
                                                     </p>
                                                 </div>
-                                                <span className="w-full font-['Satoshi_Variable'] font-normal text-[10px] sm:text-[12px] leading-[16px] sm:leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
+                                                <span className="w-full font-satoshi font-normal text-[10px] sm:text-[12px] leading-[16px] sm:leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
                                                     {time}
                                                 </span>
                                             </div>
@@ -427,12 +448,12 @@ function ChatPageInner() {
                                                         : 'border-[#E2E2E2] hover:border-[#111827] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
                                                         }`}
                                                 >
-                                                    <span className="font-['Outfit'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1] flex-1 whitespace-nowrap">
+                                                    <span className="font-satoshi font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1] flex-1 whitespace-nowrap">
                                                         {label}
                                                     </span>
                                                     {icon && <span className="text-[12px] sm:text-[14px] flex-shrink-0">{icon}</span>}
                                                     {desc && (
-                                                        <span className="font-['Outfit'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1]">
+                                                        <span className="font-satoshi font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.006em] text-[#292929] dark:text-[#B1B1B1]">
                                                             {desc}
                                                         </span>
                                                     )}
@@ -450,14 +471,13 @@ function ChatPageInner() {
                                                     : 'border-[#E2E8F0] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]'
                                                     }`}
                                             >
-                                                <span className="font-['Satoshi_Variable'] font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#292929]">
+                                                <span className="font-satoshi font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#292929]">
                                                     Back
                                                 </span>
                                                 <Undo2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1C274C]" />
                                             </button>
                                         )}
                                     </div>
-
                                 </div>
                             );
                         }
@@ -466,11 +486,7 @@ function ChatPageInner() {
                             return (
                                 <div key={m.id} className="flex justify-start">
                                     <div className="flex items-start gap-1.5 sm:gap-2 w-full">
-                                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
-                                            <span className="font-bold text-[12px] sm:text-[16px] text-[#008CFF]">
-                                                OTD
-                                            </span>
-                                        </div>
+                                        <Image className="rounded-full" src={"/assets/logo/otd_square_logo.png"} alt="OTD Logo" width={44} height={44} />
                                         <div className="flex flex-col gap-1.5 sm:gap-2 flex-1 min-w-0">
                                             <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-secondary rounded-[16px] sm:rounded-[20px] rounded-tl-none shadow-sm">
                                                 <p className="font-satoshi font-medium text-xs sm:text-sm text-[#111827] dark:text-[#B1B1B1] break-words">
@@ -489,37 +505,76 @@ function ChatPageInner() {
                             );
                         }
 
+                        if (payload?.type === 'conversation') {
+                            return (
+                                <div key={m.id} className="flex justify-start">
+                                    <div className="flex items-start gap-1.5 sm:gap-2 w-full max-w-full sm:max-w-[90%] lg:max-w-[600px]">
+                                        <Image className="rounded-full" src={"/assets/logo/otd_square_logo.png"} alt="OTD Logo" width={44} height={44} />
+                                        <div className="flex flex-col gap-[2px] sm:gap-[4px] flex-1 min-w-0">
+                                            <div className="flex flex-col justify-center items-start px-3 py-2 sm:px-3 sm:py-3 bg-white dark:bg-secondary rounded-[14px] sm:rounded-[16px] rounded-tl-none">
+                                                <p className="w-full font-satoshi font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#737373] dark:text-foreground break-words">
+                                                    {(payload as any).message}
+                                                </p>
+                                            </div>
+                                            <span className="w-full font-satoshi font-normal text-[10px] sm:text-[12px] leading-[16px] sm:leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
+                                                {time}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        }
+
                         return null;
                     })}
+
+                    {status === 'submitting' && (
+                        <div className="flex justify-start mt-20">
+                            <div className="flex items-start gap-2">
+                                <div className="w-8 h-8 rounded-full bg-[#EEF2FF] flex items-center justify-center">
+                                    <Image className="rounded-full" src={"/assets/logo/otd_square_logo.png"} alt="OTD Logo" width={44} height={44} />
+                                </div>
+                                <div className="px-3 py-2 bg-white dark:bg-secondary rounded-2xl rounded-tl-none">
+                                    <div className="flex gap-1">
+                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
+                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
+                                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* Input Area - Mobile Responsive */}
-            {!recommendationsComplete && (
-                <div className="px-4 sm:px-6 lg:px-10 py-3 sm:py-4 lg:py-6 border-t sm:border-t-0 border-[#E8E8E8] dark:border-border">
-                    <div className="max-w-[1065px] mx-auto">
-                        <form onSubmit={onSubmit}>
-                            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 lg:py-4 bg-white dark:bg-card rounded-[20px] sm:rounded-[24px] border border-[#E2E8F0] dark:border-border shadow-lg">
-                                <Input
-                                    value={text}
-                                    onChange={(e) => setText(e.target.value)}
-                                    placeholder="Message to OutTheDoor..."
-                                    className="flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 font-satoshi text-sm sm:text-base text-[#475569] dark:text-foreground placeholder:text-[#94A3B8] bg-transparent px-0"
-                                    disabled={isBusy}
-                                />
-                                <Button
-                                    type="submit"
-                                    disabled={!text.trim() || isBusy}
-                                    className="px-3 sm:px-[18px] py-1.5 sm:py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs sm:text-sm h-auto disabled:opacity-50 flex-shrink-0"
-                                >
-                                    <Send className="w-3 h-3 sm:w-3.5 sm:h-3.5 sm:mr-1.5" />
-                                    <span className="hidden sm:inline">Send</span>
-                                </Button>
-                            </div>
-                        </form>
-                    </div>
+            {/* Input Area - Always visible now */}
+            <div className="px-4 sm:px-6 lg:px-10 py-3 sm:py-4 lg:py-6 border-t sm:border-t-0 border-[#E8E8E8] dark:border-border">
+                <div className="max-w-[1065px] mx-auto">
+                    <form onSubmit={onSubmit}>
+                        <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 lg:py-4 bg-white dark:bg-card rounded-[20px] sm:rounded-[24px] border border-[#E2E8F0] dark:border-border shadow-lg">
+                            <Input
+                                value={text}
+                                onChange={(e) => setText(e.target.value)}
+                                placeholder="Ask a follow-up"
+                                className="flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 font-satoshi text-sm sm:text-base text-[#475569] dark:text-foreground placeholder:text-[#94A3B8] bg-transparent px-0"
+                                disabled={isBusy}
+                            />
+                            <Button
+                                type="submit"
+                                disabled={!text.trim() || isBusy}
+                                className="px-3 sm:px-[18px] py-1.5 sm:py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs sm:text-sm h-auto disabled:opacity-50 flex-shrink-0"
+                            >
+                                <Send className="w-3 h-3 sm:w-3.5 sm:h-3.5 sm:mr-1.5" />
+                                <span className="hidden sm:inline">Send</span>
+                            </Button>
+                        </div>
+
+                    </form>
+
                 </div>
-            )}
+            </div>
+
+
         </div>
     );
 }
