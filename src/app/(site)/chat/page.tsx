@@ -243,6 +243,20 @@ function ChatPageInner() {
         const lastId = questionHistory[questionHistory.length - 1];
         setQuestionHistory((prev) => prev.slice(0, -1));
 
+        // Remove the last two messages (user's answer + current question)
+        setMessages((prev) => {
+            const newMessages = [...prev];
+            // Remove last user message (the answer to current question)
+            if (newMessages.length > 0 && newMessages[newMessages.length - 1].role === 'user') {
+                newMessages.pop();
+            }
+            // Remove last assistant message (the current question)
+            if (newMessages.length > 0 && newMessages[newMessages.length - 1].role === 'assistant') {
+                newMessages.pop();
+            }
+            return newMessages;
+        });
+
         const payload = { backFromQuestionId: lastId };
         await sendToApi(JSON.stringify(payload));
     };
@@ -341,8 +355,8 @@ function ChatPageInner() {
     return (
         <div className="flex flex-col h-screen bg-[#F7F7F7] dark:bg-background pb-20">
             {/* Header with Zip Code Input */}
-            <header className="flex items-center justify-center px-4 sm:px-6 lg:px-10 py-3 sm:py-4 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
-                <div className="flex items-center justify-between w-full max-w-[1360px] gap-3">
+            <header className="flex items-center justify-center px-4 sm:px-6 lg:px-10 py-2 sm:py-2.5 bg-[#F7F7F7] dark:bg-card border-b border-[#E8E8E8] dark:border-border">
+                <div className="flex items-center justify-between w-full max-w-[1360px] gap-2 sm:gap-3">
                     <Button
                         onClick={() => {
                             setMessages([]);
@@ -352,26 +366,27 @@ function ChatPageInner() {
                             router.push('/chat');
                         }}
                         disabled={messages.length === 0}
-                        className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-[18px] py-1.5 sm:py-2 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs sm:text-sm h-auto flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex items-center gap-1 px-2.5 sm:px-4 py-1 sm:py-1.5 bg-[#008CFF] hover:bg-[#0077d9] text-white rounded-[30px] font-satoshi font-medium text-xs h-auto flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                        <Plus className="w-3 h-3" />
                         <span className="hidden xs:inline">New Chat</span>
                         <span className="xs:hidden">New Chat</span>
                     </Button>
 
                     {/* Zip Code Input */}
-                    <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-card border border-[#E2E8F0] dark:border-border rounded-[20px] flex-shrink-0">
-                        <MapPin className="w-4 h-4 text-[#008CFF]" />
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white dark:bg-card border border-[#E2E8F0] dark:border-border rounded-[20px] flex-shrink-0">
+                        <MapPin className="w-3.5 h-3.5 text-[#008CFF]" />
                         <input
                             type="text"
                             value={zipCode}
                             onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
                             placeholder="Zip Code"
-                            className="w-20 sm:w-24 bg-transparent border-0 focus:outline-none font-satoshi text-xs sm:text-sm text-[#475569] dark:text-foreground placeholder:text-[#94A3B8]"
+                            className="w-16 sm:w-20 bg-transparent border-0 focus:outline-none font-satoshi text-xs text-[#475569] dark:text-foreground placeholder:text-[#94A3B8]"
                         />
                     </div>
                 </div>
             </header>
+
 
             {/* Messages - Mobile Responsive */}
             <div
@@ -555,7 +570,7 @@ function ChatPageInner() {
                             <Input
                                 value={text}
                                 onChange={(e) => setText(e.target.value)}
-                                placeholder="Ask a follow-up"
+                                placeholder={messages.length === 0 ? "Describe what you're looking for..." : "Ask a Follow-up..."}
                                 className="flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 font-satoshi text-sm sm:text-base text-[#475569] dark:text-foreground placeholder:text-[#94A3B8] bg-transparent px-0"
                                 disabled={isBusy}
                             />

@@ -1,3 +1,4 @@
+// app/api/chat/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import type { UIMessage } from "ai";
@@ -11,6 +12,7 @@ import { z } from "zod";
 
 const groq = createGroq({ apiKey: process.env.GROQ_API_KEY! });
 export const maxDuration = 30;
+
 // ---- constants ----
 
 const MILEAGE_RANGES = {
@@ -29,6 +31,7 @@ const preferenceSchema = z.object({
   condition: z.string().optional(),
   mileageBucket: z.string().optional(),
   brand: z.string().nullable().optional(),
+  model: z.string().nullable().optional(), // Add model extraction
   usage: z
     .enum([
       "Daily Commute",
@@ -41,8 +44,45 @@ const preferenceSchema = z.object({
     .optional(),
 });
 
-// ---- LLM preference extraction ----
+// ---- Enhanced LLM preference extraction for follow-ups ----
 
+async function extractPreferencesFromFollowUp(
+  text: string,
+  previousPreferences: Partial<Record<QuestionIdWithPreference, string>>
+): Promise<Partial<z.infer<typeof preferenceSchema>>> {
+  try {
+    const { text: raw } = await generateText({
+      model: groq("llama-3.1-8b-instant"),
+      temperature: 0.1,
+      prompt:
+        "You are a car-buying assistant analyzing a follow-up request.\n" +
+        "Extract NEW preferences from the user's message. Be AGGRESSIVE in extracting brand names and models.\n\n" +
+        "Previous preferences:\n" +
+        JSON.stringify(previousPreferences, null, 2) +
+        "\n\n" +
+        `Allowed values:\n` +
+        `- carType: Sedan|SUV|Hatchback|Coupe|Truck|${UNKNOWN}\n` +
+        `- fuelType: Gasoline|Diesel|Hybrid|Electric|${NO_PREFERENCE}|${UNKNOWN}\n` +
+        `- condition: New|Used|${UNKNOWN}\n` +
+        `- mileageBucket: ${Object.values(MILEAGE_RANGES).join("|")}|${UNKNOWN}\n` +
+        `- brand: ANY car brand name (Ford, Toyota, Honda, BMW, etc.) or null\n` +
+        `- model: ANY car model name (Focus, Camry, Civic, etc.) or null\n` +
+        `- usage: Daily Commute|Long Trips|City Only|Family Use|Performance|${UNKNOWN}\n\n` +
+        `IMPORTANT: If user mentions ANY brand or model name, extract it even if not in a predefined list.\n` +
+        `Respond with ONLY a JSON object. No explanations.\n\n` +
+        `User's follow-up: "${text}"`,
+    });
+
+    console.log("🔍 Follow-up extraction result:", raw);
+    const parsed = JSON.parse(raw);
+    return preferenceSchema.parse(parsed);
+  } catch (error) {
+    console.error("Follow-up preference extraction failed:", error);
+    return {};
+  }
+}
+
+// Original extraction function for initial messages
 async function extractPreferencesFromText(
   text: string,
 ): Promise<Partial<z.infer<typeof preferenceSchema>>> {
@@ -59,6 +99,7 @@ async function extractPreferencesFromText(
         `- condition: New|Used|${UNKNOWN}\n` +
         `- mileageBucket: ${Object.values(MILEAGE_RANGES).join("|")}|${UNKNOWN}\n` +
         `- brand: string or null\n` +
+        `- model: string or null\n` +
         `- usage: Daily Commute|Long Trips|City Only|Family Use|Performance|${UNKNOWN}\n\n` +
         `Respond with ONLY a JSON object. No explanations.\n\n` +
         `User: "${text}"`,
@@ -99,8 +140,6 @@ function hasRecommendationsBeenSent(messages: UIMessage[]): boolean {
   return false;
 }
 
-
-
 function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 3958.8; // miles
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -114,7 +153,6 @@ function haversine(lat1: number, lon1: number, lat2: number, lon2: number): numb
 
   return 2 * R * Math.asin(Math.sqrt(a));
 }
-
 
 async function getCoordinatesFromZip(zipCode: string): Promise<{ lat: number; lon: number } | null> {
   try {
@@ -134,7 +172,6 @@ async function getCoordinatesFromZip(zipCode: string): Promise<{ lat: number; lo
     return null;
   }
 }
-
 
 async function addDistanceToListings(
   listings: any[],
@@ -171,7 +208,6 @@ async function addDistanceToListings(
     })
   );
 
-  // Sort by distance (nulls at the end)
   return listingsWithDistance.sort((a, b) => {
     if (a.distance === null) return 1;
     if (b.distance === null) return -1;
@@ -179,7 +215,7 @@ async function addDistanceToListings(
   });
 }
 
-// ---- Handle follow-up questions ----
+// ---- Enhanced follow-up handler ----
 
 async function handleFollowUpQuestion(
   messages: UIMessage[],
@@ -195,30 +231,46 @@ async function handleFollowUpQuestion(
         : "";
 
   if (!lastText) {
-    return buildRecommendations(previousAnswers);
+    return buildRecommendations(previousAnswers, zipCode);
   }
 
-  // Extract new preferences from follow-up
-  const newPrefs = await extractPreferencesFromText(lastText);
+  console.log("📝 Follow-up text:", lastText);
+  console.log("📦 Previous answers:", previousAnswers);
 
-  // Check if user wants to refine search
+  // Extract new preferences using enhanced extraction
+  const newPrefs = await extractPreferencesFromFollowUp(lastText, previousAnswers);
+  console.log("🎯 Extracted preferences:", newPrefs);
+
+  // Check if user wants to refine search or it's conversational
   const lowerText = lastText.toLowerCase();
-  const isRefinement =
-    lowerText.includes("show me") ||
-    lowerText.includes("find") ||
-    lowerText.includes("look for") ||
-    lowerText.includes("cheaper") ||
-    lowerText.includes("expensive") ||
-    lowerText.includes("different") ||
-    lowerText.includes("other") ||
-    lowerText.includes("more") ||
-    lowerText.includes("less") ||
-    Object.keys(newPrefs).length > 0;
+  
+  // More specific refinement detection
+  const refinementKeywords = [
+    "show me", "find", "look for", "search for", "i want", "get me",
+    "cheaper", "expensive", "different", "other", "more", "less",
+    "instead", "rather", "prefer", "like", "looking for"
+  ];
+  
+  const hasRefinementKeyword = refinementKeywords.some(keyword => lowerText.includes(keyword));
+  const hasNewPreferences = Object.keys(newPrefs).some(key => 
+    newPrefs[key as keyof typeof newPrefs] && newPrefs[key as keyof typeof newPrefs] !== UNKNOWN
+  );
+
+  const isRefinement = hasRefinementKeyword || hasNewPreferences;
+
+  console.log("🔄 Is refinement?", isRefinement, {
+    hasKeyword: hasRefinementKeyword,
+    hasNewPrefs: hasNewPreferences
+  });
 
   if (isRefinement) {
-    // Merge new preferences with old ones
-    const updatedAnswers = { ...previousAnswers };
+    // Start with a CLEAN slate for refinements that specify new brands/models
+    const shouldResetFilters = newPrefs.brand || newPrefs.model;
+    const updatedAnswers: Partial<Record<QuestionIdWithPreference, string>> = shouldResetFilters 
+      ? {} 
+      : { ...previousAnswers };
 
+    // Apply new preferences
     if (newPrefs.carType && newPrefs.carType !== UNKNOWN) {
       const ct = normalizeCarType(newPrefs.carType);
       if (ct) updatedAnswers["car-type"] = ct;
@@ -237,26 +289,34 @@ async function handleFollowUpQuestion(
       updatedAnswers.mileage = newPrefs.mileageBucket;
     }
 
+    // Enhanced brand handling
     if (newPrefs.brand && newPrefs.brand !== UNKNOWN) {
       updatedAnswers.brand = newPrefs.brand;
+      console.log("✅ Set brand to:", newPrefs.brand);
+    }
+
+    // Add model to answers (we'll use it in buildWhereClause)
+    if (newPrefs.model && newPrefs.model !== UNKNOWN) {
+      updatedAnswers["model" as QuestionIdWithPreference] = newPrefs.model;
+      console.log("✅ Set model to:", newPrefs.model);
     }
 
     if (newPrefs.usage && newPrefs.usage !== UNKNOWN) {
       updatedAnswers.usage = newPrefs.usage;
     }
 
-    // Check for price keywords
+    // Price keywords
     if (lowerText.includes("cheaper") || lowerText.includes("budget") || lowerText.includes("affordable")) {
       updatedAnswers["price-preference"] = "lower";
     } else if (lowerText.includes("expensive") || lowerText.includes("luxury") || lowerText.includes("premium")) {
       updatedAnswers["price-preference"] = "higher";
     }
 
-    return buildRecommendations(updatedAnswers);
+    console.log("🔧 Updated answers:", updatedAnswers);
+    return buildRecommendations(updatedAnswers, zipCode);
   }
 
-  // Otherwise, it's a conversational question about the recommendations
-  // Get previous recommendations to provide context
+  // Conversational response
   let previousVehicles: any[] = [];
   for (const m of messages) {
     if (m.role !== "assistant") continue;
@@ -280,7 +340,6 @@ async function handleFollowUpQuestion(
     }
   }
 
-  // Generate conversational response
   const { text: response } = await generateText({
     model: groq("llama-3.1-8b-instant"),
     temperature: 0.7,
@@ -299,7 +358,7 @@ async function handleFollowUpQuestion(
       ) +
       "\n\nUser's follow-up question: " +
       lastText +
-      "\n\nProvide a helpful, conversational response (2-4 sentences). If they want to refine their search, suggest they tell you what they're looking for.",
+      "\n\nProvide a helpful, conversational response (2-4 sentences). If they want to see different cars, ask them to specify what they're looking for (brand, type, price range, etc.).",
   });
 
   return {
@@ -314,14 +373,8 @@ export async function POST(req: NextRequest) {
   try {
     const { messages, zipCode }: { messages: UIMessage[]; zipCode?: string | null } = await req.json();
 
-    // Check if recommendations have already been sent
     const recommendationsSent = hasRecommendationsBeenSent(messages);
-
-    // Aggregate answers from all user messages
     const allAnswers: Partial<Record<QuestionId, string>> = {};
-
-
-
 
     for (const m of messages) {
       if (m.role !== "user") continue;
@@ -335,7 +388,6 @@ export async function POST(req: NextRequest) {
 
       if (!txt) continue;
 
-      // Try structured payload first (button clicks)
       try {
         const parsed = JSON.parse(txt);
         if (parsed && typeof parsed === "object" && typeof parsed.questionId === "string") {
@@ -344,8 +396,6 @@ export async function POST(req: NextRequest) {
           continue;
         }
       } catch {
-        // Not JSON → treat as free text and extract prefs
-        // Only extract if we haven't sent recommendations yet
         if (!recommendationsSent) {
           const prefs = await extractPreferencesFromText(txt);
 
@@ -387,7 +437,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Handle Back button from the last message
     let backFromQuestionId: QuestionId | null = null;
     const lastMessage = messages[messages.length - 1];
 
@@ -414,7 +463,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Decide next step (initial flow)
     const matchCount = await countMatchingListings(allAnswers);
     const nextQuestion = await getNextQuestion(allAnswers, matchCount, backFromQuestionId);
 
@@ -458,7 +506,7 @@ function normalizeCondition(raw?: string | null): string | null {
   return null;
 }
 
-function buildWhereClause(answers: Partial<Record<QuestionIdWithPreference, string>>): any {
+function buildWhereClause(answers: Partial<Record<QuestionIdWithPreference | "model", string>>): any {
   const where: any = { status: "published" };
 
   if (answers["car-type"]) {
@@ -470,7 +518,12 @@ function buildWhereClause(answers: Partial<Record<QuestionIdWithPreference, stri
   }
 
   if (answers["brand"] && answers["brand"] !== NO_PREFERENCE) {
-    where.make = { equals: answers["brand"], mode: "insensitive" };
+    where.make = { contains: answers["brand"], mode: "insensitive" };
+  }
+
+  // Add model filtering
+  if (answers["model"]) {
+    where.model = { contains: answers["model"], mode: "insensitive" };
   }
 
   if (answers.mileage) {
@@ -481,15 +534,17 @@ function buildWhereClause(answers: Partial<Record<QuestionIdWithPreference, stri
     else if (m === MILEAGE_RANGES.BUDGET) where.mileage = { gte: 100001 };
   }
 
-  // Handle price preferences from follow-up
   if (answers["price-preference"] === "lower") {
     where.listingPrice = { lte: 25000 };
   } else if (answers["price-preference"] === "higher") {
     where.listingPrice = { gte: 40000 };
   }
 
+  console.log("🔍 Where clause:", JSON.stringify(where, null, 2));
   return where;
 }
+
+// ... (keep all other helper functions the same: getNextQuestion, buildQuestion, jsonQuestion, countMatchingListings)
 
 async function getNextQuestion(
   answers: Partial<Record<QuestionId, string>>,
@@ -607,36 +662,42 @@ async function countMatchingListings(
 }
 
 async function buildRecommendations(
-  answers: Partial<Record<QuestionId, string>>,
+  answers: Partial<Record<QuestionId | "model", string>>,
   userZipCode?: string | null
 ) {
   let where = buildWhereClause(answers);
 
+  console.log("🔎 Searching with where clause:", where);
+
   let listings = await prisma.carListing.findMany({
     where,
     orderBy: { dateAdded: "desc" },
-    take: 50, // Fetch more to filter by distance
+    take: 50,
   });
 
+  console.log(`✅ Found ${listings.length} listings`);
+
   if (listings.length === 0) {
-    const { mileage, ...rest } = where;
+    const { mileage, model, ...rest } = where;
     listings = await prisma.carListing.findMany({
       where: rest,
       orderBy: { dateAdded: "desc" },
       take: 50,
     });
+    console.log(`✅ Relaxed search (no mileage/model): ${listings.length} listings`);
   }
 
   if (listings.length === 0) {
     const relaxed: any = { status: "published" };
     if (answers["brand"] && answers["brand"] !== NO_PREFERENCE) {
-      relaxed.make = { equals: answers["brand"], mode: "insensitive" };
+      relaxed.make = { contains: answers["brand"], mode: "insensitive" };
     }
     listings = await prisma.carListing.findMany({
       where: relaxed,
       orderBy: { dateAdded: "desc" },
       take: 50,
     });
+    console.log(`✅ Brand-only search: ${listings.length} listings`);
   }
 
   if (listings.length === 0) {
@@ -645,12 +706,10 @@ async function buildRecommendations(
       orderBy: { dateAdded: "desc" },
       take: 50,
     });
+    console.log(`✅ Fallback (all published): ${listings.length} listings`);
   }
 
-  // Add distance calculations and sort
   const listingsWithDistance = await addDistanceToListings(listings, userZipCode || null);
-
-  // Take top 3 after sorting by distance
   const topListings = listingsWithDistance.slice(0, 3);
 
   const vehicles = topListings.map((l) => ({
@@ -674,7 +733,7 @@ async function buildRecommendations(
     hasAccident: l.hasAccident ?? null,
     titleType: l.titleType ?? null,
     keyFeatures: [...(l.technologyFeatures ?? []), ...(l.safetyFeatures ?? [])].slice(0, 5),
-    distance: l.distance, // Add distance to response
+    distance: l.distance,
   }));
 
   const locationContext = userZipCode
