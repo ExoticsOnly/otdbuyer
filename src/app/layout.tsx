@@ -1,22 +1,38 @@
-"use client";
-
 import { Inter } from "next/font/google";
-import { ThemeProvider } from "next-themes";
+import { Providers } from "./providers";
+import { Metadata } from "next";
 
 const inter = Inter({ subsets: ["latin"] });
 
-const layout = ({ children }: { children: React.ReactNode }) => {
-	return (
-		<html lang='en' suppressHydrationWarning={true}>
-			<body
-				className={`${inter.className} flex min-h-screen flex-col dark:bg-[#151F34]`}
-			>
-				<ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-					{children}
-				</ThemeProvider>
-			</body>
-		</html>
-	);
+export const metadata: Metadata = {
+    metadataBase: new URL('https://outthedoor.ai'),
+    title: `Buy & Sell Cars | Transparent Pricing through AI`,
+    description: `Buy & Sell Cars | Transparent Pricing through AI`,
+    icons: {
+        icon: '/assets/logo/otd.png',  // Add this
+        apple: '/assets/logo/otd.png', // Optional: for Apple devices
+    },
+    openGraph: {
+        type: "website",
+        title: `Buy & Sell Cars | Transparent Pricing through AI`,
+        description: `Buy & Sell Cars | Transparent Pricing through AI`,
+        images: ["/assets/logo/otd.png"],
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: `Buy & Sell Cars | Transparent Pricing through AI`,
+        description: `Buy & Sell Cars | Transparent Pricing through AI`,
+        images: ["/assets/logo/otd.png"],
+    },
 };
 
-export default layout;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <html lang='en' suppressHydrationWarning={true}>
+            <body className={`${inter.className} flex min-h-screen flex-col dark:bg-[#151F34]`}>
+                <Providers>{children}</Providers>
+            </body>
+        </html>
+    );
+}
