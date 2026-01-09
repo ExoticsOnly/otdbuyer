@@ -15,7 +15,6 @@ export function useMessageNotifications(pollingInterval = 30000) {
   const [loading, setLoading] = useState(false);
 
   const fetchUnreadCount = useCallback(async () => {
-    // Don't fetch if not authenticated
     if (status !== 'authenticated' || !session?.user) {
       console.log('[Notifications] Skipping fetch - not authenticated');
       return;
@@ -62,7 +61,6 @@ export function useMessageNotifications(pollingInterval = 30000) {
 
       if (response.ok) {
         console.log('[Notifications] Marked as read, refreshing count...');
-        // Refresh unread count immediately
         await fetchUnreadCount();
       } else {
         console.error('[Notifications] Mark as read failed:', response.status);
@@ -72,7 +70,6 @@ export function useMessageNotifications(pollingInterval = 30000) {
     }
   }, [fetchUnreadCount]);
 
-  // Poll for new messages
   useEffect(() => {
     if (status === 'loading') {
       console.log('[Notifications] Session loading...');
@@ -85,11 +82,8 @@ export function useMessageNotifications(pollingInterval = 30000) {
     }
 
     console.log('[Notifications] Starting polling with interval:', pollingInterval);
-
-    // Fetch immediately on mount
     fetchUnreadCount();
     
-    // Then poll every X seconds
     const interval = setInterval(() => {
       console.log('[Notifications] Polling for updates...');
       fetchUnreadCount();
