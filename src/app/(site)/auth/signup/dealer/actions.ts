@@ -99,11 +99,13 @@ const postSignUpCreateUser = async ({ email, password }: ILogin) => {
 
 const putCompany = async ({
   integrationDealer,
+  dealerCenterId,
 }: {
   integrationDealer: unknown;
+  dealerCenterId?: string;
 }) => {
   try {
-    const res = await put("company", { integrationDealer });
+    const res = await put("company", { integrationDealer, dealerCenterId });
     dispatchNotification({
       message: `Dealer Management Software Updated`,
       type: "SUCCESS",
@@ -114,6 +116,7 @@ const putCompany = async ({
     return false;
   }
 };
+
 
 export {
   getUserCheck,

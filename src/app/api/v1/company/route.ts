@@ -174,7 +174,7 @@ export async function GET(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const context = await getAuthContext(req);
-    
+
     if (!context.companyId) {
       return NextResponse.json(
         { message: "No company associated with this user" },
@@ -187,10 +187,22 @@ export async function PUT(req: NextRequest) {
     if (contentType.includes("application/json")) {
       const body = await req.json();
 
+      // Separate user-specific fields from company fields
+      const { dealerCenterId, ...companyData } = body;
+
+      // Update company data
       const company = await prisma.company.update({
         where: { id: context.companyId },
-        data: body,
+        data: companyData,
       });
+
+      // Update user data if dealerCenterId is provided
+      if (dealerCenterId !== undefined && context.id) {
+        await prisma.user.update({
+          where: { id: context.id },
+          data: { dealerCenterId },
+        });
+      }
 
       return NextResponse.json(company);
     }
@@ -198,10 +210,11 @@ export async function PUT(req: NextRequest) {
     // Handle multipart form data
     const formData = await req.formData();
     const file = formData.get("file") as File;
+    const dealerCenterId = formData.get("dealerCenterId") as string | null;
 
     const updateData: any = {};
     formData.forEach((value, key) => {
-      if (key !== "file") {
+      if (key !== "file" && key !== "dealerCenterId") {
         updateData[key] = value;
       }
     });
@@ -221,10 +234,19 @@ export async function PUT(req: NextRequest) {
       updateData.licenseS3 = uploadResponse.Location;
     }
 
+    // Update company
     const company = await prisma.company.update({
       where: { id: context.companyId },
       data: updateData,
     });
+
+    // Update user with dealerCenterId if provided
+    if (dealerCenterId && context.id) {
+      await prisma.user.update({
+        where: { id: context.id },
+        data: { dealerCenterId },
+      });
+    }
 
     return NextResponse.json(company);
   } catch (err) {

@@ -94,13 +94,13 @@ const Footer = () => {
               {/* Column 2 */}
               <div className="flex flex-col gap-6 sm:gap-8 md:gap-12 items-center lg:items-start">
                 <Link
-                  href="/auth/signup/dealer"
+                  href="/auth/signup"
                   className="text-base sm:text-lg font-medium leading-7 tracking-[-0.2px] text-[#424242] dark:text-foreground hover:text-[#008CFF] dark:hover:text-primary transition-colors whitespace-nowrap"
                 >
                   Pricing
                 </Link>
                 <Link
-                  href={"/auth/signup/dealer"}
+                  href={"/auth/signup"}
                   className="text-base sm:text-lg font-medium leading-7 tracking-[-0.2px] text-[#424242] dark:text-foreground hover:text-[#008CFF] dark:hover:text-primary transition-colors whitespace-nowrap"
                 >
                   Become a seller

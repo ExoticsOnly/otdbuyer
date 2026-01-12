@@ -381,7 +381,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
   };
 
   return (
-    <div className="w-full max-w-full pb-16 sm:pb-20 overflow-x-hidden">
+    <div className="w-full max-w-full p-15 pb-16 sm:pb-20 overflow-x-hidden">
       {/* Header */}
       <div className="text-center mb-6 sm:mb-8">
         <h1
@@ -627,10 +627,10 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
                 theme === "dark" ? "text-foreground" : "text-[#424242]"
               )}
             >
-              Dealer License <span className="text-red-500">*</span>
+              Dealer License Number <span className="text-red-500">*</span>
             </Label>
             <Input
-              placeholder="Input text"
+              placeholder="Enter Your Dealer License Number"
               value={formData?.license || ""}
               onChange={(e) => handleChange("license", e.target.value)}
               onBlur={() => handleBlur("license")}
@@ -693,7 +693,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
               : "text-[#696D8C]"
           )}
         >
-          This should include any documentation fees, electronic filing fees and/or any fees you
+          Total Dealer Fees should include any documentation fees, electronic filing fees and/or any fees you
           charge the customer that are not taxes or registration.
         </p>
 

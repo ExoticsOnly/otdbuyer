@@ -91,8 +91,8 @@ const Packages = ({ setPlan, setStep }: any) => {
                     <div className="flex items-center gap-1.5">
                       <span
                         className={cn(
-                          "font-satoshi text-4xl font-bold leading-[44px] tracking-[-0.5px]",
-                          p.active ? "text-white" : "text-background dark:text-foreground"
+                          "font-satoshi text-4xl font-bold leading-[44px] tracking-[-0.5px] text-black dark:text-white",
+                          p.active ? "text-white" : "text-black dark:text-white"
                         )}
                       >
                         ${p.unit_amount}
