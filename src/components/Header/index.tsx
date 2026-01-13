@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, Search, X, MapPin } from "lucide-react";
 
 import { Menu as MenuType } from "@/types/menu";
 import { menuData, privateSellerMenuData, dealerMenuData, salesPersonMenuData } from "./menuData";
@@ -40,25 +40,41 @@ const Header = (style: object) => {
   const [stickyMenu, setStickyMenu] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [navbarOpen, setNavbarOpen] = useState(false);
+  const [zipCode, setZipCode] = useState("");
   const { data: session } = useSession();
   const pathUrl = usePathname();
+
+  // Load zip code from localStorage on mount
+  useEffect(() => {
+    const savedZipCode = localStorage.getItem('userZipCode');
+    if (savedZipCode) {
+      setZipCode(savedZipCode);
+    }
+  }, []);
+
+  // Save zip code to localStorage whenever it changes
+  useEffect(() => {
+    if (zipCode.trim()) {
+      localStorage.setItem('userZipCode', zipCode.trim());
+    }
+  }, [zipCode]);
 
   // Determine which menu data to use based on user role
   const currentMenuData = useMemo(() => {
     if (!session?.user) {
       return menuData;
     }
-    
+
     const userRole = session.user.role;
-    
+
     if (userRole === "USER") {
       return privateSellerMenuData;
     } else if (userRole === "DEALER") {
       return dealerMenuData;
-    } else if(userRole === "SALESPERSON"){
-      return salesPersonMenuData; 
+    } else if (userRole === "SALESPERSON") {
+      return salesPersonMenuData;
     }
-    
+
     return menuData;
   }, [session]);
 
@@ -88,25 +104,25 @@ const Header = (style: object) => {
         className={cn(
           "fixed left-0 top-0 z-50 w-full transition-all duration-300 ease-in-out",
           stickyMenu
-            ? "border-b bg-white/95 py-3 sm:py-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:bg-gray-950/95 dark:supports-[backdrop-filter]:bg-gray-950/60"
-            : "bg-transparent py-4 sm:py-6"
+            ? "border-b bg-white/95 py-2.5 sm:py-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:bg-gray-950/95 dark:supports-[backdrop-filter]:bg-gray-950/60"
+            : "bg-transparent py-3 sm:py-4"
         )}
       >
         <div
-          className="container mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8"
+          className="container mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-3 sm:gap-4"
           {...style}
         >
           {/* Logo */}
-          <Link href="/" className="flex items-center z-50">
+          <Link href="/" className="flex items-center z-50 flex-shrink-0">
             <Image
               src={logo}
               alt="Logo"
-              className="hidden h-7 sm:h-8 w-auto dark:block"
+              className="hidden h-6 sm:h-7 w-auto dark:block"
             />
             <Image
               src={logoLight}
               alt="Logo"
-              className="h-7 sm:h-8 w-auto dark:hidden"
+              className="h-6 sm:h-7 w-auto dark:hidden"
             />
           </Link>
 
@@ -140,7 +156,7 @@ const Header = (style: object) => {
                         className={cn(
                           navigationMenuTriggerStyle(),
                           pathUrl === item?.path &&
-                            "bg-primary/10 text-primary dark:bg-primary/20",
+                          "bg-primary/10 text-primary dark:bg-primary/20",
                           item?.path?.startsWith("#") && "menu-scroll"
                         )}
                       >
@@ -162,7 +178,7 @@ const Header = (style: object) => {
 
           {/* Right Side Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-             <Notifications role={session?.user?.role as string} />   
+            <Notifications role={session?.user?.role as string} />
             <ThemeToggler />
 
             {/* Auth Buttons / Account */}
@@ -172,29 +188,44 @@ const Header = (style: object) => {
               </div>
             ) : (
               <div className="hidden items-center gap-2 xl:flex">
-                <Button variant="ghost" asChild>
+                <Button variant="ghost" asChild className="h-9">
                   <Link href="/auth/signin">Sign In</Link>
                 </Button>
-                <Button asChild className="bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#008CFF] hover:dark:bg-[#008CFF] text-white">
+                <Button asChild className="h-9 bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#0077d9] hover:dark:bg-[#0077d9] text-white">
                   <Link href="/auth/signup">Sign Up</Link>
                 </Button>
               </div>
             )}
 
+            {/* Separator with more gap */}
+            <div className="hidden xl:block w-px h-6 bg-border mx-3" />
+
+            {/* Zip Code Input - Desktop */}
+            <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 bg-background/50 dark:bg-gray-900/50 border border-border rounded-full flex-shrink-0 backdrop-blur">
+              <MapPin className="w-3.5 h-3.5 text-[#008CFF] flex-shrink-0" />
+              <input
+                type="text"
+                value={zipCode}
+                onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                placeholder="Zip"
+                className="w-14 bg-transparent border-0 focus:outline-none font-medium text-xs text-foreground placeholder:text-muted-foreground"
+              />
+            </div>
+
             {/* Mobile Menu */}
             <Sheet open={navbarOpen} onOpenChange={setNavbarOpen}>
               <SheetTrigger asChild className="xl:hidden">
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
+                <Button
+                  variant="ghost"
+                  size="icon"
                   aria-label="Toggle menu"
-                  className="h-10 w-10 sm:h-9 sm:w-9"
+                  className="h-9 w-9"
                 >
-                  <Menu className="h-6 w-6 sm:h-5 sm:w-5" />
+                  <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent 
-                side="right" 
+              <SheetContent
+                side="right"
                 className="w-[85vw] sm:w-[350px] md:w-[400px] overflow-y-auto"
               >
                 <SheetHeader className="mb-6">
@@ -211,6 +242,18 @@ const Header = (style: object) => {
                     />
                   </SheetTitle>
                 </SheetHeader>
+
+                {/* Zip Code Input - Mobile */}
+                <div className="mb-4 flex items-center gap-2 px-3 py-2.5 bg-accent/50 border border-border rounded-lg">
+                  <MapPin className="w-4 h-4 text-[#008CFF] flex-shrink-0" />
+                  <input
+                    type="text"
+                    value={zipCode}
+                    onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                    placeholder="Enter Zip Code"
+                    className="flex-1 bg-transparent border-0 focus:outline-none font-medium text-sm text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
 
                 <nav className="flex flex-col gap-2">
                   {currentMenuData?.map((item: MenuType, key) =>
@@ -237,7 +280,7 @@ const Header = (style: object) => {
                         className={cn(
                           "flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] sm:text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
                           pathUrl === item?.path &&
-                            "bg-primary/10 text-primary dark:bg-primary/20"
+                          "bg-primary/10 text-primary dark:bg-primary/20"
                         )}
                       >
                         {item?.icon && (
@@ -252,19 +295,19 @@ const Header = (style: object) => {
 
                   <div className="mt-4 border-t pt-4">
                     {session?.user ? (
-                      <Account navbarOpen={navbarOpen} /> 
+                      <Account navbarOpen={navbarOpen} />
                     ) : (
                       <div className="flex flex-col gap-3">
-                        <Button 
-                          variant="outline" 
-                          asChild 
+                        <Button
+                          variant="outline"
+                          asChild
                           className="w-full h-11 text-base sm:text-sm sm:h-10"
                         >
                           <Link href="/auth/signin">Sign In</Link>
                         </Button>
-                        <Button 
-                          asChild 
-                          className="w-full h-11 text-base sm:text-sm sm:h-10 bg-[#008CFF] dark:bg-[#008CFF]"
+                        <Button
+                          asChild
+                          className="w-full h-11 text-base sm:text-sm sm:h-10 bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#0077d9]"
                         >
                           <Link href="/auth/signup">Sign Up</Link>
                         </Button>

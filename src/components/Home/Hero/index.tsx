@@ -77,7 +77,9 @@ const Hero = () => {
   const availableMakes = useMemo(() => {
     const makeAgg = new Map<string, { label: string; count: number }>();
 
-    allListings.forEach((item) => {
+   
+
+    allListings && allListings.forEach((item) => {
       if (!item.make) return;
 
       const key = normalize(item.make);
@@ -107,7 +109,7 @@ const Hero = () => {
 
     const modelMap = new Map<string, number>();
 
-    allListings.forEach((item) => {
+    allListings && allListings.forEach((item) => {
       if (normalize(item.make) === normalize(make) && item.model) {
         const modelName = item.model;
         if (modelName) {

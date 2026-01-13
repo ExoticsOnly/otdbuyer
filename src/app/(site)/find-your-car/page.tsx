@@ -279,7 +279,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       }
     };
 
-    allListings.forEach((item) => {
+    allListings && allListings.forEach((item) => {
       // Make (deduped)
       if (item.make) addMake(item.make);
 

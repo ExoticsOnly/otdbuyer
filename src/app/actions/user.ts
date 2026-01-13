@@ -59,6 +59,57 @@ export async function updateFacebookPageId(facebookPageId: string) {
   }
 }
 
+
+// Add this function to your @/app/actions/user.ts file
+export async function updateTextNumber(textNumber: string) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { 
+        id: true, 
+        role: true, 
+        companyId: true 
+      },
+    });
+
+    if (!user) {
+      return { success: false, error: "User not found" };
+    }
+
+    // Remove any non-numeric characters from the phone number
+    const cleanedNumber = textNumber.replace(/\D/g, '');
+
+    if (user.role === "DEALER" || user.role === "dealer" || user.role === "SALESPERSON" || user.role === "salesperson") {
+      if (!user.companyId) {
+        return { success: false, error: "Dealer must be associated with a company" };
+      }
+
+      await prisma.company.update({
+        where: { id: user.companyId },
+        data: { phone: cleanedNumber },
+      });
+    } else {
+      await prisma.user.update({
+        where: { id: session.user.id },
+        data: { phone: cleanedNumber },
+      });
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("Error updating text number:", error);
+    return { success: false, error: "Failed to update text number" };
+  }
+}
+
+
+
 export async function getFacebookPageId() {
   try {
     const session = await getServerSession(authOptions);

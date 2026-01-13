@@ -1,10 +1,5 @@
 import { Image } from "semantic-ui-react";
-
 import { Button, Column, Row, Segment } from ".";
-// import FacebookLogo from "/assets/signup/facebook.png";
-// import SMSLogo from "../assets/signup/sms.png";
-// import WhatsAppLogo from "../assets/signup/whatsapp.png";
-// import { postFacebookIntegration } from "./actions";
 
 interface IIntegration {
   idx: number;
@@ -12,6 +7,8 @@ interface IIntegration {
   name: string;
   onClick: () => void;
   subtitle: string;
+  isConnected?: boolean;
+  isLoading?: boolean;
 }
 
 const handleFacebookLogin = () => {
@@ -41,7 +38,7 @@ const socialIntegrations = [
   {
     logo: "/assets/signup/facebook.png",
     name: "Facebook + Messenger",
-    onClick: handleFacebookLogin(),
+    onClick: () => {},
     subtitle:
       "Link your Facebook Business Page to enable Messenger communication.",
   },
@@ -53,24 +50,48 @@ const socialIntegrations = [
   },
 ];
 
-const Integration = ({ idx, logo, name, onClick, subtitle, ...props }: IIntegration) => {
+const Integration = ({ 
+  idx, 
+  logo, 
+  name, 
+  onClick, 
+  subtitle, 
+  isConnected = false,
+  isLoading = false,
+  ...props 
+}: IIntegration) => {
   return (
     <Segment key={idx} onClick={() => {}} style={{ width: "100%" }} {...props}>
       <Column style={{ justifyContent: "flex-start", textAlign: "left" }}>
-        <Row style={{ alignItems: "center" }}>
-          <Image src={logo} style={{ width: "42px" }} />
-          <Button
-            disabled={name !== "Facebook + Messenger"}
-            onClick={() => onClick()}
+        <Row style={{ alignItems: "center", justifyContent: "space-between" }}>
+          <Row style={{ alignItems: "center", gap: "12px" }}>
+            <Image src={logo} style={{ width: "42px" }} />
+            <Column style={{ alignItems: "baseline", gap: "4px" }}>
+              <h2 style={{ margin: 0 }}>{name}</h2>
+              <p style={{ margin: 0, fontSize: "14px", color: "#666" }}>{subtitle}</p>
+            </Column>
+          </Row>
+
+          <button
+            onClick={(e: any) => {
+              e.stopPropagation();
+              onClick();
+            }}
+            disabled={isLoading || isConnected}
+            style={{
+              backgroundColor: isConnected ? "#10b981" : "#008CFF",
+              color: "white",
+              padding: "8px 16px",
+              borderRadius: "6px",
+              border: "none",
+              cursor: isLoading || isConnected ? "not-allowed" : "pointer",
+              opacity: isLoading || isConnected ? 0.7 : 1,
+              fontWeight: 500,
+            }}
           >
-            Connect
-          </Button>
+            {isLoading ? "Connecting..." : isConnected ? "✓ Connected" : "Connect"}
+          </button>
         </Row>
-        <br />
-        <Column style={{ alignItems: "baseline" }}>
-          <h2>{name}</h2>
-          <p>{subtitle}</p>
-        </Column>
       </Column>
     </Segment>
   );
