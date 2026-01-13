@@ -7,23 +7,34 @@ export async function GET(
   { params }: { params: { conversationId: string } }
 ) {
   try {
+    // Try to get authenticated user
     const authContext = await getAuthContext(request);
     
-    if (!authContext.id) {
+    // Check for anonymous user ID in query params or headers
+    const { searchParams } = new URL(request.url);
+    const anonymousUserId = searchParams.get('anonymousUserId') || 
+                           request.headers.get('x-anonymous-user-id');
+    
+    // Determine the current user ID (authenticated or anonymous)
+    const currentUserId = authContext.id || anonymousUserId;
+    
+    if (!currentUserId) {
+      console.log('[API] No user ID found - unauthorized');
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { conversationId } = params;
 
     console.log('[API] Fetching messages for conversation:', conversationId);
+    console.log('[API] User ID:', currentUserId, 'Is Anonymous:', !authContext.id);
 
     // Verify user is part of conversation
     const conversation = await prisma.conversation.findFirst({
       where: {
         id: conversationId,
         OR: [
-          { buyerId: authContext.id },
-          { dealerId: authContext.id }
+          { buyerId: currentUserId },
+          { dealerId: currentUserId }
         ]
       }
     });
@@ -58,7 +69,7 @@ export async function GET(
     await prisma.message.updateMany({
       where: {
         conversationId,
-        senderId: { not: authContext.id },
+        senderId: { not: currentUserId },
         isRead: false
       },
       data: { isRead: true }

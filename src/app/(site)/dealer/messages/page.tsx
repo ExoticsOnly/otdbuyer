@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SortAsc, Bell, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,30 +35,69 @@ const MessagesContent = () => {
   // 🔔 Use notification hook
   const { unreadCount, markAsRead, refresh } = useMessageNotifications();
 
+  // 🆕 Memoized fetch function
+  const fetchConversations = useCallback(async () => {
+    try {
+      console.log('[Messages] Fetching conversations...');
+      const { data } = await getAllConversations();
+      console.log('[Messages] Fetched conversations:', data?.length || 0);
+      
+      if (data && data.length > 0) {
+        setConversations(data);
+        
+        // Update selected conversation if it exists in the new list
+        if (selectedConversation) {
+          const updatedConv = data.find((c: any) => c.id === selectedConversation.id);
+          if (updatedConv) {
+            // Check if messages have changed
+            const currentMessageCount = selectedConversation.messages?.length || 0;
+            const newMessageCount = updatedConv.messages?.length || 0;
+            
+            if (newMessageCount !== currentMessageCount) {
+              console.log('[Messages] Selected conversation has new messages, updating...');
+              setSelectedConversation(updatedConv);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('[Messages] Failed to fetch conversations:', error);
+    }
+  }, [selectedConversation]);
+
   // 🆕 Fetch conversations on mount
   useEffect(() => {
     fetchConversations();
   }, []);
 
-  // 🆕 Poll for conversations every 30 seconds
+  // 🆕 Faster polling - every 5 seconds instead of 30
   useEffect(() => {
     if (!session?.user) return;
 
     const interval = setInterval(() => {
       console.log('[Messages] Polling for conversation updates...');
       fetchConversations();
-    }, 30000); // 30 seconds
+    }, 5000); // 🆕 Changed from 30000 to 5000 (5 seconds)
 
     return () => clearInterval(interval);
-  }, [session?.user]);
+  }, [session?.user, fetchConversations]);
 
-  // 🆕 Refresh conversations when unread count changes
+  // 🆕 Immediate refresh when unread count changes
   useEffect(() => {
     if (unreadCount.total > 0) {
-      console.log('[Messages] Unread count changed, refreshing conversations...');
+      console.log('[Messages] Unread count changed to', unreadCount.total, '- refreshing immediately...');
       fetchConversations();
     }
-  }, [unreadCount.total]);
+  }, [unreadCount.total, fetchConversations]);
+
+  // 🆕 Also refresh when byConversation changes (more granular)
+  useEffect(() => {
+    const hasUnreadInAnyConversation = Object.keys(unreadCount.byConversation).length > 0;
+    if (hasUnreadInAnyConversation) {
+      console.log('[Messages] Unread in conversations:', unreadCount.byConversation);
+      fetchConversations();
+    }
+  }, [unreadCount.byConversation, fetchConversations]);
 
   useEffect(() => {
     // Auto-select conversation from URL
@@ -67,7 +106,7 @@ const MessagesContent = () => {
       const conv = conversations.find((c: any) => c.id === conversationId);
       if (conv) {
         setSelectedConversation(conv);
-        setShowMobileChat(true); // 📱 Show chat on mobile
+        setShowMobileChat(true);
         markAsRead(conversationId);
       }
     }
@@ -76,7 +115,7 @@ const MessagesContent = () => {
   // Mark as read when selecting conversation
   const handleSelectConversation = (conv: any) => {
     setSelectedConversation(conv);
-    setShowMobileChat(true); // 📱 Show chat on mobile
+    setShowMobileChat(true);
     if (conv?.id) {
       markAsRead(conv.id);
     }
@@ -87,29 +126,10 @@ const MessagesContent = () => {
     setShowMobileChat(false);
   };
 
-  const fetchConversations = async () => {
-    try {
-      console.log('[Messages] Fetching conversations...');
-      const { data } = await getAllConversations();
-      console.log('[Messages] Fetched conversations:', data?.length || 0);
-      setConversations(data || []);
-      
-      // Update selected conversation if it exists in the new list
-      if (selectedConversation) {
-        const updatedConv = data?.find((c: any) => c.id === selectedConversation.id);
-        if (updatedConv) {
-          setSelectedConversation(updatedConv);
-        }
-      }
-    } catch (error) {
-      console.error('[Messages] Failed to fetch conversations:', error);
-    }
-  };
-
   const handleMessageSent = async () => {
-    console.log('[Messages] Message sent, refreshing...');
+    console.log('[Messages] Message sent, refreshing immediately...');
     await fetchConversations();
-    await refresh(); // Refresh notification count
+    await refresh();
   };
 
   const filteredConversations = conversations
@@ -121,7 +141,17 @@ const MessagesContent = () => {
       // Search filter
       const searchLower = search.toLowerCase();
       const listingText = `${conv.listing.year} ${conv.listing.make} ${conv.listing.model}`.toLowerCase();
-      const buyerName = (conv.buyer.name || conv.buyer.email || '').toLowerCase();
+      
+      // 🆕 Handle anonymous buyer names
+      const isAnonymous = 
+        conv.buyer.status === 'anonymous_temp' || 
+        conv.buyer.email?.includes('@anonymous.temp') ||
+        conv.buyer.name?.startsWith('Anonymous_');
+      
+      const buyerName = isAnonymous 
+        ? 'anonymous buyer' 
+        : (conv.buyer.name || conv.buyer.email || '').toLowerCase();
+      
       const dealerName = (conv.dealer.name || conv.dealer.email || '').toLowerCase();
       
       return listingText.includes(searchLower) || 

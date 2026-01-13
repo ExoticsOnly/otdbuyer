@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import DirectChatModal from "./DirectChatModal";
 
 type ChatMessage = {
     text: string;
@@ -26,14 +27,28 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
     const [inputValue, setInputValue] = useState("");
     const [isTyping, setIsTyping] = useState(false);
 
-    // ref to the last message bubble
+    // 🆕 Direct Chat State
+    const [isDirectChatOpen, setIsDirectChatOpen] = useState(false);
+    const [directChatConversation, setDirectChatConversation] = useState<any>(null);
+    const [anonymousUserId, setAnonymousUserId] = useState<string | undefined>(undefined);
+    const [isAnonymous, setIsAnonymous] = useState(false);
+    const [loadingDirectChat, setLoadingDirectChat] = useState(false);
+
     const lastMessageRef = useRef<HTMLDivElement | null>(null);
+
+    // 🆕 Check for existing anonymous session on mount
+    useEffect(() => {
+        const storedAnonymousUserId = localStorage.getItem(`anonymous_user_${listing.id}`);
+        if (storedAnonymousUserId) {
+            setAnonymousUserId(storedAnonymousUserId);
+        }
+    }, [listing.id]);
 
     useEffect(() => {
         if (!isOpen || !lastMessageRef.current) return;
         lastMessageRef.current.scrollIntoView({
             behavior: "smooth",
-            block: "start", // align the start (top) of the element with the top of the scroll area
+            block: "start",
         });
     }, [messages, isTyping, isOpen]);
 
@@ -96,8 +111,50 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
         }
     };
 
+    // 🆕 Handle Direct Chat with Dealer
+    const handleDirectChat = async () => {
+        setLoadingDirectChat(true);
+        try {
+            const response = await fetch("/api/conversations/create-anonymous", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ listingId: listing.id })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDirectChatConversation(data.conversation);
+                setIsAnonymous(data.isAnonymous);
+                if (data.anonymousUserId) {
+                    setAnonymousUserId(data.anonymousUserId);
+                }
+                setIsDirectChatOpen(true);
+            } else {
+                const error = await response.json();
+                console.error("Failed to create conversation:", error);
+                alert("Failed to start chat. Please try again.");
+            }
+        } catch (error) {
+            console.error("Error creating conversation:", error);
+            alert("Failed to start chat. Please try again.");
+        } finally {
+            setLoadingDirectChat(false);
+        }
+    };
+
     return (
         <>
+            {/* Direct Chat Modal */}
+            {directChatConversation && (
+                <DirectChatModal
+                    conversation={directChatConversation}
+                    isOpen={isDirectChatOpen}
+                    onClose={() => setIsDirectChatOpen(false)}
+                    anonymousUserId={anonymousUserId}
+                    isAnonymous={isAnonymous}
+                />
+            )}
+
             {/* Floating Button */}
             <button
                 onClick={toggleChat}
@@ -117,8 +174,6 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
 
             {isOpen && (
                 <div className="fixed bottom-24 right-6 z-50 flex h-[600px] w-[380px] flex-col rounded-3xl border border-gray-200 bg-[#F5F5F7] shadow-2xl transition-all duration-300 dark:border-gray-700 dark:bg-background md:w-[400px]">
-                    {/* Header omitted for brevity... */}
-
                     {/* Header */}
                     <div className="flex items-center justify-between rounded-t-3xl bg-white p-4 dark:bg-background">
                         <div className="flex items-center gap-3">
@@ -180,13 +235,33 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                                             <p className="text-sm whitespace-pre-line">{message.text}</p>
 
                                             {message.sender === "bot" && message.showConnectCTA && (
-                                                <button
-                                                    type="button"
-                                                    onClick={onConnectClick}
-                                                    className="mt-3 w-full h-10 px-4 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] flex items-center justify-center transition-colors text-sm font-medium"
-                                                >
-                                                    Connect
-                                                </button>
+                                                <div className="space-y-2 mt-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={onConnectClick}
+                                                        className="w-full h-10 px-4 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] flex items-center justify-center transition-colors text-sm font-medium"
+                                                    >
+                                                        Connect
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleDirectChat}
+                                                        disabled={loadingDirectChat}
+                                                        className="w-full h-10 px-4 bg-white hover:bg-gray-50 text-[#008CFF] border border-[#008CFF] rounded-[30px] flex items-center justify-center transition-colors text-sm font-medium disabled:opacity-50 dark:bg-[#191919] dark:hover:bg-[#252525]"
+                                                    >
+                                                        {loadingDirectChat ? (
+                                                            <>
+                                                                <svg className="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                                </svg>
+                                                                Starting Chat...
+                                                            </>
+                                                        ) : (
+                                                            "💬 Chat with Dealer"
+                                                        )}
+                                                    </button>
+                                                </div>
                                             )}
                                         </div>
                                         <p

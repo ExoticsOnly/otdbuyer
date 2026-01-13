@@ -90,16 +90,37 @@ export async function createOrGetConversation(listingId: number, leadId?: number
         }
       },
       buyer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       dealer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       messages: {
         orderBy: { createdAt: 'asc' },
         include: {
           sender: {
-            select: { id: true, name: true, email: true, image: true }
+            select: { 
+              id: true, 
+              name: true, 
+              email: true, 
+              image: true,
+              role: true,  // 🆕 Include role
+              status: true // 🆕 Include status
+            }
           }
         }
       },
@@ -141,16 +162,37 @@ export async function createOrGetConversation(listingId: number, leadId?: number
         }
       },
       buyer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       dealer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       messages: {
         orderBy: { createdAt: 'asc' },
         include: {
           sender: {
-            select: { id: true, name: true, email: true, image: true }
+            select: { 
+              id: true, 
+              name: true, 
+              email: true, 
+              image: true,
+              role: true,  // 🆕 Include role
+              status: true // 🆕 Include status
+            }
           }
         }
       },
@@ -177,6 +219,8 @@ export async function createOrGetConversation(listingId: number, leadId?: number
 export async function getAllConversations() {
   const { userId } = await getSession();
 
+  console.log('[getAllConversations] Fetching conversations for user:', userId);
+
   const conversations = await prisma.conversation.findMany({
     where: {
       OR: [
@@ -197,17 +241,38 @@ export async function getAllConversations() {
         }
       },
       buyer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role to identify anonymous users
+          status: true     // 🆕 Include status to identify temporary users
+        }
       },
       dealer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       messages: {
         orderBy: { createdAt: 'desc' },
-        take: 1,
+        take: 1, // Get only the last message for preview
         include: {
           sender: {
-            select: { id: true, name: true, email: true, image: true }
+            select: { 
+              id: true, 
+              name: true, 
+              email: true, 
+              image: true,
+              role: true,  // 🆕 Include role
+              status: true // 🆕 Include status
+            }
           }
         }
       },
@@ -226,6 +291,20 @@ export async function getAllConversations() {
     },
     orderBy: { updatedAt: 'desc' }
   });
+
+  console.log('[getAllConversations] Found conversations:', conversations.length);
+  
+  // 🆕 Log anonymous conversations for debugging
+  const anonymousConversations = conversations.filter(c => 
+    c.buyer.role === 'ANONYMOUS' || c.buyer.status === 'temporary'
+  );
+  console.log('[getAllConversations] Anonymous conversations:', anonymousConversations.length);
+  
+  if (anonymousConversations.length > 0) {
+    console.log('[getAllConversations] Anonymous conversation IDs:', 
+      anonymousConversations.map(c => ({ id: c.id, buyer: c.buyer.name }))
+    );
+  }
 
   return { data: conversations };
 }
@@ -254,10 +333,24 @@ export async function getConversationMessages(conversationId: string) {
         }
       },
       buyer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       dealer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       }
     }
   });
@@ -269,7 +362,14 @@ export async function getConversationMessages(conversationId: string) {
     orderBy: { createdAt: 'asc' },
     include: {
       sender: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,  // 🆕 Include role
+          status: true // 🆕 Include status
+        }
       }
     }
   });
@@ -310,7 +410,14 @@ export async function sendMessage(formData: FormData) {
     },
     include: {
       sender: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,  // 🆕 Include role
+          status: true // 🆕 Include status
+        }
       }
     }
   });
@@ -327,7 +434,7 @@ export async function sendMessage(formData: FormData) {
   return { data: message };
 }
 
-// New action to get unread count for a specific user
+// Get unread count for a specific user
 export async function getUnreadCount() {
   const { userId } = await getSession();
 
@@ -384,7 +491,7 @@ export async function getUnreadCount() {
   };
 }
 
-// New action to mark messages as read
+// Mark messages as read
 export async function markMessagesAsRead(conversationId: string) {
   const { userId } = await getSession();
 
@@ -422,7 +529,7 @@ export async function markMessagesAsRead(conversationId: string) {
   return { success: true };
 }
 
-// New action to get conversation by ID with all details
+// Get conversation by ID with all details
 export async function getConversationById(conversationId: string) {
   const { userId } = await getSession();
 
@@ -447,16 +554,37 @@ export async function getConversationById(conversationId: string) {
         }
       },
       buyer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       dealer: {
-        select: { id: true, name: true, email: true, image: true }
+        select: { 
+          id: true, 
+          name: true, 
+          email: true, 
+          image: true,
+          role: true,      // 🆕 Include role
+          status: true     // 🆕 Include status
+        }
       },
       messages: {
         orderBy: { createdAt: 'asc' },
         include: {
           sender: {
-            select: { id: true, name: true, email: true, image: true }
+            select: { 
+              id: true, 
+              name: true, 
+              email: true, 
+              image: true,
+              role: true,  // 🆕 Include role
+              status: true // 🆕 Include status
+            }
           }
         }
       },
