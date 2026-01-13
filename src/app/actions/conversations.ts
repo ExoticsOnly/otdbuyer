@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { revalidatePath } from "next/cache";
+import { unstable_noStore as noStore } from 'next/cache'; // 🆕 Add this
 
 async function getSession() {
   const session = await getServerSession(authOptions);
@@ -216,10 +217,13 @@ export async function createOrGetConversation(listingId: number, leadId?: number
   return newConversation;
 }
 
+
 export async function getAllConversations() {
+  noStore(); // 🆕 Disable caching for this function
+  
   const { userId } = await getSession();
 
-  console.log('[getAllConversations] Fetching conversations for user:', userId);
+  console.log('[getAllConversations] Fetching conversations for user:', userId, 'at', new Date().toISOString());
 
   const conversations = await prisma.conversation.findMany({
     where: {
@@ -246,8 +250,8 @@ export async function getAllConversations() {
           name: true, 
           email: true, 
           image: true,
-          role: true,      // 🆕 Include role to identify anonymous users
-          status: true     // 🆕 Include status to identify temporary users
+          role: true,
+          status: true
         }
       },
       dealer: {
@@ -256,13 +260,13 @@ export async function getAllConversations() {
           name: true, 
           email: true, 
           image: true,
-          role: true,      // 🆕 Include role
-          status: true     // 🆕 Include status
+          role: true,
+          status: true
         }
       },
       messages: {
         orderBy: { createdAt: 'desc' },
-        take: 1, // Get only the last message for preview
+        take: 1,
         include: {
           sender: {
             select: { 
@@ -270,8 +274,8 @@ export async function getAllConversations() {
               name: true, 
               email: true, 
               image: true,
-              role: true,  // 🆕 Include role
-              status: true // 🆕 Include status
+              role: true,
+              status: true
             }
           }
         }
@@ -294,17 +298,12 @@ export async function getAllConversations() {
 
   console.log('[getAllConversations] Found conversations:', conversations.length);
   
-  // 🆕 Log anonymous conversations for debugging
-  const anonymousConversations = conversations.filter(c => 
-    c.buyer.role === 'ANONYMOUS' || c.buyer.status === 'temporary'
-  );
-  console.log('[getAllConversations] Anonymous conversations:', anonymousConversations.length);
-  
-  if (anonymousConversations.length > 0) {
-    console.log('[getAllConversations] Anonymous conversation IDs:', 
-      anonymousConversations.map(c => ({ id: c.id, buyer: c.buyer.name }))
-    );
-  }
+  // 🆕 Log the messages for debugging
+  conversations.forEach((conv, idx) => {
+    if (conv.messages?.[0]) {
+      console.log(`[getAllConversations] Conversation ${idx} last message:`, conv.messages[0].content);
+    }
+  });
 
   return { data: conversations };
 }

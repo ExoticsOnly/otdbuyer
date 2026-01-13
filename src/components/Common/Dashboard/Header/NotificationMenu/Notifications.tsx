@@ -7,6 +7,7 @@ import { getAllConversations } from "@/app/actions/conversations";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import { Inbox } from "lucide-react";
+import { useConversationRefresh } from "@/hooks/useConversationRefresh"; // 🆕 Import
 
 export default function Notifications({ role }: { role: string }) {
   const [showNotification, setShowNotification] = useState(false);
@@ -18,8 +19,8 @@ export default function Notifications({ role }: { role: string }) {
 
   const { data: session } = useSession();
   const { unreadCount } = useMessageNotifications();
+  const { triggerRefresh } = useConversationRefresh(); // 🆕 Add this
 
-  // Audio ref for notification sound
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const previousUnreadCountRef = useRef<number>(0);
 
@@ -43,14 +44,12 @@ export default function Notifications({ role }: { role: string }) {
   // Initialize audio element
   useEffect(() => {
     if (typeof window !== "undefined" && !audioRef.current) {
-      // Use the correct file extension - .mp3 as mentioned in your original query
       const audioPath = '/sounds/notification.mp3';
       console.log('[Notifications] Initializing audio from path:', audioPath);
       
       audioRef.current = new Audio(audioPath);
       audioRef.current.preload = 'auto';
       
-      // Add event listeners to debug loading issues
       audioRef.current.addEventListener('canplaythrough', () => {
         console.log('[Notifications] Audio file loaded successfully and can play through');
       });
@@ -78,7 +77,6 @@ export default function Notifications({ role }: { role: string }) {
       if (!audioRef.current) return;
       
       try {
-        // Try to play and immediately pause to unlock audio context
         await audioRef.current.play();
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
@@ -89,7 +87,6 @@ export default function Notifications({ role }: { role: string }) {
       }
     };
 
-    // Attempt to unlock on any user interaction
     const events = ['click', 'touchstart', 'keydown'];
     events.forEach(event => {
       document.addEventListener(event, unlockAudio, { once: true });
@@ -102,20 +99,28 @@ export default function Notifications({ role }: { role: string }) {
     };
   }, [audioUnlocked]);
 
-  // Detect new messages and play sound
+  // 🆕 Detect new messages, play sound, and trigger refresh
   useEffect(() => {
     const currentCount = unreadCount.total;
     const previousCount = previousUnreadCountRef.current;
     
     console.log('[Notifications] Unread count changed:', { currentCount, previousCount, audioUnlocked });
     
-    if (currentCount > previousCount && previousCount > 0 && audioUnlocked) {
-      console.log('[Notifications] New messages detected, attempting to play sound...');
-      playNotificationSound();
+    if (currentCount > previousCount && previousCount >= 0) {
+      console.log('[Notifications] New messages detected!');
+      
+      // Play sound if unlocked
+      if (audioUnlocked) {
+        playNotificationSound();
+      }
+      
+      // 🆕 Trigger conversation list refresh
+      console.log('[Notifications] Triggering conversation refresh event');
+      triggerRefresh();
     }
     
     previousUnreadCountRef.current = currentCount;
-  }, [unreadCount.total, audioUnlocked]);
+  }, [unreadCount.total, audioUnlocked, triggerRefresh]);
 
   const playNotificationSound = useCallback(async () => {
     if (!audioRef.current || !audioUnlocked) {
@@ -129,14 +134,12 @@ export default function Notifications({ role }: { role: string }) {
     }
 
     try {
-      // Reset audio to start
       audioRef.current.currentTime = 0;
       console.log('[Notifications] Starting audio playback...');
       await audioRef.current.play();
       console.log('[Notifications] Sound played successfully');
     } catch (error) {
       console.warn('[Notifications] Failed to play sound:', error);
-      // If it fails, try to unlock again
       setAudioUnlocked(false);
     }
   }, [audioUnlocked, audioError]);
@@ -176,7 +179,15 @@ export default function Notifications({ role }: { role: string }) {
     setShowNotification(!showNotification);
     if (!showNotification) {
       setShowDot(false);
+      // 🆕 Also trigger refresh when opening notifications
+      triggerRefresh();
     }
+  };
+
+  // 🆕 Trigger refresh when clicking a notification
+  const handleNotificationClick = () => {
+    setShowNotification(false);
+    triggerRefresh();
   };
 
   const formatTime = (date: string | Date): string => {
@@ -294,6 +305,17 @@ export default function Notifications({ role }: { role: string }) {
                 const otherUser = conv.buyerId === session?.user?.id
                   ? conv.dealer
                   : conv.buyer;
+                
+                // 🆕 Check if anonymous
+                const isAnonymous = 
+                  otherUser.status === 'anonymous_temp' || 
+                  otherUser.email?.includes('@anonymous.temp') ||
+                  otherUser.name?.startsWith('Anonymous_');
+                
+                const displayName = isAnonymous 
+                  ? '🕵️ Anonymous Buyer' 
+                  : (otherUser.name || otherUser.email);
+                
                 const unread = unreadCount.byConversation[conv.id] || 0;
                 const lastMessage = conv.messages?.[0];
 
@@ -301,13 +323,13 @@ export default function Notifications({ role }: { role: string }) {
                   <Link
                     key={conv.id}
                     href={`${messagesLink}?conversation=${conv.id}`}
-                    onClick={() => setShowNotification(false)}
+                    onClick={handleNotificationClick}
                     className="block p-3 rounded-lg bg-blue-50 dark:bg-[#282828] hover:bg-blue-100 dark:hover:bg-[#373737] transition-colors"
                   >
                     <div className="flex items-start gap-3">
                       <div className="relative flex-shrink-0">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden">
-                          {otherUser.image ? (
+                          {otherUser.image && !isAnonymous ? (
                             <Image
                               src={otherUser.image}
                               alt={otherUser.name || ''}
@@ -317,7 +339,10 @@ export default function Notifications({ role }: { role: string }) {
                             />
                           ) : (
                             <span className="text-sm font-semibold text-white">
-                              {otherUser.name?.[0]?.toUpperCase() || otherUser.email?.[0]?.toUpperCase() || '?'}
+                              {isAnonymous 
+                                ? 'A' 
+                                : (otherUser.name?.[0]?.toUpperCase() || otherUser.email?.[0]?.toUpperCase() || '?')
+                              }
                             </span>
                           )}
                         </div>
@@ -331,7 +356,7 @@ export default function Notifications({ role }: { role: string }) {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between mb-0.5">
                           <h4 className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                            {otherUser.name || otherUser.email}
+                            {displayName}
                           </h4>
                           <span className="text-xs text-gray-500 dark:text-gray-400 ml-2 flex-shrink-0">
                             {formatTime(conv.updatedAt)}
@@ -359,7 +384,7 @@ export default function Notifications({ role }: { role: string }) {
               {unreadCount.total > 3 && (
                 <Link
                   href={messagesLink}
-                  onClick={() => setShowNotification(false)}
+                  onClick={handleNotificationClick}
                   className="block text-center text-xs text-blue-600 dark:text-blue-400 hover:underline py-2"
                 >
                   View {unreadCount.total - 3} more message{unreadCount.total - 3 === 1 ? '' : 's'}
@@ -381,7 +406,7 @@ export default function Notifications({ role }: { role: string }) {
           <div className='mt-5 flex w-full border-t border-stroke py-4 text-center dark:border-stroke-dark'>
             <Link
               href={link}
-              onClick={() => setShowNotification(false)}
+              onClick={handleNotificationClick}
               className='text-md w-full rounded-md border border-stroke bg-gray py-3 text-dark hover:bg-gray/40 dark:border-stroke-dark dark:bg-[#282828] dark:text-white'
             >
               See All Notifications

@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SortAsc, Bell, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +21,6 @@ const sortOptions = [
   { type: { updatedAt: 'asc' }, value: 'Oldest First' },
 ];
 
-// Main Messages Component
 const MessagesContent = () => {
   const [conversations, setConversations] = useState<any[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<any>(null);
@@ -32,75 +31,92 @@ const MessagesContent = () => {
   const searchParams = useSearchParams();
   const { data: session } = useSession();
   
-  // 🔔 Use notification hook
   const { unreadCount, markAsRead, refresh } = useMessageNotifications();
+  
+  const isInitialMount = useRef(true);
+  const fetchCountRef = useRef(0);
+  const lastFetchTime = useRef<number>(0); // 🆕 Track last fetch time
 
-  // 🆕 Memoized fetch function
-  const fetchConversations = useCallback(async () => {
+  const fetchConversations = useCallback(async (source: string = 'unknown') => {
+    const fetchId = ++fetchCountRef.current;
+    const now = Date.now();
+    
+    // 🆕 Prevent duplicate fetches within 500ms
+    if (now - lastFetchTime.current < 500) {
+      console.log(`[Messages #${fetchId}] ⏭️ Skipping fetch (too soon, source: ${source})`);
+      return;
+    }
+    
+    lastFetchTime.current = now;
+    
     try {
-      console.log('[Messages] Fetching conversations...');
+      console.log(`[Messages #${fetchId}] 🔄 Fetching conversations (source: ${source})...`);
+      
+      const startTime = Date.now();
       const { data } = await getAllConversations();
-      console.log('[Messages] Fetched conversations:', data?.length || 0);
+      const duration = Date.now() - startTime;
+      
+      console.log(`[Messages #${fetchId}] ✅ Fetched ${data?.length || 0} conversations in ${duration}ms`);
       
       if (data && data.length > 0) {
-        setConversations(data);
-        
-        // Update selected conversation if it exists in the new list
-        if (selectedConversation) {
-          const updatedConv = data.find((c: any) => c.id === selectedConversation.id);
-          if (updatedConv) {
-            // Check if messages have changed
-            const currentMessageCount = selectedConversation.messages?.length || 0;
-            const newMessageCount = updatedConv.messages?.length || 0;
-            
-            if (newMessageCount !== currentMessageCount) {
-              console.log('[Messages] Selected conversation has new messages, updating...');
-              setSelectedConversation(updatedConv);
-            }
-          }
+        // Log first conversation's message for debugging
+        if (data[0]?.messages?.[0]) {
+          console.log(`[Messages #${fetchId}] 📨 Latest message:`, data[0].messages[0].content);
         }
+        
+        // Force new array reference
+        setConversations([...data]);
+        
+        // Update selected conversation
+        setSelectedConversation((prev: any) => {
+          if (!prev) return null;
+          const updated = data.find((c: any) => c.id === prev.id);
+          return updated || prev;
+        });
       }
     } catch (error) {
-      console.error('[Messages] Failed to fetch conversations:', error);
+      console.error(`[Messages #${fetchId}] ❌ Failed:`, error);
     }
-  }, [selectedConversation]);
-
-  // 🆕 Fetch conversations on mount
-  useEffect(() => {
-    fetchConversations();
   }, []);
 
-  // 🆕 Faster polling - every 5 seconds instead of 30
+  // Initial fetch
+  useEffect(() => {
+    console.log('[Messages] 🚀 Component mounted');
+    fetchConversations('mount');
+    isInitialMount.current = false;
+  }, [fetchConversations]);
+
+  // 🆕 CRITICAL: Watch unread count with detailed logging
+  useEffect(() => {
+    if (isInitialMount.current) {
+      console.log('[Messages] ⏩ Skipping unread count watch (initial mount)');
+      return;
+    }
+
+    console.log('[Messages] 👀 Unread count changed:', {
+      total: unreadCount.total,
+      byConversation: unreadCount.byConversation
+    });
+
+    // Always fetch when unread count changes
+    if (unreadCount.total > 0 || Object.keys(unreadCount.byConversation).length > 0) {
+      console.log('[Messages] ⚡ TRIGGERING REFRESH due to unread count change');
+      fetchConversations('unread-count-change');
+    }
+  }, [unreadCount.total, unreadCount.byConversation, fetchConversations]);
+
+  // Regular polling - every 3 seconds (reduced from 5)
   useEffect(() => {
     if (!session?.user) return;
 
     const interval = setInterval(() => {
-      console.log('[Messages] Polling for conversation updates...');
-      fetchConversations();
-    }, 5000); // 🆕 Changed from 30000 to 5000 (5 seconds)
+      fetchConversations('polling');
+    }, 3000);
 
     return () => clearInterval(interval);
   }, [session?.user, fetchConversations]);
 
-  // 🆕 Immediate refresh when unread count changes
   useEffect(() => {
-    if (unreadCount.total > 0) {
-      console.log('[Messages] Unread count changed to', unreadCount.total, '- refreshing immediately...');
-      fetchConversations();
-    }
-  }, [unreadCount.total, fetchConversations]);
-
-  // 🆕 Also refresh when byConversation changes (more granular)
-  useEffect(() => {
-    const hasUnreadInAnyConversation = Object.keys(unreadCount.byConversation).length > 0;
-    if (hasUnreadInAnyConversation) {
-      console.log('[Messages] Unread in conversations:', unreadCount.byConversation);
-      fetchConversations();
-    }
-  }, [unreadCount.byConversation, fetchConversations]);
-
-  useEffect(() => {
-    // Auto-select conversation from URL
     const conversationId = searchParams?.get('conversation');
     if (conversationId && conversations.length > 0) {
       const conv = conversations.find((c: any) => c.id === conversationId);
@@ -112,7 +128,6 @@ const MessagesContent = () => {
     }
   }, [searchParams, conversations, markAsRead]);
 
-  // Mark as read when selecting conversation
   const handleSelectConversation = (conv: any) => {
     setSelectedConversation(conv);
     setShowMobileChat(true);
@@ -121,28 +136,26 @@ const MessagesContent = () => {
     }
   };
 
-  // 📱 Handle back button on mobile
   const handleBackToList = () => {
     setShowMobileChat(false);
   };
 
   const handleMessageSent = async () => {
-    console.log('[Messages] Message sent, refreshing immediately...');
-    await fetchConversations();
-    await refresh();
+    console.log('[Messages] 📤 Message sent');
+    await Promise.all([
+      fetchConversations('message-sent'),
+      refresh()
+    ]);
   };
 
   const filteredConversations = conversations
     .filter((conv) => {
-      // Filter by buying/selling
       if (filter === 'buying' && conv.buyerId !== session?.user?.id) return false;
       if (filter === 'selling' && conv.dealerId !== session?.user?.id) return false;
 
-      // Search filter
       const searchLower = search.toLowerCase();
       const listingText = `${conv.listing.year} ${conv.listing.make} ${conv.listing.model}`.toLowerCase();
       
-      // 🆕 Handle anonymous buyer names
       const isAnonymous = 
         conv.buyer.status === 'anonymous_temp' || 
         conv.buyer.email?.includes('@anonymous.temp') ||
@@ -165,16 +178,13 @@ const MessagesContent = () => {
       return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
     });
 
-  // Count conversations by type
   const buyingCount = conversations.filter(c => c.buyerId === session?.user?.id).length;
   const sellingCount = conversations.filter(c => c.dealerId === session?.user?.id).length;
 
   return (
     <div className="space-y-4 mt-6">
-      {/* Header bar - Hide on mobile when chat is open */}
       <Card className={`border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242] ${showMobileChat ? 'hidden md:block' : ''}`}>
         <CardContent className="flex flex-col gap-3 pt-4 pb-4">
-          {/* Search - Full width on mobile */}
           <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF] dark:text-[#BBBEC9]" />
             <Input
@@ -185,9 +195,7 @@ const MessagesContent = () => {
             />
           </div>
 
-          {/* Controls row */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2">
-            {/* 🔔 Notification Badge */}
             {unreadCount.total > 0 && (
               <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                 <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-pulse" />
@@ -197,7 +205,6 @@ const MessagesContent = () => {
               </div>
             )}
 
-            {/* Filter Tabs */}
             <div className="flex gap-1 bg-[#F9FAFB] dark:bg-[#333333] p-1 rounded-lg flex-1 sm:flex-initial">
               <Button
                 variant={filter === 'all' ? 'default' : 'ghost'}
@@ -243,7 +250,6 @@ const MessagesContent = () => {
               </Button>
             </div>
 
-            {/* Sort */}
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -285,11 +291,9 @@ const MessagesContent = () => {
         </CardContent>
       </Card>
 
-      {/* Messages Layout */}
       <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
         <CardContent className="p-0">
           <div className="flex h-[calc(100vh-200px)] md:h-[calc(100vh-250px)]">
-            {/* Left Sidebar - Conversation List */}
             <div className={`
               ${showMobileChat ? 'hidden' : 'flex'} 
               md:flex 
@@ -308,6 +312,7 @@ const MessagesContent = () => {
               </div>
 
               <ConversationListClient
+                key={fetchCountRef.current}
                 conversations={filteredConversations}
                 selectedId={selectedConversation?.id}
                 onSelect={handleSelectConversation}
@@ -316,7 +321,6 @@ const MessagesContent = () => {
               />
             </div>
 
-            {/* Right Side - Chat Window */}
             <div className={`
               ${showMobileChat ? 'flex' : 'hidden'} 
               md:flex 
@@ -325,7 +329,6 @@ const MessagesContent = () => {
             `}>
               {selectedConversation ? (
                 <>
-                  {/* 📱 Mobile Back Button */}
                   <div className="md:hidden flex items-center gap-3 p-4 border-b border-[#E5E7EB] dark:border-[#424242] bg-white dark:bg-[#282828]">
                     <Button
                       variant="ghost"
@@ -380,7 +383,6 @@ const MessagesContent = () => {
   );
 };
 
-// Wrapper with Suspense
 const Messages = () => {
   return (
     <Suspense fallback={
