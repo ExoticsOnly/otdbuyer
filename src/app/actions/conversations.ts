@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { revalidatePath } from "next/cache";
-import { unstable_noStore as noStore } from 'next/cache'; // 🆕 Add this
+import { unstable_noStore as noStore } from 'next/cache';
+import { sendSMS, formatPhoneNumberToE164 } from '@/lib/sms';
 
 async function getSession() {
   const session = await getServerSession(authOptions);
@@ -390,6 +391,8 @@ export async function getConversationMessages(conversationId: string) {
   return { data: { conversation, messages } };
 }
 
+
+
 export async function sendMessage(formData: FormData) {
   const { userId } = await getSession();
 
@@ -400,12 +403,47 @@ export async function sendMessage(formData: FormData) {
     return { error: 'Invalid message data' };
   }
 
+  // Get conversation details to identify recipient
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    include: {
+      buyer: {
+        select: { 
+          id: true, 
+          name: true, 
+          phone: true,
+          role: true 
+        }
+      },
+      dealer: {
+        select: { 
+          id: true, 
+          name: true, 
+          phone: true,
+          role: true 
+        }
+      },
+      listing: {
+        select: {
+          make: true,
+          model: true,
+          year: true
+        }
+      }
+    }
+  });
+
+  if (!conversation) {
+    return { error: 'Conversation not found' };
+  }
+
+  // Create the message
   const message = await prisma.message.create({
     data: {
       conversationId,
       senderId: userId,
       content: content.trim(),
-      isRead: false // Explicitly set as unread
+      isRead: false
     },
     include: {
       sender: {
@@ -414,8 +452,8 @@ export async function sendMessage(formData: FormData) {
           name: true, 
           email: true, 
           image: true,
-          role: true,  // 🆕 Include role
-          status: true // 🆕 Include status
+          role: true,
+          status: true
         }
       }
     }
@@ -427,11 +465,62 @@ export async function sendMessage(formData: FormData) {
     data: { updatedAt: new Date() }
   });
 
+  // Determine recipient (the person who DIDN'T send the message)
+  const recipient = userId === conversation.dealerId ? conversation.buyer : conversation.dealer;
+  const isRecipientDealer = recipient.id === conversation.dealerId;
+
+  console.log('[sendMessage] 📤 Message sent from:', userId);
+  console.log('[sendMessage] 📨 Recipient:', recipient.id, 'Is Dealer:', isRecipientDealer);
+
+  // Send SMS notification if recipient is a dealer and has a phone number
+  if (isRecipientDealer && recipient.phone) {
+    const senderName = message.sender.name || 'A buyer';
+    const vehicleInfo = `${conversation.listing.year} ${conversation.listing.make} ${conversation.listing.model}`;
+    
+    // Truncate message if too long (SMS has 160 char limit for single message)
+    const messagePreview = content.length > 50 
+      ? content.substring(0, 50) + '...' 
+      : content;
+
+    const smsMessage = `New message from ${senderName} about ${vehicleInfo}: "${messagePreview}". Reply at your dashboard.`;
+
+    try {
+      const formattedPhone = formatPhoneNumberToE164(recipient.phone);
+      
+      console.log('[sendMessage] 📱 Sending SMS to dealer:', formattedPhone);
+      
+      // Send SMS asynchronously (don't wait for it to complete)
+      sendSMS({
+        phoneNumber: formattedPhone,
+        message: smsMessage,
+        type: 'Transactional' // Important notification
+      }).then(result => {
+        if (result.success) {
+          console.log('[sendMessage] ✅ SMS notification sent successfully:', result.messageId);
+        } else {
+          console.error('[sendMessage] ❌ Failed to send SMS notification:', result.error);
+        }
+      }).catch(err => {
+        console.error('[sendMessage] ❌ SMS error:', err);
+      });
+    } catch (err) {
+      console.error('[sendMessage] ❌ Error processing SMS:', err);
+      // Don't fail the message send if SMS fails
+    }
+  } else {
+    if (!isRecipientDealer) {
+      console.log('[sendMessage] ℹ️ Recipient is buyer, skipping SMS');
+    } else if (!recipient.phone) {
+      console.log('[sendMessage] ⚠️ Dealer has no phone number, skipping SMS');
+    }
+  }
+
   revalidatePath('/dealer/messages');
   revalidatePath('/messages');
   
   return { data: message };
 }
+
 
 // Get unread count for a specific user
 export async function getUnreadCount() {
