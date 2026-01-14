@@ -89,7 +89,7 @@ const Integration = ({
               fontWeight: 500,
             }}
           >
-            {isLoading ? "Connecting..." : isConnected ? "✓ Connected" : "Connect"}
+            {isLoading ? "Connecting..." : isConnected ? "Connected" : "Connect"}
           </button>
         </Row>
       </Column>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,27 +14,78 @@ const Integrations = ({ setStep }: any) => {
     facebookPageId: "",
     whatsappNumber: "",
   });
+
   const [connectedIntegrations, setConnectedIntegrations] = useState({
     text: false,
     facebook: false,
     whatsapp: false,
   });
+
+  const [verificationState, setVerificationState] = useState({
+    text: { verified: false, showOtpInput: false, otp: "" },
+    whatsapp: { verified: false, showOtpInput: false, otp: "" },
+  });
+
   const [loadingStates, setLoadingStates] = useState({
     text: false,
     facebook: false,
     whatsapp: false,
+    textOtp: false,
+    whatsappOtp: false,
   });
+
   const [errors, setErrors] = useState({
     textNumber: "",
     facebookPageId: "",
     whatsappNumber: "",
+    textOtp: "",
+    whatsappOtp: "",
   });
 
-  // Validation functions
-  const validateUSPhoneNumber = (phone: string): boolean => {
-    const cleaned = phone.replace(/[^\d+]/g, '');
-    const usPhoneRegex = /^(\+?1)?(\d{10})$/;
-    return usPhoneRegex.test(cleaned);
+  const [otpTimers, setOtpTimers] = useState({
+    text: 0,
+    whatsapp: 0,
+  });
+
+  // Countdown timer for OTP resend
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setOtpTimers(prev => ({
+        text: prev.text > 0 ? prev.text - 1 : 0,
+        whatsapp: prev.whatsapp > 0 ? prev.whatsapp - 1 : 0,
+      }));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Detect country from phone number
+  const detectCountry = (phone: string): 'US' | 'IN' | null => {
+    const cleaned = phone.replace(/[\s()-]/g, '');
+
+    if (cleaned.startsWith('+1') || (cleaned.startsWith('1') && cleaned.length === 11)) return 'US';
+    if (cleaned.startsWith('+91') || (cleaned.startsWith('91') && cleaned.length === 12)) return 'IN';
+
+    // Detect by first digit for numbers without country code
+    if (cleaned.length === 10) {
+      if (/^[2-9]/.test(cleaned)) return 'US';
+      if (/^[6-9]/.test(cleaned)) return 'IN';
+    }
+
+    return null;
+  };
+
+  // Validate phone number (US or India)
+  const validatePhoneNumber = (phone: string): boolean => {
+    const cleaned = phone.replace(/[\s()-]/g, '');
+
+    // US: +1 XXXXXXXXXX or 1XXXXXXXXXX or XXXXXXXXXX (10 digits starting with 2-9)
+    const usRegex = /^(\+?1)?[2-9]\d{9}$/;
+
+    // India: +91 XXXXXXXXXX or 91XXXXXXXXXX or XXXXXXXXXX (10 digits starting with 6-9)
+    const inRegex = /^(\+?91)?[6-9]\d{9}$/;
+
+    return usRegex.test(cleaned) || inRegex.test(cleaned);
   };
 
   const validateFacebookPageId = (pageId: string): boolean => {
@@ -42,17 +93,44 @@ const Integrations = ({ setStep }: any) => {
     return pageIdRegex.test(pageId.trim());
   };
 
+  // Format phone number based on country
   const formatPhoneNumber = (phone: string): string => {
-    const cleaned = phone.replace(/[^\d+]/g, '');
-    const digits = cleaned.replace(/\D/g, '');
-    
-    if (digits.length === 10) {
-      return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-    } else if (digits.length === 11 && digits[0] === '1') {
-      return `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
+    const cleaned = phone.replace(/[\s()-]/g, '');
+    const country = detectCountry(cleaned);
+
+    if (!country) return phone;
+
+    if (country === 'US') {
+      // Extract digits
+      let digits = cleaned.replace(/\D/g, '');
+
+      // Remove leading 1 if present
+      if (digits.length === 11 && digits[0] === '1') {
+        digits = digits.slice(1);
+      }
+
+      if (digits.length === 10) {
+        return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+      }
+    } else if (country === 'IN') {
+      // Extract digits
+      let digits = cleaned.replace(/\D/g, '');
+
+      // Remove leading 91 if present
+      if (digits.length === 12 && digits.startsWith('91')) {
+        digits = digits.slice(2);
+      }
+
+      if (digits.length === 10) {
+        return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+      }
     }
-    
+
     return phone;
+  };
+
+  const normalizePhoneNumber = (phone: string): string => {
+    return phone.replace(/[\s()-]/g, '');
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -69,13 +147,30 @@ const Integrations = ({ setStep }: any) => {
     }
   };
 
-  const handlePhoneBlur = (field: "textNumber" | "whatsappNumber") => {
-    const value = formData[field].trim();
-    
-    if (value && !validateUSPhoneNumber(value)) {
+  const handleOtpChange = (field: "text" | "whatsapp", value: string) => {
+    // Only allow digits, max 6 characters
+    const sanitized = value.replace(/\D/g, '').slice(0, 6);
+
+    setVerificationState(prev => ({
+      ...prev,
+      [field]: { ...prev[field], otp: sanitized }
+    }));
+
+    if (errors[`${field}Otp` as keyof typeof errors]) {
       setErrors(prev => ({
         ...prev,
-        [field]: "Please enter a valid US phone number (e.g., +1 555-123-4567)"
+        [`${field}Otp`]: ""
+      }));
+    }
+  };
+
+  const handlePhoneBlur = (field: "textNumber" | "whatsappNumber") => {
+    const value = formData[field].trim();
+
+    if (value && !validatePhoneNumber(value)) {
+      setErrors(prev => ({
+        ...prev,
+        [field]: "Please enter a valid US phone number"
       }));
     } else if (value) {
       const formatted = formatPhoneNumber(value);
@@ -88,7 +183,7 @@ const Integrations = ({ setStep }: any) => {
 
   const handleFacebookPageIdBlur = () => {
     const value = formData.facebookPageId.trim();
-    
+
     if (value && !validateFacebookPageId(value)) {
       setErrors(prev => ({
         ...prev,
@@ -97,20 +192,51 @@ const Integrations = ({ setStep }: any) => {
     }
   };
 
-  // Handle individual integration connection
-  const handleConnectText = async () => {
-    if (!formData.textNumber.trim()) {
-      setErrors(prev => ({ ...prev, textNumber: "Text number is required" }));
-      toast.error("Please enter a text number");
+  // Send OTP
+  const sendOTP = async (type: "text" | "whatsapp") => {
+    const phoneNumber = type === "text" ? formData.textNumber : formData.whatsappNumber;
+
+    if (!phoneNumber.trim()) {
+      toast.error("Please enter a phone number");
       return;
     }
 
-    if (!validateUSPhoneNumber(formData.textNumber)) {
-      setErrors(prev => ({ ...prev, textNumber: "Please enter a valid US phone number" }));
-      toast.error("Please enter a valid US phone number");
+    if (!validatePhoneNumber(phoneNumber)) {
+      toast.error("Please enter a valid phone number");
       return;
     }
 
+    setLoadingStates(prev => ({ ...prev, [`${type}Otp`]: true }));
+
+    try {
+      const response = await fetch('/api/otp/mobile/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phoneNumber, type }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setVerificationState(prev => ({
+          ...prev,
+          [type]: { ...prev[type], showOtpInput: true, otp: "" }
+        }));
+        setOtpTimers(prev => ({ ...prev, [type]: 60 })); // 60 second cooldown
+        toast.success("Verification code sent to your phone");
+      } else {
+        toast.error(data.error || "Failed to send verification code");
+      }
+    } catch (error) {
+      console.error("Error sending OTP:", error);
+      toast.error("Failed to send verification code");
+    } finally {
+      setLoadingStates(prev => ({ ...prev, [`${type}Otp`]: false }));
+    }
+  };
+
+  // Extracted connection logic for text
+  const connectTextMessaging = async () => {
     setLoadingStates(prev => ({ ...prev, text: true }));
 
     try {
@@ -127,6 +253,95 @@ const Integrations = ({ setStep }: any) => {
     } finally {
       setLoadingStates(prev => ({ ...prev, text: false }));
     }
+  };
+
+  // Extracted connection logic for WhatsApp
+  const connectWhatsAppMessaging = async () => {
+    setLoadingStates(prev => ({ ...prev, whatsapp: true }));
+
+    try {
+      const result = await updateWhatsappBusinessNumber(formData.whatsappNumber.trim());
+      if (result.success) {
+        setConnectedIntegrations(prev => ({ ...prev, whatsapp: true }));
+        toast.success("WhatsApp connected successfully!");
+      } else {
+        toast.error(result.error || "Failed to connect WhatsApp");
+      }
+    } catch (error) {
+      console.error("Error connecting WhatsApp:", error);
+      toast.error("Failed to connect WhatsApp");
+    } finally {
+      setLoadingStates(prev => ({ ...prev, whatsapp: false }));
+    }
+  };
+
+  // Verify OTP
+  const verifyOTP = async (type: "text" | "whatsapp") => {
+    const phoneNumber = type === "text" ? formData.textNumber : formData.whatsappNumber;
+    const otp = verificationState[type].otp;
+
+    if (!otp || otp.length !== 6) {
+      setErrors(prev => ({ ...prev, [`${type}Otp`]: "Please enter a 6-digit code" }));
+      return;
+    }
+
+    setLoadingStates(prev => ({ ...prev, [`${type}Otp`]: true }));
+
+    try {
+      const response = await fetch('/api/otp/mobile/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phoneNumber, code: otp }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setVerificationState(prev => ({
+          ...prev,
+          [type]: { verified: true, showOtpInput: false, otp: "" }
+        }));
+        toast.success("Phone number verified successfully!");
+
+        // Auto-connect after verification - directly call connection logic
+        if (type === "text") {
+          await connectTextMessaging();
+        } else {
+          await connectWhatsAppMessaging();
+        }
+      } else {
+        setErrors(prev => ({ ...prev, [`${type}Otp`]: data.error }));
+        toast.error(data.error || "Invalid verification code");
+      }
+    } catch (error) {
+      console.error("Error verifying OTP:", error);
+      toast.error("Failed to verify code");
+    } finally {
+      setLoadingStates(prev => ({ ...prev, [`${type}Otp`]: false }));
+    }
+  };
+
+  // Handle text messaging connection
+  const handleConnectText = async () => {
+    if (!formData.textNumber.trim()) {
+      setErrors(prev => ({ ...prev, textNumber: "Text number is required" }));
+      toast.error("Please enter a text number");
+      return;
+    }
+
+    if (!validatePhoneNumber(formData.textNumber)) {
+      setErrors(prev => ({ ...prev, textNumber: "Please enter a valid phone number" }));
+      toast.error("Please enter a valid phone number");
+      return;
+    }
+
+    // Check if verified
+    if (!verificationState.text.verified) {
+      await sendOTP("text");
+      return;
+    }
+
+    await connectTextMessaging();
   };
 
   const handleConnectFacebook = async () => {
@@ -167,28 +382,33 @@ const Integrations = ({ setStep }: any) => {
       return;
     }
 
-    if (!validateUSPhoneNumber(formData.whatsappNumber)) {
-      setErrors(prev => ({ ...prev, whatsappNumber: "Please enter a valid US phone number" }));
-      toast.error("Please enter a valid US phone number");
+    if (!validatePhoneNumber(formData.whatsappNumber)) {
+      setErrors(prev => ({ ...prev, whatsappNumber: "Please enter a valid phone number" }));
+      toast.error("Please enter a valid phone number");
       return;
     }
 
-    setLoadingStates(prev => ({ ...prev, whatsapp: true }));
+    // Check if WhatsApp number matches verified text number
+    const normalizedWhatsApp = normalizePhoneNumber(formData.whatsappNumber);
+    const normalizedText = normalizePhoneNumber(formData.textNumber);
 
-    try {
-      const result = await updateWhatsappBusinessNumber(formData.whatsappNumber.trim());
-      if (result.success) {
-        setConnectedIntegrations(prev => ({ ...prev, whatsapp: true }));
-        toast.success("WhatsApp connected successfully!");
-      } else {
-        toast.error(result.error || "Failed to connect WhatsApp");
-      }
-    } catch (error) {
-      console.error("Error connecting WhatsApp:", error);
-      toast.error("Failed to connect WhatsApp");
-    } finally {
-      setLoadingStates(prev => ({ ...prev, whatsapp: false }));
+    if (normalizedWhatsApp === normalizedText && verificationState.text.verified) {
+      // Skip verification - use text verification
+      setVerificationState(prev => ({
+        ...prev,
+        whatsapp: { verified: true, showOtpInput: false, otp: "" }
+      }));
+      toast.success("Using verified text number for WhatsApp");
+      // Directly connect since number is already verified
+      await connectWhatsAppMessaging();
+      return;
+    } else if (!verificationState.whatsapp.verified) {
+      // Need to verify WhatsApp number
+      await sendOTP("whatsapp");
+      return;
     }
+
+    await connectWhatsAppMessaging();
   };
 
   const handleNext = () => {
@@ -215,27 +435,85 @@ const Integrations = ({ setStep }: any) => {
             isLoading={loadingStates.text}
             onClick={handleConnectText}
           />
-          
-          <div className="mt-4 pl-0 md:pl-14 space-y-2">
-            <Label htmlFor="textNumber" className="text-sm font-medium">
-              Text Number
-            </Label>
-            <Input
-              id="textNumber"
-              type="tel"
-              placeholder="+1 (555) 123-4567"
-              value={formData.textNumber}
-              onChange={(e) => handleInputChange("textNumber", e.target.value)}
-              onBlur={() => handlePhoneBlur("textNumber")}
-              disabled={connectedIntegrations.text}
-              className={`${errors.textNumber ? "border-red-500" : ""} ${connectedIntegrations.text ? "bg-gray-100 dark:bg-gray-800" : ""}`}
-            />
-            {errors.textNumber ? (
-              <p className="text-xs text-red-500">{errors.textNumber}</p>
-            ) : (
-              <p className="text-xs text-gray-500">
-                Enter your US business text messaging number
-              </p>
+
+          <div className="mt-4 pl-0 md:pl-14 space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="textNumber" className="text-sm font-medium">
+                Text Number
+              </Label>
+              <Input
+                id="textNumber"
+                type="tel"
+                placeholder="+1 (555) 123-4567"
+                value={formData.textNumber}
+                onChange={(e) => handleInputChange("textNumber", e.target.value)}
+                onBlur={() => handlePhoneBlur("textNumber")}
+                disabled={connectedIntegrations.text}
+                className={`${errors.textNumber ? "border-red-500" : ""} ${connectedIntegrations.text ? "bg-gray-100 dark:bg-gray-800" : ""}`}
+              />
+              {errors.textNumber ? (
+                <p className="text-xs text-red-500">{errors.textNumber}</p>
+              ) : (
+                <p className="text-xs text-gray-500">
+                  Enter your US text messaging number
+                </p>
+              )}
+            </div>
+
+            {/* OTP Input for Text */}
+            {verificationState.text.showOtpInput && !verificationState.text.verified && (
+              <div className="space-y-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <Label htmlFor="textOtp" className="text-sm font-medium">
+                  Enter Verification Code
+                </Label>
+                <div className="flex gap-2 items-start">
+                  <Input
+                    id="textOtp"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    placeholder="000000"
+                    maxLength={6}
+                    value={verificationState.text.otp}
+                    onChange={(e) => handleOtpChange("text", e.target.value)}
+                    className={`${errors.textOtp ? "border-red-500" : ""} font-mono text-lg tracking-widest text-center max-w-[160px]`}
+                  />
+                  <Button
+                    onClick={() => verifyOTP("text")}
+                    disabled={loadingStates.textOtp || verificationState.text.otp.length !== 6}
+                    className="whitespace-nowrap"
+                  >
+                    {loadingStates.textOtp ? "Verifying..." : "Verify"}
+                  </Button>
+                </div>
+                {errors.textOtp && (
+                  <p className="text-xs text-red-500">{errors.textOtp}</p>
+                )}
+                <div className="flex justify-between items-center text-xs text-gray-500 max-w-md">
+                  <span>Code sent to {formData.textNumber}</span>
+                  {otpTimers.text > 0 ? (
+                    <span>Resend in {otpTimers.text}s</span>
+                  ) : (
+                    <button
+                      onClick={() => sendOTP("text")}
+                      className="text-blue-600 hover:underline"
+                      disabled={loadingStates.textOtp}
+                    >
+                      Resend Code
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+
+            {verificationState.text.verified && !connectedIntegrations.text && (
+              <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                Number verified
+              </div>
             )}
           </div>
         </div>
@@ -249,7 +527,7 @@ const Integrations = ({ setStep }: any) => {
             isLoading={loadingStates.facebook}
             onClick={handleConnectFacebook}
           />
-          
+
           <div className="mt-4 pl-0 md:pl-14 space-y-2">
             <Label htmlFor="facebookPageId" className="text-sm font-medium">
               Facebook Page ID
@@ -268,8 +546,9 @@ const Integrations = ({ setStep }: any) => {
               <p className="text-xs text-red-500">{errors.facebookPageId}</p>
             ) : (
               <p className="text-xs text-gray-500">
-                Find your Page ID in Facebook Page Settings → About (12-15 digits)
+                Find your Page ID: Facebook Page → About → Page Transparency → Page ID (12-15 digits)
               </p>
+
             )}
           </div>
         </div>
@@ -283,35 +562,93 @@ const Integrations = ({ setStep }: any) => {
             isLoading={loadingStates.whatsapp}
             onClick={handleConnectWhatsApp}
           />
-          
-          <div className="mt-4 pl-0 md:pl-14 space-y-2">
-            <Label htmlFor="whatsappNumber" className="text-sm font-medium">
-              WhatsApp Business Number
-            </Label>
-            <Input
-              id="whatsappNumber"
-              type="tel"
-              placeholder="+1 (555) 123-4567"
-              value={formData.whatsappNumber}
-              onChange={(e) => handleInputChange("whatsappNumber", e.target.value)}
-              onBlur={() => handlePhoneBlur("whatsappNumber")}
-              disabled={connectedIntegrations.whatsapp}
-              className={`${errors.whatsappNumber ? "border-red-500" : ""} ${connectedIntegrations.whatsapp ? "bg-gray-100 dark:bg-gray-800" : ""}`}
-            />
-            {errors.whatsappNumber ? (
-              <p className="text-xs text-red-500">{errors.whatsappNumber}</p>
-            ) : (
-              <p className="text-xs text-gray-500">
-                Enter your US WhatsApp Business number
-              </p>
+
+          <div className="mt-4 pl-0 md:pl-14 space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="whatsappNumber" className="text-sm font-medium">
+                WhatsApp Business Number
+              </Label>
+              <Input
+                id="whatsappNumber"
+                type="tel"
+                placeholder="+1 (555) 123-4567"
+                value={formData.whatsappNumber}
+                onChange={(e) => handleInputChange("whatsappNumber", e.target.value)}
+                onBlur={() => handlePhoneBlur("whatsappNumber")}
+                disabled={connectedIntegrations.whatsapp}
+                className={`${errors.whatsappNumber ? "border-red-500" : ""} ${connectedIntegrations.whatsapp ? "bg-gray-100 dark:bg-gray-800" : ""}`}
+              />
+              {errors.whatsappNumber ? (
+                <p className="text-xs text-red-500">{errors.whatsappNumber}</p>
+              ) : (
+                <p className="text-xs text-gray-500">
+                  Enter your US or Indian WhatsApp Business number
+                </p>
+              )}
+            </div>
+
+            {/* OTP Input for WhatsApp */}
+            {verificationState.whatsapp.showOtpInput && !verificationState.whatsapp.verified && (
+              <div className="space-y-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <Label htmlFor="whatsappOtp" className="text-sm font-medium">
+                  Enter Verification Code
+                </Label>
+                <div className="flex gap-2 items-start">
+                  <Input
+                    id="whatsappOtp"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    placeholder="000000"
+                    maxLength={6}
+                    value={verificationState.whatsapp.otp}
+                    onChange={(e) => handleOtpChange("whatsapp", e.target.value)}
+                    className={`${errors.whatsappOtp ? "border-red-500" : ""} font-mono text-lg tracking-widest text-center max-w-[160px]`}
+                  />
+                  <Button
+                    onClick={() => verifyOTP("whatsapp")}
+                    disabled={loadingStates.whatsappOtp || verificationState.whatsapp.otp.length !== 6}
+                    className="whitespace-nowrap"
+                  >
+                    {loadingStates.whatsappOtp ? "Verifying..." : "Verify"}
+                  </Button>
+                </div>
+                {errors.whatsappOtp && (
+                  <p className="text-xs text-red-500">{errors.whatsappOtp}</p>
+                )}
+                <div className="flex justify-between items-center text-xs text-gray-500 max-w-md">
+                  <span>Code sent to {formData.whatsappNumber}</span>
+                  {otpTimers.whatsapp > 0 ? (
+                    <span>Resend in {otpTimers.whatsapp}s</span>
+                  ) : (
+                    <button
+                      onClick={() => sendOTP("whatsapp")}
+                      className="text-blue-600 hover:underline"
+                      disabled={loadingStates.whatsappOtp}
+                    >
+                      Resend Code
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+
+            {verificationState.whatsapp.verified && !connectedIntegrations.whatsapp && (
+              <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                Number verified
+              </div>
             )}
           </div>
         </div>
       </div>
 
-      <Button 
+      <Button
         onClick={handleNext}
-        className="w-full bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#0077DD] hover:dark:bg-[#0077DD] text-white" 
+        className="w-full bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#0077DD] hover:dark:bg-[#0077DD] text-white"
         size="lg"
       >
         Next
