@@ -257,7 +257,7 @@ const Listings = () => {
   };
 
   return (
-    <div className="mt-10 space-y-4">
+    <div className="mt-8 space-y-4">
       {/* Header with Search and Actions */}
       <Card className="dark:bg-[#282828] dark:border-[#424242]">
         <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-4 sm:pt-6 pb-4">

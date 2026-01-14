@@ -390,7 +390,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   }, [featureBaseSubset]);
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#070708] px-4 md:px-8 lg:px-20 py-12 lg:py-40">
+    <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#070708] px-4 md:px-8 lg:px-20 py-12 lg:py-25">
       <div className="flex relative">
         <aside
           className={`${sidebarOpen ? "block" : "hidden"} fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-[#282828] transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
