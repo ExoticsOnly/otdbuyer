@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { getIndividualListing } from "./actions";
@@ -15,7 +13,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2, Minus, Plus } from "lucide-react";
+import { Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2, Check } from "lucide-react";
 import ChatbotWidget from "@/components/ChatbotWidget/widget";
 import ContactSellerModal from "@/components/FindCar/ContactSellerModal";
 import FastPassModalManager from "@/components/FastPass/FastPassModalManager";
@@ -72,8 +70,10 @@ function IndividualListing({ data }: { data: any }) {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [showFastPassModal, setShowFastPassModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
 
   const { data: session, status } = useSession();
+
 
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
@@ -116,11 +116,26 @@ function IndividualListing({ data }: { data: any }) {
     setShowFastPassModal(true);
   };
 
+  const handleShare = async () => {
+    try {
+      const currentUrl = window.location.href;
+      await navigator.clipboard.writeText(currentUrl);
+      setIsCopied(true);
+
+      // Reset after 2 seconds
+      setTimeout(() => {
+        setIsCopied(false);
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to copy URL:", err);
+    }
+  };
+
   return (
     <>
-      <div className="min-h-screen bg-[#F9FAFB] overflow-x-hidden dark:bg-background pt-16 sm:mt-20 px-3 sm:px-4 md:px-8 lg:px-20 py-6 sm:py-10 lg:py-20">
+      <div className="min-h-screen bg-[#F9FAFB] overflow-x-hidden dark:bg-background pt-16 sm:mt-0 px-3 sm:px-4 md:px-8 lg:px-20 py-6 sm:py-10 lg:py-20">
         {/* Header with pricing card */}
-        <div className="bg-white dark:bg-[#282828] px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 border-b border-[#E8E8E8] dark:border-[#424242] rounded-xl">
+        <div className="bg-white dark:bg-[#282828] px-4 sm:px-6 lg:px-10 py-2 sm:py-4 lg:py-6 border-b border-[#E8E8E8] dark:border-[#424242] rounded-xl">
           <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               {data?.trim && (
@@ -211,10 +226,26 @@ ${idx === currentImageIndex
               )}
 
               {/* Actions */}
-              <div className="flex gap-3 justify-center">
-                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors">
-                  <Share2 className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
+              <div className="flex gap-3 justify-center relative">
+                <button
+                  onClick={handleShare}
+                  className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors relative"
+                  aria-label="Share listing"
+                >
+                  {isCopied ? (
+                    <Check className="w-5 h-5 text-green-600 dark:text-green-400" />
+                  ) : (
+                    <Share2 className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
+                  )}
                 </button>
+
+                {/* Copied Toast */}
+                {isCopied && (
+                  <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-gray-900 dark:bg-gray-700 text-white text-sm px-4 py-2 rounded-lg shadow-lg whitespace-nowrap z-10 animate-in fade-in slide-in-from-top-1 duration-200">
+                    Link copied!
+                  </div>
+                )}
+
                 <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors">
                   <Heart className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                 </button>
@@ -622,8 +653,8 @@ ${idx === currentImageIndex
                     key={idx}
                     onClick={() => setCurrentImageIndex(idx)}
                     className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${idx === currentImageIndex
-                        ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-                        : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
+                      ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                      : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
                       }`}
                     aria-label={`Select image ${idx + 1}`}
                   >
@@ -715,7 +746,7 @@ function FinanceSection({
     loanAmount === 0 || monthlyRate === 0
       ? 0
       : (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, loanTerm))) /
-        (Math.pow(1 + monthlyRate, loanTerm) - 1);
+      (Math.pow(1 + monthlyRate, loanTerm) - 1);
 
   // Total interest paid over the life of the loan
   const totalInterest = Math.max(0, monthlyPayment * loanTerm - loanAmount);
@@ -803,7 +834,7 @@ function CalculatorTab({
   const handleDownPaymentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/[^0-9]/g, "");
     setInputDownPayment(value);
-    
+
     const numValue = parseFloat(value) || 0;
     const percent = Math.min(Math.max((numValue / otdPrice) * 100, 0), 100);
     setDownPaymentPercent(percent);
@@ -865,13 +896,13 @@ function CalculatorTab({
 
       {/* Total Display */}
       <div className="flex justify-between items-center w-full py-2">
-        <span 
+        <span
           className="text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF]"
           style={{ fontFamily: "Satoshi, sans-serif" }}
         >
           Total
         </span>
-        <span 
+        <span
           className="text-2xl font-semibold text-[#111827] dark:text-[#FFFFFF]"
           style={{ fontFamily: "Satoshi, sans-serif" }}
         >
@@ -895,19 +926,17 @@ function CalculatorTab({
             <button
               key={score.id}
               onClick={() => setCreditScore(score.id)}
-              className={`relative py-3 px-2 rounded-xl text-xs font-medium transition-all ${
-                creditScore === score.id
+              className={`relative py-3 px-2 rounded-xl text-xs font-medium transition-all ${creditScore === score.id
                   ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
                   : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
-              }`}
+                }`}
               style={{
                 fontFamily: "Satoshi, sans-serif",
               }}
             >
               <div className="font-semibold">{score.label}</div>
-              <div className={`text-[10px] mt-0.5 ${
-                creditScore === score.id ? "text-blue-100" : "text-[#6B7280] dark:text-[#9CA3AF]"
-              }`}>
+              <div className={`text-[10px] mt-0.5 ${creditScore === score.id ? "text-blue-100" : "text-[#6B7280] dark:text-[#9CA3AF]"
+                }`}>
                 {score.range}
               </div>
             </button>
@@ -951,19 +980,17 @@ function CalculatorTab({
             <button
               key={term}
               onClick={() => setLoanTerm(term)}
-              className={`py-4 rounded-xl text-sm font-medium transition-all ${
-                loanTerm === term
+              className={`py-4 rounded-xl text-sm font-medium transition-all ${loanTerm === term
                   ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
                   : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
-              }`}
+                }`}
               style={{
                 fontFamily: "Satoshi, sans-serif",
               }}
             >
               <div className="font-bold text-lg">{term}</div>
-              <div className={`text-xs mt-1 ${
-                loanTerm === term ? "text-blue-100" : "text-[#6B7280] dark:text-[#9CA3AF]"
-              }`}>
+              <div className={`text-xs mt-1 ${loanTerm === term ? "text-blue-100" : "text-[#6B7280] dark:text-[#9CA3AF]"
+                }`}>
                 Months
               </div>
             </button>
