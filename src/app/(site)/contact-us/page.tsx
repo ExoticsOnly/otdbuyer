@@ -171,7 +171,7 @@ export default function ContactUsPage() {
             </div>
 
             {/* Budget Field */}
-            <div>
+            {/* <div>
               <label
                 htmlFor="budget"
                 className="block text-sm font-medium text-[#111827] dark:text-white mb-2"
@@ -198,7 +198,7 @@ export default function ContactUsPage() {
                   </option>
                 ))}
               </select>
-            </div>
+            </div> */}
           </div>
 
           {/* Message Field */}
@@ -228,7 +228,7 @@ export default function ContactUsPage() {
               disabled={isSubmitting}
               className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#111827] dark:bg-white text-white dark:text-[#111827] font-semibold rounded-xl hover:bg-[#1F2937] dark:hover:bg-[#F3F4F6] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
             >
-              {isSubmitting ? "Sending..." : "Just Send"}
+              {isSubmitting ? "Sending..." : "Send"}
               <ArrowUpRight className="w-5 h-5" />
             </button>
 

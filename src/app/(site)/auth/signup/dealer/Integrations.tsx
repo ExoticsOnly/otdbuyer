@@ -489,8 +489,9 @@ const Integrations = ({ setStep }: any) => {
                 {errors.textOtp && (
                   <p className="text-xs text-red-500">{errors.textOtp}</p>
                 )}
-                <div className="flex justify-between items-center text-xs text-gray-500 max-w-md">
+                <div className="flex items-center gap-1 text-xs text-gray-500">
                   <span>Code sent to {formData.textNumber}</span>
+                  <span>•</span>
                   {otpTimers.text > 0 ? (
                     <span>Resend in {otpTimers.text}s</span>
                   ) : (
@@ -505,6 +506,7 @@ const Integrations = ({ setStep }: any) => {
                 </div>
               </div>
             )}
+
 
 
             {verificationState.text.verified && !connectedIntegrations.text && (
@@ -616,8 +618,9 @@ const Integrations = ({ setStep }: any) => {
                 {errors.whatsappOtp && (
                   <p className="text-xs text-red-500">{errors.whatsappOtp}</p>
                 )}
-                <div className="flex justify-between items-center text-xs text-gray-500 max-w-md">
+                <div className="flex items-center gap-1 text-xs text-gray-500">
                   <span>Code sent to {formData.whatsappNumber}</span>
+                  <span>•</span>
                   {otpTimers.whatsapp > 0 ? (
                     <span>Resend in {otpTimers.whatsapp}s</span>
                   ) : (
@@ -632,6 +635,7 @@ const Integrations = ({ setStep }: any) => {
                 </div>
               </div>
             )}
+
 
 
             {verificationState.whatsapp.verified && !connectedIntegrations.whatsapp && (
