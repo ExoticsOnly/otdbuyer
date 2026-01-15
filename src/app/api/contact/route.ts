@@ -250,7 +250,7 @@ export async function POST(request: NextRequest) {
 
     // Send email to support team
     await transporter.sendMail({
-      from: `"OutTheDoor Contact Form" <${process.env.SMTP_LOGIN}>`,
+      from: `OutTheDoor <noreply@outthedoor.ai>`,
       to: "support@outthedoor.ai",
       subject: `New Contact: ${interest} - ${name}`,
       html: supportEmailHTML,
@@ -259,7 +259,7 @@ export async function POST(request: NextRequest) {
 
     // Send confirmation email to user
     await transporter.sendMail({
-      from: `"OutTheDoor" <${process.env.SMTP_LOGIN}>`,
+      from: `OutTheDoor <noreply@outthedoor.ai>`,
       to: email,
       subject: "We've received your message - OutTheDoor",
       html: userEmailHTML,

@@ -72,6 +72,8 @@ function IndividualListing({ data }: { data: any }) {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
 
+  const [isLiked, setIsLiked] = useState(false);
+  const [isLikeLoading, setIsLikeLoading] = useState(false);
   const { data: session, status } = useSession();
 
 
@@ -130,6 +132,41 @@ function IndividualListing({ data }: { data: any }) {
       console.error("Failed to copy URL:", err);
     }
   };
+
+
+  const handleLikeClick = async () => {
+    // Check if user is authenticated
+    if (!session) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    setIsLikeLoading(true);
+    try {
+      const method = isLiked ? "DELETE" : "POST";
+      const response = await fetch(`/api/listings/${data.id}/like`, {
+        method,
+      });
+
+      if (response.ok) {
+        setIsLiked(!isLiked);
+      }
+    } catch (error) {
+      console.error("Error toggling like:", error);
+    } finally {
+      setIsLikeLoading(false);
+    }
+  };
+
+
+  useEffect(() => {
+    if (session?.user && data?.id) {
+      fetch(`/api/listings/${data.id}/like`)
+        .then((res) => res.json())
+        .then((data) => setIsLiked(data.liked))
+        .catch((err) => console.error("Error checking like status:", err));
+    }
+  }, [session, data?.id]);
 
   return (
     <>
@@ -246,8 +283,19 @@ ${idx === currentImageIndex
                   </div>
                 )}
 
-                <button className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors">
-                  <Heart className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
+                {/* Updated Like Button */}
+                <button
+                  onClick={handleLikeClick}
+                  disabled={isLikeLoading}
+                  className="p-2 border border-[#BBBEC9] dark:border-[#4B4B4B] rounded-full hover:bg-gray-50 dark:hover:bg-background transition-colors disabled:opacity-50"
+                  aria-label={isLiked ? "Unlike listing" : "Like listing"}
+                >
+                  <Heart
+                    className={`w-5 h-5 transition-colors ${isLiked
+                        ? "fill-red-500 text-red-500"
+                        : "text-gray-600 dark:text-[#D1D1D1]"
+                      }`}
+                  />
                 </button>
               </div>
 
@@ -708,7 +756,6 @@ ${idx === currentImageIndex
   );
 }
 
-
 function FinanceSection({
   listingPrice,
   otdPrice,
@@ -720,12 +767,14 @@ function FinanceSection({
 }) {
   // Shared state for both calculator and breakdown
   const [downPaymentPercent, setDownPaymentPercent] = useState(15);
+  const [tradeInValue, setTradeInValue] = useState(0); // NEW: Trade-in state
   const [creditScore, setCreditScore] = useState("good");
   const [loanTerm, setLoanTerm] = useState(60);
 
   // Calculate down payment and loan amount
   const downPayment = (otdPrice * downPaymentPercent) / 100;
-  const loanAmount = Math.max(0, otdPrice - downPayment);
+  const totalDownPayment = downPayment + tradeInValue; // NEW: Combined down payment
+  const loanAmount = Math.max(0, otdPrice - totalDownPayment); // NEW: Subtract both
 
   // APR mapping based on credit score
   const getAPR = (score: string) => {
@@ -762,6 +811,8 @@ function FinanceSection({
         otdPrice={otdPrice}
         downPaymentPercent={downPaymentPercent}
         setDownPaymentPercent={setDownPaymentPercent}
+        tradeInValue={tradeInValue} // NEW
+        setTradeInValue={setTradeInValue} // NEW
         creditScore={creditScore}
         setCreditScore={setCreditScore}
         loanTerm={loanTerm}
@@ -776,6 +827,7 @@ function FinanceSection({
       <PaymentBreakdownTab
         data={data}
         downPayment={downPayment}
+        tradeInValue={tradeInValue} // NEW
         loanAmount={loanAmount}
         loanTerm={loanTerm}
         apr={apr}
@@ -787,11 +839,14 @@ function FinanceSection({
   );
 }
 
+// Update the CalculatorTab function
 function CalculatorTab({
   listingPrice,
   otdPrice,
   downPaymentPercent,
   setDownPaymentPercent,
+  tradeInValue, // NEW
+  setTradeInValue, // NEW
   creditScore,
   setCreditScore,
   loanTerm,
@@ -805,6 +860,8 @@ function CalculatorTab({
   otdPrice: number;
   downPaymentPercent: number;
   setDownPaymentPercent: (val: number) => void;
+  tradeInValue: number; // NEW
+  setTradeInValue: (val: number) => void; // NEW
   creditScore: string;
   setCreditScore: (val: string) => void;
   loanTerm: number;
@@ -815,11 +872,17 @@ function CalculatorTab({
   monthlyPayment: number;
 }) {
   const [inputDownPayment, setInputDownPayment] = useState(downPayment.toFixed(0));
+  const [inputTradeIn, setInputTradeIn] = useState(tradeInValue.toFixed(0)); // NEW
 
   // Update input when downPayment changes from outside (e.g., percentage slider)
   useEffect(() => {
     setInputDownPayment(downPayment.toFixed(0));
   }, [downPayment]);
+
+  // Update trade-in input when changed externally
+  useEffect(() => {
+    setInputTradeIn(tradeInValue.toFixed(0));
+  }, [tradeInValue]);
 
   const loanTerms = [48, 60, 72];
   const currentTermIndex = loanTerms.indexOf(loanTerm);
@@ -838,6 +901,17 @@ function CalculatorTab({
     const numValue = parseFloat(value) || 0;
     const percent = Math.min(Math.max((numValue / otdPrice) * 100, 0), 100);
     setDownPaymentPercent(percent);
+  };
+
+  // NEW: Handle trade-in input change
+  const handleTradeInChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/[^0-9]/g, "");
+    setInputTradeIn(value);
+
+    const numValue = parseFloat(value) || 0;
+    // Ensure trade-in doesn't exceed OTD price
+    const maxTradeIn = otdPrice - downPayment;
+    setTradeInValue(Math.min(numValue, maxTradeIn));
   };
 
   const handlePrevTerm = () => {
@@ -894,13 +968,41 @@ function CalculatorTab({
         </div>
       </div>
 
+      {/* NEW: Trade-in Input */}
+      <div className="flex flex-col items-start gap-2 w-full">
+        <label
+          className="text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF]"
+          style={{
+            fontFamily: "Satoshi, sans-serif",
+          }}
+        >
+          Trade-in Value
+        </label>
+
+        <div className="relative w-full">
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6B7280] dark:text-[#9CA3AF] text-base">
+            $
+          </span>
+          <input
+            type="text"
+            value={inputTradeIn}
+            onChange={handleTradeInChange}
+            placeholder="0"
+            className="w-full pl-8 pr-4 py-3 bg-[#F9FAFB] dark:bg-[#1F1F1F] border border-[#E5E7EB] dark:border-[#3F3F3F] rounded-xl text-[#111827] dark:text-[#F9FAFB] text-base focus:outline-none focus:ring-2 focus:ring-[#0ea5e9] focus:border-transparent"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+            }}
+          />
+        </div>
+      </div>
+
       {/* Total Display */}
       <div className="flex justify-between items-center w-full py-2">
         <span
           className="text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF]"
           style={{ fontFamily: "Satoshi, sans-serif" }}
         >
-          Total
+          Total to Finance
         </span>
         <span
           className="text-2xl font-semibold text-[#111827] dark:text-[#FFFFFF]"
@@ -927,8 +1029,8 @@ function CalculatorTab({
               key={score.id}
               onClick={() => setCreditScore(score.id)}
               className={`relative py-3 px-2 rounded-xl text-xs font-medium transition-all ${creditScore === score.id
-                  ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
-                  : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
+                ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
+                : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
                 }`}
               style={{
                 fontFamily: "Satoshi, sans-serif",
@@ -981,8 +1083,8 @@ function CalculatorTab({
               key={term}
               onClick={() => setLoanTerm(term)}
               className={`py-4 rounded-xl text-sm font-medium transition-all ${loanTerm === term
-                  ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
-                  : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
+                ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
+                : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
                 }`}
               style={{
                 fontFamily: "Satoshi, sans-serif",
@@ -1011,9 +1113,12 @@ function CalculatorTab({
   );
 }
 
+
+// Update the PaymentBreakdownTab function
 function PaymentBreakdownTab({
   data,
   downPayment,
+  tradeInValue, // NEW
   loanAmount,
   loanTerm,
   apr,
@@ -1023,6 +1128,7 @@ function PaymentBreakdownTab({
 }: {
   data: any;
   downPayment: number;
+  tradeInValue: number; // NEW
   loanAmount: number;
   loanTerm: number;
   apr: number;
@@ -1048,7 +1154,7 @@ function PaymentBreakdownTab({
         <div className="flex justify-between items-center p-3 bg-[#F4F4F5] dark:bg-background rounded">
           <span className="font-medium text-[#292929] dark:text-[#FFFFFF]">Listing Price</span>
           <span className="font-bold text-[#292929] dark:text-[#FFFFFF]">
-            ${data?.listingPrice?.toLocaleString() || "0"}
+            ${(data?.listingPrice || 0).toLocaleString()}
           </span>
         </div>
 
@@ -1092,10 +1198,12 @@ function PaymentBreakdownTab({
           </span>
         </div>
 
-        {/* Trade-in - DYNAMIC (can be made editable) */}
+        {/* Trade-in - DYNAMIC */}
         <div className="flex justify-between items-center p-3 pb-4 border-b border-[#E8E8E8] dark:border-[#424242]">
           <span className="text-[#64748B] dark:text-[#B1B1B1]">Trade-in</span>
-          <span className="text-[#292929] dark:text-[#FFFFFF]">$0</span>
+          <span className="text-[#292929] dark:text-[#FFFFFF]">
+            ${Math.round(tradeInValue).toLocaleString()}
+          </span>
         </div>
 
         {/* Loan Balance - DYNAMIC */}

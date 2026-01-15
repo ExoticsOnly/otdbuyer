@@ -117,7 +117,7 @@ model User {
   Company               Company?     @relation(fields: [companyId], references: [id])
   companyId             Int?
   
-  // Leads - two types of relations
+  likedListings         LikedListing[]
   dealerLeads           Leads[]      @relation("DealerLeads")   // Leads assigned to this dealer
   buyerLeads            Leads[]      @relation("BuyerLeads")    // Leads created by this buyer
   
@@ -240,6 +240,7 @@ model CarListing {
 
   carDetails    CarDetails?    @relation("CarListingToDetails")
   Leads         Leads[]
+  likedBy       LikedListing[]
   
   // NEW: Messaging relation
   conversations Conversation[]
@@ -445,4 +446,19 @@ model Message {
   @@index([conversationId])
   @@index([senderId])
   @@index([createdAt])
+}
+
+
+model LikedListing {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId Int
+  createdAt DateTime @default(now())
+  
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   CarListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, listingId])
+  @@index([userId])
+  @@index([listingId])
 }

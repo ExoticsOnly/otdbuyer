@@ -36,12 +36,12 @@ export const CircularCheckbox = React.forwardRef<
                 className
             )}
             style={{
-                width: "24px",
-                height: "24px",
-                minWidth: "24px",
-                minHeight: "24px",
-                maxWidth: "24px",
-                maxHeight: "24px",
+                width: "20px",
+                height: "20px",
+                minWidth: "20px",
+                minHeight: "20px",
+                maxWidth: "20px",
+                maxHeight: "20px",
                 padding: 0,
                 borderRadius: "6px",
             }}

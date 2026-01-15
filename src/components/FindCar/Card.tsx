@@ -31,6 +31,7 @@ export interface ICard {
   safetyFeatures: string[];
   otherFeatures: string[];
   features: string[];
+  isLiked?: boolean; 
 
   user?: {
     facebookPageId?: string | null;

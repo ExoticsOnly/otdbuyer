@@ -4,8 +4,12 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // Optional: Get current user ID from request/session if you want to mark which listings the user liked
+    const { searchParams } = new URL(request.url);
+    const currentUserId = searchParams.get("userId"); // Or get from auth session
+
     const listings = await prisma.carListing.findMany({
       where: { status: "published", isInstantOffer: false },
       orderBy: { dateAdded: "desc" },
@@ -13,7 +17,7 @@ export async function GET() {
         user: {
           select: {
             facebookPageId: true,
-            whatsappBusinessNumber: true, 
+            whatsappBusinessNumber: true,
             name: true,
             phone: true,
             role: true,
@@ -22,7 +26,7 @@ export async function GET() {
         Company: {
           select: {
             facebookPageId: true,
-            whatsappBusinessNumber: true, 
+            whatsappBusinessNumber: true,
             name: true,
             phone: true,
             Users: {
@@ -30,12 +34,19 @@ export async function GET() {
               take: 1,
               select: {
                 facebookPageId: true,
-                whatsappBusinessNumber: true, 
+                whatsappBusinessNumber: true,
                 name: true,
                 phone: true,
                 role: true,
               },
             },
+          },
+        },
+        // Include liked by information
+        likedBy: {
+          select: {
+            userId: true,
+            createdAt: true,
           },
         },
       },
@@ -48,30 +59,35 @@ export async function GET() {
         if ((l.user.role === "DEALER" || l.user.role === "dealer" || l.user.role === "SALESPERSON" || l.user.role === "salesperson") && l.Company) {
           contactInfo = {
             facebookPageId: l.Company.facebookPageId || l.user.facebookPageId,
-            whatsappBusinessNumber: l.Company.whatsappBusinessNumber || l.user.whatsappBusinessNumber, 
+            whatsappBusinessNumber: l.Company.whatsappBusinessNumber || l.user.whatsappBusinessNumber,
             name: l.Company.name || l.user.name,
             phone: l.Company.phone || l.user.phone,
           };
         } else {
           contactInfo = {
             facebookPageId: l.user.facebookPageId,
-            whatsappBusinessNumber: l.user.whatsappBusinessNumber, 
+            whatsappBusinessNumber: l.user.whatsappBusinessNumber,
             name: l.user.name,
             phone: l.user.phone,
           };
         }
       } else if (l.Company) {
         const companyDealer = l.Company.Users?.[0];
-        
+
         contactInfo = {
           facebookPageId: l.Company.facebookPageId || companyDealer?.facebookPageId,
-          whatsappBusinessNumber: l.Company.whatsappBusinessNumber || companyDealer?.whatsappBusinessNumber, 
+          whatsappBusinessNumber: l.Company.whatsappBusinessNumber || companyDealer?.whatsappBusinessNumber,
           name: l.Company.name || companyDealer?.name,
           phone: l.Company.phone || companyDealer?.phone,
         };
       }
 
-      return {
+      // Process liked by information
+      const likesCount = l.likedBy.length;
+      const likedByUserIds = l.likedBy.map(like => like.userId);
+      const isLikedByCurrentUser = currentUserId ? likedByUserIds.includes(currentUserId) : false;
+
+      const listingData = {
         id: l.id,
         listingPrice: l.listingPrice,
         mileage: l.mileage,
@@ -105,7 +121,13 @@ export async function GET() {
           ...l.otherFeatures,
         ],
         user: contactInfo,
+        // Add liked information
+        likesCount,
+        likedByUserIds, // Optional: include if you want the full list
+        isLikedByCurrentUser,
       };
+
+      return listingData;
     });
 
     return NextResponse.json(data, { status: 200 });

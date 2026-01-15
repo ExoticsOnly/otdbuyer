@@ -38,7 +38,7 @@ export default function AuthModal() {
                         Sign In Required
                     </DialogTitle>
                     <DialogDescription className="text-base text-center text-muted-foreground">
-                        You need to be signed in to access this page. Please sign in to continue and unlock all features.
+                        You need to be signed in to access this. Please sign in to continue and unlock all features.
                     </DialogDescription>
                 </DialogHeader>
 

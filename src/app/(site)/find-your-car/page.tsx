@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useSession } from "next-auth/react";
 import Card, { ICard } from "@/components/FindCar/Card";
 import Sidebar from "@/components/FindCar/Sidebar";
 import { PaginationComponent } from "./Pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Filter } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Filter, Heart } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -15,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CircularCheckbox } from "@/components/ui/circular-checkbox";
 
 interface FindYouCarProps {
   searchParams: any;
@@ -36,7 +39,6 @@ type FeatureCounts = {
   otherFeatures: Record<string, number>;
 };
 
-// Add new types for dynamic options
 type DynamicOptionCounts = {
   make: Record<string, number>;
   model: Record<string, number>;
@@ -66,7 +68,6 @@ function formatMakeLabel(raw: string) {
   const s = raw.trim();
   if (!s) return s;
 
-  // Split into tokens but keep separators (space and hyphen) so "Mercedes-Benz" stays hyphenated.
   const parts = s.split(/([ -])/g);
 
   return parts
@@ -75,10 +76,8 @@ function formatMakeLabel(raw: string) {
       const token = p.replace(/\s+/g, "");
       if (!token) return p;
 
-      // Uppercase likely acronyms (<=3 chars and letters/numbers only)
       if (/^[a-z0-9]+$/i.test(token) && token.length <= 3) return token.toUpperCase();
 
-      // Title-case normal words
       return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
     })
     .join("");
@@ -186,13 +185,18 @@ function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
 }
 
 export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
+  const { data: session } = useSession();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [isLoading, setIsLoading] = useState(false);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [likedListingIds, setLikedListingIds] = useState<number[]>([]);
+  const [loadingLiked, setLoadingLiked] = useState(false);
 
   const itemsPerPage = sidebarOpen ? 9 : 12;
 
+  // Fetch all listings
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -216,13 +220,51 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     };
   }, []);
 
+  // Fetch liked listings when user is logged in
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setLikedListingIds([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    setLoadingLiked(true);
+    fetch("/api/listings/liked", { signal: controller.signal, cache: "no-store" })
+      .then((r) => r.json())
+      .then((data: { likedIds: number[] }) => {
+        if (!cancelled) setLikedListingIds(data.likedIds || []);
+      })
+      .catch((e) => {
+        if (!cancelled && e.name !== "AbortError") {
+          console.error("Failed to fetch liked listings", e);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingLiked(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [session?.user?.id]);
+
   const searchKeysStr = searchParams?.searchKeys ?? "";
   const page = searchParams?.page ? parseInt(searchParams.page) : 1;
 
   const filtered = useMemo(() => {
     const filters = parseFilters(searchKeysStr);
-    return applyFilters(allListings, filters);
-  }, [allListings, searchKeysStr]);
+    let result = applyFilters(allListings, filters);
+
+    // Apply favorites filter
+    if (showFavoritesOnly && likedListingIds.length > 0) {
+      result = result.filter((listing) => likedListingIds.includes(listing.id));
+    }
+
+    return result;
+  }, [allListings, searchKeysStr, showFavoritesOnly, likedListingIds]);
 
   const sorted = useMemo(() => {
     const data = [...filtered];
@@ -257,9 +299,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     [filtersObj]
   );
 
-  // Compute dynamic options for make, model, trim, bodyType, cylinders
   const dynamicOptions = useMemo(() => {
-    // normalizedKey -> { label, count }
     const makeAgg = new Map<string, { label: string; count: number }>();
 
     const modelMap = new Map<string, number>();
@@ -279,38 +319,34 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       }
     };
 
-    allListings && allListings.forEach((item) => {
-      // Make (deduped)
-      if (item.make) addMake(item.make);
+    allListings &&
+      allListings.forEach((item) => {
+        if (item.make) addMake(item.make);
 
-      // Model - filter by selected make (case-insensitive)
-      if (item.model) {
-        const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
-        if (okMake) {
-          const modelName = item.model;
-          if (modelName) modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
+        if (item.model) {
+          const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
+          if (okMake) {
+            const modelName = item.model;
+            if (modelName) modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
+          }
         }
-      }
 
-      // Trim - filter by selected make and model (case-insensitive)
-      if (item.trim) {
-        const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
-        const okModel = selModel ? normalize(item.model).includes(normalize(selModel)) : true;
-        if (okMake && okModel) {
-          trimMap.set(item.trim, (trimMap.get(item.trim) ?? 0) + 1);
+        if (item.trim) {
+          const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
+          const okModel = selModel ? normalize(item.model).includes(normalize(selModel)) : true;
+          if (okMake && okModel) {
+            trimMap.set(item.trim, (trimMap.get(item.trim) ?? 0) + 1);
+          }
         }
-      }
 
-      // Body Type
-      if (item.bodyType) {
-        bodyTypeMap.set(item.bodyType, (bodyTypeMap.get(item.bodyType) ?? 0) + 1);
-      }
+        if (item.bodyType) {
+          bodyTypeMap.set(item.bodyType, (bodyTypeMap.get(item.bodyType) ?? 0) + 1);
+        }
 
-      // Cylinders
-      if (item.cylinders) {
-        cylindersMap.set(item.cylinders, (cylindersMap.get(item.cylinders) ?? 0) + 1);
-      }
-    });
+        if (item.cylinders) {
+          cylindersMap.set(item.cylinders, (cylindersMap.get(item.cylinders) ?? 0) + 1);
+        }
+      });
 
     const sortAlpha = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
 
@@ -339,7 +375,6 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     };
   }, [allListings, selMake, selModel]);
 
-  // Feature base subset for features only
   const featureBaseSubset = useMemo(() => {
     return allListings.filter((item: any) => {
       const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
@@ -349,7 +384,6 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     });
   }, [allListings, selMake, selModel, selTrim]);
 
-  // Build union + counts for each feature bucket
   const availableFeatures = useMemo(() => {
     const toBuckets = <T extends string>(arr?: T[]) => (Array.isArray(arr) ? arr : []);
     const add = (map: Map<string, number>, k: string) => map.set(k, (map.get(k) ?? 0) + 1);
@@ -454,9 +488,35 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                 >
                   {totalCount} Found
                 </Badge>
+
               </div>
 
               <div className="flex items-center gap-2">
+                
+                {/* Show Favorites Checkbox */}
+                {session?.user && (
+                  <div className="flex items-center space-x-2 bg-white dark:bg-[#282828] px-4 py-1 mr-2 rounded-full border border-[#E8E8E8] dark:border-[#424242]">
+                    <CircularCheckbox
+                      id="show-favorites"
+                      checked={showFavoritesOnly}
+                      onCheckedChange={(checked) => setShowFavoritesOnly(checked as boolean)}
+                      className="border-[#008CFF] data-[state=checked]:bg-[#008CFF] max-w-2 max-h-2"
+                    />
+                    <label
+                      htmlFor="show-favorites"
+                      className="text-xs font-medium text-gray-700 dark:text-white cursor-pointer flex items-center gap-1.5"
+                    >
+                      {/* <Heart className="w-4 h-4" /> */}
+                      Show Favorites
+                      {/* {likedListingIds.length > 0 && (
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          ({likedListingIds.length})
+                        </span>
+                      )} */}
+                    </label>
+                  </div>
+                )}
+
                 <span className="text-sm text-gray-600 dark:text-[#B1B1B1] font-medium hidden sm:block">
                   Sort by:
                 </span>
@@ -514,10 +574,12 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
             <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#F9FAFB] dark:bg-[#282828] p-8 text-center border-[#E8E8E8] dark:border-[#424242]">
               <div className="mx-auto max-w-md">
                 <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
-                  No vehicles found
+                  {showFavoritesOnly ? "No favorite vehicles found" : "No vehicles found"}
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-[#B1B1B1]">
-                  Try adjusting your filters to see more results
+                  {showFavoritesOnly
+                    ? "You haven't added any vehicles to your favorites yet"
+                    : "Try adjusting your filters to see more results"}
                 </p>
               </div>
             </div>
