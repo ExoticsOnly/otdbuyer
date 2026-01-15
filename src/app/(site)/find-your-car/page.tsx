@@ -641,7 +641,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                       htmlFor="show-favorites"
                       className="text-xs font-medium text-gray-700 dark:text-white cursor-pointer flex items-center gap-1.5"
                     >
-                      Show Favorites
+                      Show My Favorites
                     </label>
                   </div>
                 )}
