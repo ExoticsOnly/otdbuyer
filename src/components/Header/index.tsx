@@ -52,6 +52,39 @@ const Header = (style: object) => {
     }
   }, []);
 
+
+const getZipFromIP = async () => {
+  const response = await fetch('https://members.ip-api.com/json');
+  const data = await response.json();
+  return data.zip;
+};
+
+useEffect(() => {
+  const fetchAndSaveZipCode = async () => {
+    // Check localStorage first
+    const savedZipCode = localStorage.getItem('userZipCode');
+    
+    if (savedZipCode) {
+      setZipCode(savedZipCode);
+    } else {
+      try {
+        // Fetch from IP if not in localStorage
+        const zip = await getZipFromIP();
+        
+        if (zip) {
+          setZipCode(zip);
+          localStorage.setItem('userZipCode', zip);
+        }
+      } catch (error) {
+        console.error('Failed to fetch zip code:', error);
+      }
+    }
+  };
+
+  fetchAndSaveZipCode();
+}, []);
+
+
   // Save zip code to localStorage whenever it changes
   useEffect(() => {
     if (zipCode.trim()) {
