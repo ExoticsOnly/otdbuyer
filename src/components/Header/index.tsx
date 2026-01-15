@@ -54,9 +54,9 @@ const Header = (style: object) => {
 
 
 const getZipFromIP = async () => {
-  const response = await fetch('https://members.ip-api.com');
+  const response = await fetch('https://ipinfo.io/json');
   const data = await response.json();
-  return data.zip;
+  return data.postal;
 };
 
 useEffect(() => {
