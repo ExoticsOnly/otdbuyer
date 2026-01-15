@@ -15,6 +15,7 @@ import Dropdown from "./Dropdown";
 import GlobalSearchModal from "../GlobalSearch";
 import logo from "@/../public/images/logo/logo.svg";
 import logoLight from "@/../public/images/logo/logo-light.svg";
+import { useZipCode } from "@/app/context/ZipCodeContext";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,57 +41,12 @@ const Header = (style: object) => {
   const [stickyMenu, setStickyMenu] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [navbarOpen, setNavbarOpen] = useState(false);
-  const [zipCode, setZipCode] = useState("");
+  
+  // Use global zip code context
+  const { zipCode, setZipCode } = useZipCode();
+  
   const { data: session } = useSession();
   const pathUrl = usePathname();
-
-  // Load zip code from localStorage on mount
-  useEffect(() => {
-    const savedZipCode = localStorage.getItem('userZipCode');
-    if (savedZipCode) {
-      setZipCode(savedZipCode);
-    }
-  }, []);
-
-
-const getZipFromIP = async () => {
-  const response = await fetch('https://ipinfo.io/json');
-  const data = await response.json();
-  return data.postal;
-};
-
-useEffect(() => {
-  const fetchAndSaveZipCode = async () => {
-    // Check localStorage first
-    const savedZipCode = localStorage.getItem('userZipCode');
-    
-    if (savedZipCode) {
-      setZipCode(savedZipCode);
-    } else {
-      try {
-        // Fetch from IP if not in localStorage
-        const zip = await getZipFromIP();
-        
-        if (zip) {
-          setZipCode(zip);
-          localStorage.setItem('userZipCode', zip);
-        }
-      } catch (error) {
-        console.error('Failed to fetch zip code:', error);
-      }
-    }
-  };
-
-  fetchAndSaveZipCode();
-}, []);
-
-
-  // Save zip code to localStorage whenever it changes
-  useEffect(() => {
-    if (zipCode.trim()) {
-      localStorage.setItem('userZipCode', zipCode.trim());
-    }
-  }, [zipCode]);
 
   // Determine which menu data to use based on user role
   const currentMenuData = useMemo(() => {

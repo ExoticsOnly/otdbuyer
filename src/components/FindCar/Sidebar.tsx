@@ -21,6 +21,8 @@ import {
 
 // Import car hierarchy
 import { carHierarchy, getModelsForMake, getTrimsForModel } from "./carHierarchy";
+// Import global zip code context
+import { useZipCode } from "@/app/context/ZipCodeContext";
 
 // ---------- constants (same look-and-feel as before) ----------
 const fuelTypes = ["Gasoline", "Primary", "Diesel", "Hybrid", "Electric"];
@@ -218,6 +220,9 @@ export default function Sidebar({
   // URL hydration guard
   const hasHydratedFromUrl = useRef(false);
 
+  // Get global zip code and coordinates
+  const { zipCode: globalZipCode, userCoordinates } = useZipCode();
+
   const [search, setSearch] = useState<any>({
     year: { min: 1980, max: currentYear },
     mileage: { min: 0, max: 250000 },
@@ -234,7 +239,6 @@ export default function Sidebar({
     mileage: true,
     priceRange: true,
     seats: false,
-    zipCode: false,
     dealerMaker: false,
     fuelType: false,
     driveType: false,
@@ -245,12 +249,11 @@ export default function Sidebar({
     sellerType: false,
     exteriorColor: false,
     interiorColor: false,
+    distanceMeter: false,
   });
 
   // dynamic model/trim lists
-  const [availableModels, setAvailableModels] = useState<Array<{ value: string; label: string }>>(
-    []
-  );
+  const [availableModels, setAvailableModels] = useState<Array<{ value: string; label: string }>>([]);
   const [availableTrims, setAvailableTrims] = useState<Array<{ value: string; label: string }>>([]);
 
   const pathname = usePathname();
@@ -764,47 +767,35 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* Zip Code */}
-        <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
-          <SectionHeader title="Zip Code" section="zipCode" />
-          {expandedSections.zipCode && (
-            <Input
-              placeholder="Enter zip code"
-              value={search.zipcode || ""}
-              type="number"
-              onChange={(e) => setSearch({ ...search, zipcode: e.target.value })}
-              className="h-12 w-full bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#424242] dark:text-white placeholder:text-[#B1B1B1]"
-              style={{
-                borderRadius: "8px",
-                padding: "12px 16px 12px 22px",
-                fontFamily: "Satoshi, sans-serif",
-                fontSize: "16px",
-                lineHeight: "24px",
-                letterSpacing: "-0.2px",
-              }}
-            />
-          )}
-        </div>
-
-        {/* Distance Meter */}
+        {/* Distance Meter - Now uses global zip code */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Distance Meter" section="distanceMeter" />
           {expandedSections.distanceMeter && (
-            <RangeSlider
-              label="Distance"
-              max={500}
-              maxLabel="Nationwide"
-              min={0}
-              minLabel="0"
-              minVal={search?.distanceMeter?.min || 0}
-              maxVal={search?.distanceMeter?.max || 500}
-              onRangeChange={(min, max) => handleRangeChange("distanceMeter", min, max)}
-              formatMax={(val) => (val >= 500 ? "Nationwide" : `${val.toLocaleString()} mi`)}
-              formatMin={(val) => `${val.toLocaleString()} mi`}
-            />
+            <>
+              {globalZipCode && (
+                <div className="w-full px-3 py-2 mb-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <span className="text-xs text-blue-700 dark:text-blue-300">
+                    Searching from: {globalZipCode}
+                  </span>
+                </div>
+              )}
+              <RangeSlider
+                label="Distance"
+                max={500}
+                maxLabel="Nationwide"
+                min={0}
+                minLabel="0"
+                minVal={search?.distanceMeter?.min || 0}
+                maxVal={search?.distanceMeter?.max || 500}
+                onRangeChange={(min, max) => handleRangeChange("distanceMeter", min, max)}
+                formatMax={(val) => (val >= 500 ? "Nationwide" : `${val.toLocaleString()} mi`)}
+                formatMin={(val) => `${val.toLocaleString()} mi`}
+              />
+            </>
           )}
         </div>
 
+        {/* Continue with remaining filters... */}
         {/* Fuel Type tags */}
         <div className="flex flex-col items-start w-full" style={{ gap: "16px" }}>
           <SectionHeader title="Fuel Type" section="fuelType" />

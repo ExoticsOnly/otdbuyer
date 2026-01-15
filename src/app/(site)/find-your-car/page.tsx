@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CircularCheckbox } from "@/components/ui/circular-checkbox";
+import { useZipCode } from "@/app/context/ZipCodeContext";
 
 interface FindYouCarProps {
   searchParams: any;
@@ -46,6 +47,45 @@ type DynamicOptionCounts = {
   bodyType: Record<string, number>;
   cylinders: Record<string, number>;
 };
+
+// Extended ICard type with calculated distance
+interface ICardWithDistance extends ICard {
+  calculatedDistance?: number;
+}
+
+// Distance calculation utilities
+async function getCoordinatesFromZip(zipCode: string): Promise<{ lat: number; lon: number } | null> {
+  try {
+    const response = await fetch(`https://api.zippopotam.us/us/${zipCode}`);
+    if (!response.ok) return null;
+
+    const data = await response.json();
+    if (data.places && data.places.length > 0) {
+      return {
+        lat: parseFloat(data.places[0].latitude),
+        lon: parseFloat(data.places[0].longitude)
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching coordinates for zip:', zipCode, error);
+    return null;
+  }
+}
+
+function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 3958.8; // miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) *
+    Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) ** 2;
+
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
 
 function extractMakeModelTrim(filters: Array<Record<string, any>>) {
   let make: string | undefined;
@@ -100,7 +140,7 @@ function parseFilters(searchKeys?: string) {
   }
 }
 
-function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
+function applyFilters(list: ICardWithDistance[], filters: Array<Record<string, any>>) {
   if (!filters.length) return list;
   return list.filter((item) => {
     return filters.every((f) => {
@@ -137,10 +177,14 @@ function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
         case "zipcode":
           return item.zipcode?.startsWith(String(value));
         case "distanceMeter":
-          return value?.max < 500
-            ? (item.distanceMeter ?? 0) >= (value?.min ?? 0) &&
-                (item.distanceMeter ?? 0) <= (value?.max ?? Number.MAX_SAFE_INTEGER)
-            : (item.distanceMeter ?? 0) >= (value?.min ?? 0);
+          // Use calculated distance instead of item.distanceMeter
+          if (value?.max >= 500) {
+            // Nationwide - show all
+            return true;
+          }
+          // Filter by calculated distance
+          const distance = item.calculatedDistance ?? Infinity;
+          return distance >= (value?.min ?? 0) && distance <= (value?.max ?? 500);
         case "fuelType":
           return Array.isArray(value) ? value.includes(item.fuelType) : item.fuelType === value;
         case "driveType":
@@ -186,10 +230,14 @@ function applyFilters(list: ICard[], filters: Array<Record<string, any>>) {
 
 export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const { data: session } = useSession();
+  const { userCoordinates, zipCode: globalZipCode } = useZipCode();
+  
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [allListings, setAllListings] = useState<ICard[]>([]);
+  const [listingsWithDistance, setListingsWithDistance] = useState<ICardWithDistance[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [isLoading, setIsLoading] = useState(false);
+  const [isCalculatingDistances, setIsCalculatingDistances] = useState(false);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [likedListingIds, setLikedListingIds] = useState<number[]>([]);
   const [loadingLiked, setLoadingLiked] = useState(false);
@@ -219,6 +267,84 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       controller.abort();
     };
   }, []);
+
+  // Calculate distances when listings or user coordinates change
+  useEffect(() => {
+    if (!allListings.length) {
+      setListingsWithDistance([]);
+      return;
+    }
+
+    // If no user coordinates, just copy listings without distance
+    if (!userCoordinates) {
+      setListingsWithDistance(
+        allListings.map(listing => ({ 
+          ...listing, 
+          calculatedDistance: undefined 
+        }))
+      );
+      return;
+    }
+
+    let cancelled = false;
+    setIsCalculatingDistances(true);
+
+    const calculateAllDistances = async () => {
+      console.log('Calculating distances from user location:', globalZipCode, userCoordinates);
+      
+      const results = await Promise.all(
+        allListings.map(async (listing) => {
+          // If listing has no zip code, set distance to Infinity
+          if (!listing.zipcode) {
+            return { 
+              ...listing, 
+              calculatedDistance: Infinity 
+            };
+          }
+
+          // Get coordinates for listing's zip code
+          const listingCoords = await getCoordinatesFromZip(listing.zipcode.toString());
+          
+          if (!listingCoords) {
+            console.warn(`Could not get coordinates for listing zip: ${listing.zipcode}`);
+            return { 
+              ...listing, 
+              calculatedDistance: Infinity 
+            };
+          }
+
+          // Calculate distance
+          const distance = haversine(
+            userCoordinates.lat,
+            userCoordinates.lon,
+            listingCoords.lat,
+            listingCoords.lon
+          );
+
+          console.log(
+            `Listing ID: ${listing.id}, Zip: ${listing.zipcode}, Distance: ${distance.toFixed(2)} mi`
+          );
+
+          return {
+            ...listing,
+            calculatedDistance: distance
+          };
+        })
+      );
+
+      if (!cancelled) {
+        setListingsWithDistance(results);
+        setIsCalculatingDistances(false);
+        console.log('Distance calculation complete');
+      }
+    };
+
+    calculateAllDistances();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allListings, userCoordinates, globalZipCode]);
 
   // Fetch liked listings when user is logged in
   useEffect(() => {
@@ -256,7 +382,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
   const filtered = useMemo(() => {
     const filters = parseFilters(searchKeysStr);
-    let result = applyFilters(allListings, filters);
+    let result = applyFilters(listingsWithDistance, filters);
 
     // Apply favorites filter
     if (showFavoritesOnly && likedListingIds.length > 0) {
@@ -264,7 +390,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     }
 
     return result;
-  }, [allListings, searchKeysStr, showFavoritesOnly, likedListingIds]);
+  }, [listingsWithDistance, searchKeysStr, showFavoritesOnly, likedListingIds]);
 
   const sorted = useMemo(() => {
     const data = [...filtered];
@@ -278,7 +404,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       case "mileage-high":
         return data.sort((a, b) => (b.mileage || 0) - (a.mileage || 0));
       case "distance-closest":
-        return data.sort((a, b) => (a.distanceMeter || 0) - (b.distanceMeter || 0));
+        return data.sort((a, b) => (a.calculatedDistance || Infinity) - (b.calculatedDistance || Infinity));
       default:
         return data;
     }
@@ -423,6 +549,8 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     return { buckets, counts };
   }, [featureBaseSubset]);
 
+  const isLoadingData = isLoading || isCalculatingDistances;
+
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#070708] px-4 md:px-8 lg:px-20 py-12 lg:py-25">
       <div className="flex relative">
@@ -489,10 +617,17 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                   {totalCount} Found
                 </Badge>
 
+                {/* {isCalculatingDistances && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 text-xs"
+                  >
+                    Calculating distances...
+                  </Badge>
+                )} */}
               </div>
 
               <div className="flex items-center gap-2">
-                
                 {/* Show Favorites Checkbox */}
                 {session?.user && (
                   <div className="flex items-center space-x-2 bg-white dark:bg-[#282828] px-4 py-1 mr-2 rounded-full border border-[#E8E8E8] dark:border-[#424242]">
@@ -506,13 +641,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                       htmlFor="show-favorites"
                       className="text-xs font-medium text-gray-700 dark:text-white cursor-pointer flex items-center gap-1.5"
                     >
-                      {/* <Heart className="w-4 h-4" /> */}
                       Show Favorites
-                      {/* {likedListingIds.length > 0 && (
-                        <span className="text-xs text-gray-500 dark:text-gray-400">
-                          ({likedListingIds.length})
-                        </span>
-                      )} */}
                     </label>
                   </div>
                 )}
@@ -541,16 +670,18 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
             <Separator className="bg-[#E8E8E8] dark:bg-[#424242]" />
           </div>
 
-          {isLoading && (
+          {isLoadingData && (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="text-center">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <p className="text-gray-600 dark:text-[#B1B1B1]">Loading vehicles...</p>
+                <p className="text-gray-600 dark:text-[#B1B1B1]">
+                  {isCalculatingDistances ? "Calculating distances..." : "Loading vehicles..."}
+                </p>
               </div>
             </div>
           )}
 
-          {!isLoading && pageSlice.length > 0 ? (
+          {!isLoadingData && pageSlice.length > 0 ? (
             <div className="space-y-8">
               <div
                 className={`grid gap-6 auto-rows-max ${
@@ -559,7 +690,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                     : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                 }`}
               >
-                {pageSlice.map((listing: ICard) => (
+                {pageSlice.map((listing: ICardWithDistance) => (
                   <Card key={listing.id} {...listing} />
                 ))}
               </div>
@@ -570,7 +701,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                 </div>
               )}
             </div>
-          ) : !isLoading ? (
+          ) : !isLoadingData ? (
             <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#F9FAFB] dark:bg-[#282828] p-8 text-center border-[#E8E8E8] dark:border-[#424242]">
               <div className="mx-auto max-w-md">
                 <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">

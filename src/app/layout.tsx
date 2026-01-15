@@ -1,6 +1,7 @@
 import { Inter } from "next/font/google";
 import { Providers } from "./providers";
 import { Metadata } from "next";
+import { ZipCodeProvider } from "./context/ZipCodeContext";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -31,7 +32,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return (
         <html lang='en' suppressHydrationWarning={true}>
             <body className={`${inter.className} flex min-h-screen flex-col dark:bg-[#151F34]`}>
-                <Providers>{children}</Providers>
+                <ZipCodeProvider>
+
+                    <Providers>{children}</Providers>
+
+                </ZipCodeProvider>
             </body>
         </html>
     );
