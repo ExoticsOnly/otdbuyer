@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,14 +16,59 @@ const mgmtIntegrations = [
 const ManagementSoftware = ({ setStep }: { setStep: (value: number) => void }) => {
   const [integrationDealer, setIntegrationDealer] = useState("");
   const [dealerCenterId, setDealerCenterId] = useState("");
+  const [isInitialized, setIsInitialized] = useState(false);
   const { theme } = useTheme();
+
+  // Load saved data on mount
+  useEffect(() => {
+    const savedIntegration = localStorage.getItem('integrationDealer');
+    const savedDealerCenterId = localStorage.getItem('dealerCenterId');
+
+    if (savedIntegration) {
+      setIntegrationDealer(savedIntegration);
+      console.log('Loaded integration dealer from localStorage:', savedIntegration);
+    }
+
+    if (savedDealerCenterId) {
+      setDealerCenterId(savedDealerCenterId);
+      console.log('Loaded dealer center ID from localStorage:', savedDealerCenterId);
+    }
+
+    setIsInitialized(true);
+  }, []);
+
+  // Save integration dealer to localStorage whenever it changes
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    if (integrationDealer) {
+      localStorage.setItem('integrationDealer', integrationDealer);
+    } else {
+      localStorage.removeItem('integrationDealer');
+    }
+  }, [integrationDealer, isInitialized]);
+
+  // Save dealer center ID to localStorage whenever it changes
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    if (dealerCenterId) {
+      localStorage.setItem('dealerCenterId', dealerCenterId);
+    } else {
+      localStorage.removeItem('dealerCenterId');
+    }
+  }, [dealerCenterId, isInitialized]);
 
   const submit = async () => {
     const update = await putCompany({ 
       integrationDealer,
       ...(integrationDealer === "DealerCenter" && { dealerCenterId })
     });
-    if (update) setStep(5);
+    
+    if (update) {
+      // Don't clear data yet - keep it until entire process is complete
+      setStep(5);
+    }
   };
 
   // Disable Next button if no integration selected, or if DealerCenter is selected but no ID entered

@@ -47,6 +47,85 @@ const Integrations = ({ setStep }: any) => {
     whatsapp: 0,
   });
 
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Load saved data on mount
+  useEffect(() => {
+    const savedFormData = localStorage.getItem('integrationsFormData');
+    const savedConnectedIntegrations = localStorage.getItem('connectedIntegrations');
+    const savedVerificationState = localStorage.getItem('verificationState');
+
+    if (savedFormData) {
+      try {
+        const parsed = JSON.parse(savedFormData);
+        setFormData(parsed);
+        console.log('Loaded integrations form data from localStorage:', parsed);
+      } catch (error) {
+        console.error('Error parsing saved integrations form data:', error);
+        localStorage.removeItem('integrationsFormData');
+      }
+    }
+
+    if (savedConnectedIntegrations) {
+      try {
+        const parsed = JSON.parse(savedConnectedIntegrations);
+        setConnectedIntegrations(parsed);
+        console.log('Loaded connected integrations from localStorage:', parsed);
+      } catch (error) {
+        console.error('Error parsing saved connected integrations:', error);
+        localStorage.removeItem('connectedIntegrations');
+      }
+    }
+
+    if (savedVerificationState) {
+      try {
+        const parsed = JSON.parse(savedVerificationState);
+        setVerificationState(parsed);
+        console.log('Loaded verification state from localStorage:', parsed);
+      } catch (error) {
+        console.error('Error parsing saved verification state:', error);
+        localStorage.removeItem('verificationState');
+      }
+    }
+
+    setIsInitialized(true);
+  }, []);
+
+  // Save form data to localStorage whenever it changes
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    localStorage.setItem('integrationsFormData', JSON.stringify(formData));
+  }, [formData, isInitialized]);
+
+  // Save connected integrations to localStorage whenever it changes
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    localStorage.setItem('connectedIntegrations', JSON.stringify(connectedIntegrations));
+  }, [connectedIntegrations, isInitialized]);
+
+  // Save verification state to localStorage whenever it changes
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    // Don't save OTP values for security, but save verified status
+    const stateToSave = {
+      text: { 
+        verified: verificationState.text.verified, 
+        showOtpInput: verificationState.text.showOtpInput,
+        otp: "" // Never persist OTP
+      },
+      whatsapp: { 
+        verified: verificationState.whatsapp.verified, 
+        showOtpInput: verificationState.whatsapp.showOtpInput,
+        otp: "" // Never persist OTP
+      },
+    };
+
+    localStorage.setItem('verificationState', JSON.stringify(stateToSave));
+  }, [verificationState, isInitialized]);
+
   // Countdown timer for OTP resend
   useEffect(() => {
     const interval = setInterval(() => {
@@ -412,6 +491,7 @@ const Integrations = ({ setStep }: any) => {
   };
 
   const handleNext = () => {
+    // Don't clear data yet - keep it until entire process is complete
     setStep(6);
   };
 
@@ -507,8 +587,6 @@ const Integrations = ({ setStep }: any) => {
               </div>
             )}
 
-
-
             {verificationState.text.verified && !connectedIntegrations.text && (
               <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -550,7 +628,6 @@ const Integrations = ({ setStep }: any) => {
               <p className="text-xs text-gray-500">
                 Find your Page ID: Facebook Page → About → Page Transparency → Page ID (12-15 digits)
               </p>
-
             )}
           </div>
         </div>
@@ -635,8 +712,6 @@ const Integrations = ({ setStep }: any) => {
                 </div>
               </div>
             )}
-
-
 
             {verificationState.whatsapp.verified && !connectedIntegrations.whatsapp && (
               <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">

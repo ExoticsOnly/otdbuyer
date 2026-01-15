@@ -9,6 +9,17 @@ import Header from "@/components/Header";
 import { pricingData } from "@/pricing/dealer/pricingData";
 
 const Packages = ({ setPlan, setStep }: any) => {
+  const handleSelectPlan = (p: any) => {
+    // Save plan to localStorage
+    localStorage.setItem('selectedDealerPlan', JSON.stringify(p));
+    
+    setPlan(p);
+    // Use setTimeout to ensure setPlan completes before setStep
+    setTimeout(() => {
+      setStep(3);
+    }, 0);
+  };
+
   return (
     <>
       <Header />
@@ -151,17 +162,10 @@ const Packages = ({ setPlan, setStep }: any) => {
                       ? "bg-white text-[#424242] hover:bg-white/90"
                       : "bg-[#008CFF] text-white hover:bg-[#0077d9]"
                   )}
-                  onClick={() => {
-                    setPlan(p);
-                    // Use setTimeout to ensure setPlan completes before setStep
-                    setTimeout(() => {
-                      setStep(3);
-                    }, 0);
-                  }}
+                  onClick={() => handleSelectPlan(p)}
                 >
                   Get Started
                 </Button>
-
               </Card>
             ))}
           </div>

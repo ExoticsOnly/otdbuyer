@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
 import { CloudUpload } from "lucide-react";
@@ -59,6 +59,28 @@ interface ExtendedFormData extends IDealerFormData {
   licenseFile?: File;
 }
 
+// Helper functions to save/load file
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = error => reject(error);
+  });
+};
+
+const base64ToFile = (base64: string, filename: string, type: string): File => {
+  const arr = base64.split(',');
+  const mime = arr[0].match(/:(.*?);/)?.[1] || type;
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new File([u8arr], filename, { type: mime });
+};
+
 const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
   const [formData, setFormData] = useState<ExtendedFormData>({ 
     type: "used",
@@ -67,8 +89,89 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [isInitialized, setIsInitialized] = useState(false);
   const { theme } = useTheme();
   const { update } = useSession();
+
+  // Load dealer info from localStorage on mount
+  useEffect(() => {
+    const loadSavedData = async () => {
+      const savedData = localStorage.getItem('dealerFormData');
+      const savedFile = localStorage.getItem('dealerLicenseFile');
+      
+      if (savedData) {
+        try {
+          const parsedData = JSON.parse(savedData);
+          
+          // Restore file if it was saved
+          if (savedFile) {
+            try {
+              const fileData = JSON.parse(savedFile);
+              const restoredFile = base64ToFile(
+                fileData.base64,
+                fileData.name,
+                fileData.type
+              );
+              parsedData.licenseFile = restoredFile;
+            } catch (fileError) {
+              console.error('Error restoring file:', fileError);
+              localStorage.removeItem('dealerLicenseFile');
+            }
+          }
+          
+          setFormData(parsedData);
+          console.log('Loaded dealer form data from localStorage');
+        } catch (error) {
+          console.error('Error parsing saved dealer data:', error);
+          localStorage.removeItem('dealerFormData');
+          localStorage.removeItem('dealerLicenseFile');
+        }
+      }
+      
+      setIsInitialized(true);
+    };
+
+    loadSavedData();
+  }, []);
+
+  // Save dealer info to localStorage whenever it changes (after initialization)
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    const saveData = async () => {
+      try {
+        // Create a copy without the File object
+        const { licenseFile, ...dataToSave } = formData;
+        
+        // Save form data
+        localStorage.setItem('dealerFormData', JSON.stringify(dataToSave));
+        
+        // Save file separately as base64 if it exists
+        if (licenseFile) {
+          try {
+            const base64 = await fileToBase64(licenseFile);
+            const fileData = {
+              name: licenseFile.name,
+              type: licenseFile.type,
+              size: licenseFile.size,
+              base64: base64
+            };
+            localStorage.setItem('dealerLicenseFile', JSON.stringify(fileData));
+          } catch (fileError) {
+            console.error('Error saving file to localStorage:', fileError);
+          }
+        } else {
+          localStorage.removeItem('dealerLicenseFile');
+        }
+      } catch (error) {
+        console.error('Error saving dealer form data:', error);
+      }
+    };
+
+    // Debounce the save operation
+    const timeoutId = setTimeout(saveData, 500);
+    return () => clearTimeout(timeoutId);
+  }, [formData, isInitialized]);
 
   // Validation functions
   const validateName = (name: string): string | undefined => {
@@ -347,6 +450,11 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
       };
 
       await createCompanyClient(cleanedFormData);
+      
+      // DON'T clear dealer form data yet - keep it until entire flow is complete
+      // localStorage.removeItem('dealerFormData');
+      // localStorage.removeItem('dealerLicenseFile');
+      
       dispatchNotification({ message: "Company Created", type: "SUCCESS" });
       await update();
       setStep(4);
@@ -407,6 +515,8 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
       </div>
 
       <form className="space-y-4 sm:space-y-6 pb-8 w-full max-w-full" onSubmit={(e) => e.preventDefault()}>
+        {/* All form fields remain the same as before - I'll include the complete form */}
+        
         {/* Dealer Name */}
         <div className="space-y-2 w-full">
           <Label
@@ -438,7 +548,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           )}
         </div>
 
-        {/* Phone and Email Row - Stack on mobile */}
+        {/* Phone and Email Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full">
           <div className="space-y-2 min-w-0">
             <Label
@@ -504,7 +614,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           </div>
         </div>
 
-        {/* Street, State, Zipcode Row - Stack on mobile */}
+        {/* Street, State, Zipcode Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full">
           <div className="space-y-2 min-w-0">
             <Label
@@ -618,7 +728,7 @@ const RegisterDealer = ({ setStep }: { setStep: (value: number) => void }) => {
           </div>
         </div>
 
-        {/* Dealer License and Total Fees Row - Stack on mobile */}
+        {/* Dealer License and Total Fees Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full">
           <div className="space-y-2 min-w-0">
             <Label
