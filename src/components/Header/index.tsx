@@ -54,7 +54,7 @@ const Header = (style: object) => {
 
 
 const getZipFromIP = async () => {
-  const response = await fetch('https://members.ip-api.com/json');
+  const response = await fetch('https://members.ip-api.com');
   const data = await response.json();
   return data.zip;
 };
