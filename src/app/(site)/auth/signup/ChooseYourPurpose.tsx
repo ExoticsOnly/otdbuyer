@@ -63,7 +63,7 @@ export default function ChooseYourPurpose({ onChoose, setSteps }: ChooseYourPurp
           {/* Header Section */}
           <div className="text-center space-y-3 sm:space-y-4 max-w-2xl w-full">
         
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent font-satoshi px-4">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent font-satoshi px-4 mt-5">
               Choose Your Purpose
             </h1>
             <p className="text-base sm:text-lg md:text-xl text-gray-600 dark:text-gray-300 leading-relaxed font-satoshi px-4">
