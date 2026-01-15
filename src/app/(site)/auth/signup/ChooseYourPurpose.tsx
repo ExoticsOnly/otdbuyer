@@ -62,21 +62,7 @@ export default function ChooseYourPurpose({ onChoose, setSteps }: ChooseYourPurp
         <section className="flex flex-1 flex-col items-center justify-center gap-8 sm:gap-10 md:gap-12 px-2 sm:px-4">
           {/* Header Section */}
           <div className="text-center space-y-3 sm:space-y-4 max-w-2xl w-full">
-            <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r from-[#008CFF] to-emerald-600 rounded-full mb-3 sm:mb-4">
-              <svg
-                className="w-8 h-8 sm:w-10 sm:h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 10V3L4 14h7v7l9-11h-7z"
-                />
-              </svg>
-            </div>
+        
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent font-satoshi px-4">
               Choose Your Purpose
             </h1>
