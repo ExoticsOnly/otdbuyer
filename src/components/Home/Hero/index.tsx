@@ -37,6 +37,24 @@ function formatMakeLabel(raw: string) {
     .join("");
 }
 
+// Helper function to extract model name from full string
+const extractModelName = (fullModelString: string, makeName?: string): string => {
+  if (!fullModelString) return fullModelString;
+
+  let cleaned = fullModelString.trim();
+
+  // Remove leading year (4 digits at the start)
+  cleaned = cleaned.replace(/^\d{4}\s+/i, '');
+
+  // Remove make name if provided
+  if (makeName) {
+    const makePattern = new RegExp(`^${makeName}\\s+`, 'i');
+    cleaned = cleaned.replace(makePattern, '');
+  }
+
+  return cleaned.trim();
+};
+
 const Hero = () => {
   const [aiInput, setAiInput] = useState('');
   const [condition, setCondition] = useState('');
@@ -77,8 +95,6 @@ const Hero = () => {
   const availableMakes = useMemo(() => {
     const makeAgg = new Map<string, { label: string; count: number }>();
 
-   
-
     allListings && allListings.forEach((item) => {
       if (!item.make) return;
 
@@ -107,21 +123,38 @@ const Hero = () => {
   const availableModels = useMemo(() => {
     if (!make) return [];
 
-    const modelMap = new Map<string, number>();
+    const modelMap = new Map<string, { cleanName: string; originalName: string }>();
+
+    // Find the display label for the selected make
+    const selectedMake = availableMakes.find(m => m.value === normalize(make));
+    const makeDisplayName = selectedMake?.label || make;
 
     allListings && allListings.forEach((item) => {
       if (normalize(item.make) === normalize(make) && item.model) {
-        const modelName = item.model;
-        if (modelName) {
-          modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
+        const originalModelName = item.model;
+        const cleanedModelName = extractModelName(originalModelName, makeDisplayName);
+        
+        if (cleanedModelName) {
+          const key = normalize(cleanedModelName);
+          if (!modelMap.has(key)) {
+            modelMap.set(key, {
+              cleanName: cleanedModelName,
+              originalName: originalModelName
+            });
+          }
         }
       }
     });
 
-    return Array.from(modelMap.keys()).sort((a, b) =>
-      a.localeCompare(b, undefined, { sensitivity: "base" })
-    );
-  }, [allListings, make]);
+    const models = Array.from(modelMap.values())
+      .map(m => m.cleanName)
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    // Remove duplicates (case-insensitive)
+    return Array.from(new Set(models.map(m => normalize(m))))
+      .map(normalizedModel => models.find(m => normalize(m) === normalizedModel)!)
+      .filter(Boolean);
+  }, [allListings, make, availableMakes]);
 
   // Reset model when make changes
   useEffect(() => {
