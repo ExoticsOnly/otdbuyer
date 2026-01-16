@@ -28,10 +28,17 @@ const About = () => {
             <div className="h-6 sm:h-10" />
 
             <div className="w-full flex flex-col sm:flex-row gap-3 sm:gap-4 sm:justify-center lg:justify-start">
-              <button className="primary w-full sm:w-auto">
-                <Link href="/chat" className="primary w-full sm:w-auto text-center">
-                  Try Our AI Bot
-                </Link></button>
+              {/* <button className="primary w-full sm:w-auto"> */}
+              <Link
+                href="/chat"
+                className="primary inline-flex items-center justify-center
+             px-6 py-3 rounded-3xl 
+             w-full sm:w-auto text-center"
+              >
+                Try Our AI Bot
+              </Link>
+
+              {/* </button> */}
               <button className="w-full sm:w-auto text-[#070708] dark:text-[#FFFFFF]">
                 See Every Cost Upfront
               </button>
@@ -177,7 +184,14 @@ const About = () => {
 
             <div className="h-6" />
 
-            <button className="primary w-full sm:w-auto">Request a Demo</button>
+            {/* Replace the existing button */}
+            <Link
+              href="/demo"
+              className="primary inline-flex items-center justify-center px-6 py-3 rounded-3xl w-full sm:w-auto text-center"
+            >
+              Request a Demo
+            </Link>
+
           </div>
 
           <div className="w-full lg:w-1/2 flex justify-center lg:justify-end">

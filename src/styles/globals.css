@@ -47,6 +47,21 @@ button:not([role="radio"], [data-radix-collection-item], .theme-toggle, .rdp-but
     color: white;
   }
 
+  .primary {
+  background-color: #008cff; /* your blue */
+  color: #ffffff;
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  font-weight: 500;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  text-decoration: none; /* VERY IMPORTANT for <a> */
+}
+
+
   p {
     margin: 15px 0px;
   }
