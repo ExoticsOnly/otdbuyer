@@ -20,7 +20,7 @@ import ChooseYourPurpose from "./ChooseYourPurpose";
 import { signIn } from "next-auth/react";
 
 
-export const clearDealerSignupData = () => {
+const clearDealerSignupData = () => {
   localStorage.removeItem('selectedDealerPlan');
   localStorage.removeItem('dealerSignupStep');
   localStorage.removeItem('dealerFormData');
