@@ -292,8 +292,8 @@ ${idx === currentImageIndex
                 >
                   <Heart
                     className={`w-5 h-5 transition-colors ${isLiked
-                        ? "fill-red-500 text-red-500"
-                        : "text-gray-600 dark:text-[#D1D1D1]"
+                      ? "fill-red-500 text-red-500"
+                      : "text-gray-600 dark:text-[#D1D1D1]"
                       }`}
                   />
                 </button>
@@ -724,7 +724,14 @@ ${idx === currentImageIndex
       <ChatbotWidget listing={data} onConnectClick={handleContactClick} />
 
       {/* Auth Modal */}
-      {showAuthModal && <AuthModal />}
+      {showAuthModal && (
+        <AuthModal
+          isOpen={showAuthModal}
+          onClose={() => setShowAuthModal(false)}
+          showCutButton={true}
+        />
+      )}
+
 
       {/* Contact Seller Modal - Only opens if authenticated */}
       {session && (
@@ -1029,7 +1036,7 @@ function CalculatorTab({
               key={score.id}
               onClick={() => setCreditScore(score.id)}
               className={`relative py-3 px-2 rounded-xl text-xs font-medium transition-all ${creditScore === score.id
-                ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
+                ? "bg-[#008CFF] text-white shadow-lg shadow-blue-500/30"
                 : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
                 }`}
               style={{
@@ -1083,7 +1090,7 @@ function CalculatorTab({
               key={term}
               onClick={() => setLoanTerm(term)}
               className={`py-4 rounded-xl text-sm font-medium transition-all ${loanTerm === term
-                ? "bg-[#0ea5e9] text-white shadow-lg shadow-blue-500/30"
+                ? "bg-[#008CFF] text-white shadow-lg shadow-blue-500/30"
                 : "bg-[#F3F4F6] dark:bg-[#2A2A2A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB] dark:hover:bg-[#333333]"
                 }`}
               style={{
@@ -1102,7 +1109,7 @@ function CalculatorTab({
 
       {/* Calculate Button */}
       <button
-        className="w-full py-4 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-semibold rounded-full transition-all shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40"
+        className="w-full py-4 bg-[#008CFF] hover:bg-[#0284c7] text-white font-semibold rounded-full transition-all shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40"
         style={{
           fontFamily: "Satoshi, sans-serif",
         }}

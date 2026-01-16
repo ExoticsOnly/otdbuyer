@@ -465,25 +465,42 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   };
 
 
-  const dynamicOptions = useMemo(() => {
-    const makeAgg = new Map<string, { label: string; count: number }>();
+const dynamicOptions = useMemo(() => {
+  const makeAgg = new Map<string, { label: string; count: number }>();
+  const modelMap = new Map<string, number>();
+  const trimMap = new Map<string, number>();
+  const bodyTypeMap = new Map<string, number>();
+  const cylindersMap = new Map<string, number>();
 
-    const modelMap = new Map<string, number>();
-    const trimMap = new Map<string, number>();
-    const bodyTypeMap = new Map<string, number>();
-    const cylindersMap = new Map<string, number>();
+  const addMake = (rawMake: string) => {
+    const key = normalize(rawMake);
+    if (!key) return;
 
-    const addMake = (rawMake: string) => {
-      const key = normalize(rawMake);
-      if (!key) return;
+    const prev = makeAgg.get(key);
+    if (!prev) {
+      makeAgg.set(key, { label: formatMakeLabel(rawMake), count: 1 });
+    } else {
+      makeAgg.set(key, { ...prev, count: prev.count + 1 });
+    }
+  };
 
-      const prev = makeAgg.get(key);
-      if (!prev) {
-        makeAgg.set(key, { label: formatMakeLabel(rawMake), count: 1 });
-      } else {
-        makeAgg.set(key, { ...prev, count: prev.count + 1 });
-      }
+  // Add this safety check
+  if (!Array.isArray(allListings) || allListings.length === 0) {
+    return {
+      makes: [],
+      models: [],
+      trims: [],
+      bodyTypes: [],
+      cylinders: [],
+      counts: {
+        make: {},
+        model: {},
+        trim: {},
+        bodyType: {},
+        cylinders: {},
+      },
     };
+  }
 
     allListings &&
       allListings.forEach((item) => {

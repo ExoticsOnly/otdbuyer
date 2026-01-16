@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Menu, Search, X, MapPin } from "lucide-react";
+import { Menu, Search, X, MapPin, Sparkles } from "lucide-react"; // Added Sparkles icon
 
 import { Menu as MenuType } from "@/types/menu";
 import { menuData, privateSellerMenuData, dealerMenuData, salesPersonMenuData } from "./menuData";
@@ -167,6 +167,17 @@ const Header = (style: object) => {
 
           {/* Right Side Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* AI Assistant Button - Desktop */}
+            <Button
+              asChild
+              className="hidden xl:flex h-9 bg-gradient-to-r from-[#33a3ff] to-[#008CFF] dark:from-[#33a3ff] dark:to-[#008CFF] hover:from-[#1a8fff] hover:to-[#0077d9] text-white font-medium gap-1.5 px-4 shadow-sm hover:shadow-md transition-all duration-200"
+            >
+              <Link href="/chat">
+                <Sparkles className="w-4 h-4" />
+                <span>AI Assistant</span>
+              </Link>
+            </Button>
+
             <Notifications role={session?.user?.role as string} />
             <ThemeToggler />
 
@@ -231,6 +242,17 @@ const Header = (style: object) => {
                     />
                   </SheetTitle>
                 </SheetHeader>
+
+                {/* AI Assistant Button - Mobile */}
+                <Button
+                  asChild
+                  className="w-full mb-4 h-11 sm:h-10 bg-gradient-to-r from-[#33a3ff] to-[#008CFF] hover:from-[#1a8fff] hover:to-[#0077d9] text-white font-medium gap-2 shadow-sm"
+                >
+                  <Link href="/chat" onClick={() => setNavbarOpen(false)}>
+                    <Sparkles className="w-5 h-5 sm:w-4 sm:h-4" />
+                    <span className="text-base sm:text-sm">AI Assistant</span>
+                  </Link>
+                </Button>
 
                 {/* Zip Code Input - Mobile */}
                 <div className="mb-4 flex items-center gap-2 px-3 py-2.5 bg-accent/50 border border-border rounded-lg">

@@ -1,5 +1,5 @@
 // layout.tsx
-import AuthModal from "@/components/Common/Modals/AuthModal";
+import LayoutAuthModal from "@/components/Common/Modals/LayoutAuthModal";
 import Header from "@/components/Header";
 import { getServerSession } from "next-auth";
 
@@ -14,7 +14,7 @@ export default async function SellYourCarLayout({
     return (
         <div className="min-h-screen bg-[#F9F9F9] dark:bg-background">
             <Header />
-            {!isAuthenticated && <AuthModal />}
+            {!isAuthenticated && <LayoutAuthModal />}
             <div className={!isAuthenticated ? "pointer-events-none blur-sm" : ""}>
                 {children}
             </div>
