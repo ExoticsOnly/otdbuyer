@@ -255,40 +255,40 @@ export default function Sidebar({
   });
 
   // dynamic model/trim lists
-  const [availableModels, setAvailableModels] = useState<Array<{ value: string; label: string }>>([]);
-  const [availableTrims, setAvailableTrims] = useState<Array<{ value: string; label: string }>>([]);
+  // const [availableModels, setAvailableModels] = useState<Array<{ value: string; label: string }>>([]);
+  // const [availableTrims, setAvailableTrims] = useState<Array<{ value: string; label: string }>>([]);
 
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  useEffect(() => {
-    if (search.make) {
-      const models = getModelsForMake(search.make);
-      setAvailableModels(models);
+  // useEffect(() => {
+  //   if (search.make) {
+  //     const models = getModelsForMake(search.make);
+  //     setAvailableModels(models);
 
-      // Only enforce "model must exist in list" AFTER URL hydration
-      if (hasHydratedFromUrl.current && search.model && !models.find((m) => m.value === search.model)) {
-        setSearch((prev: any) => ({ ...prev, model: undefined, trim: undefined }));
-      }
-    } else {
-      setAvailableModels([]);
-      setAvailableTrims([]);
-    }
-  }, [search.make, search.model]);
+  //     // Only enforce "model must exist in list" AFTER URL hydration
+  //     if (hasHydratedFromUrl.current && search.model && !models.find((m) => m.value === search.model)) {
+  //       setSearch((prev: any) => ({ ...prev, model: undefined, trim: undefined }));
+  //     }
+  //   } else {
+  //     setAvailableModels([]);
+  //     setAvailableTrims([]);
+  //   }
+  // }, [search.make, search.model]);
 
   // update trims when model changes
-  useEffect(() => {
-    if (search.make && search.model) {
-      const trims = getTrimsForModel(search.make, search.model);
-      setAvailableTrims(trims);
-      if (search.trim && !trims.find((t) => t.value === search.trim)) {
-        setSearch((prev: any) => ({ ...prev, trim: undefined }));
-      }
-    } else {
-      setAvailableTrims([]);
-    }
-  }, [search.make, search.model]);
+  // useEffect(() => {
+  //   if (search.make && search.model) {
+  //     const trims = getTrimsForModel(search.make, search.model);
+  //     setAvailableTrims(trims);
+  //     if (search.trim && !trims.find((t) => t.value === search.trim)) {
+  //       setSearch((prev: any) => ({ ...prev, trim: undefined }));
+  //     }
+  //   } else {
+  //     setAvailableTrims([]);
+  //   }
+  // }, [search.make, search.model]);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -650,7 +650,7 @@ export default function Sidebar({
           <SectionHeader title="Make" section="make" />
           {expandedSections.make && (
             <Select
-              value={search.make}
+              value={search.make ?? "all-makes"}
               onValueChange={(value) => {
                 if (value === "all-makes") {
                   setSearch({ ...search, make: undefined, model: undefined, trim: undefined });
@@ -665,9 +665,9 @@ export default function Sidebar({
               <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
                 <SelectItem value="all-makes">All Makes</SelectItem>
 
-                {dynamicOptions?.makes.map((make) => (
-                  <SelectItem key={make.value} value={make.value}>
-                    {make.label} ({make.count})
+                {dynamicOptions?.makes.map((m) => (
+                  <SelectItem key={m.value} value={m.value}>
+                    {m.label} ({m.count})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -681,9 +681,8 @@ export default function Sidebar({
           <SectionHeader title="Model" section="model" />
           {expandedSections.model && (
             <Select
-              value={search.model}
+              value={search.model ?? "all-models"}
               onValueChange={(value) => {
-                // If "all-models" is selected, clear the model
                 if (value === "all-models") {
                   setSearch({ ...search, model: undefined, trim: undefined });
                 } else {
@@ -693,40 +692,29 @@ export default function Sidebar({
               disabled={!search.make || (dynamicOptions?.models.length ?? 0) === 0}
             >
               <SelectTrigger className="w-full h-12 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#737373] dark:text-white">
-                <SelectValue
-                  placeholder={
-                    search.make ? "All Models" : "Select a Make first"
-                  }
-                />
+                {/* No placeholder needed; "All Models" will be the selected item */}
+                <SelectValue placeholder={!search.make ? "Select a Make first" : undefined} />
               </SelectTrigger>
+
               <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
-                {/* Add "All Models" option at the top when make is selected */}
-                {search.make && dynamicOptions?.models && dynamicOptions.models.length > 0 && (
-                  <SelectItem value="all-models">All Models</SelectItem>
-                )}
+                {/* Always present so the trigger can show it as selected */}
+                <SelectItem value="all-models">All Models</SelectItem>
 
-                {dynamicOptions?.models.map((model) => {
-                  let displayName = model;
-
-                  // Remove year pattern (4 digits at start)
-                  displayName = displayName.replace(/^\d{4}\s+/, '');
-
-                  // Remove the make name if available
-                  if (search.make) {
-                    displayName = displayName.replace(new RegExp(`^${search.make}\\s+`, 'i'), '');
-                  }
-
-                  return (
-                    <SelectItem key={model} value={model}>
-                      {displayName} ({dynamicOptions?.counts.model[model] ?? 0})
-                    </SelectItem>
-                  );
-                })}
-
+                {/* Only show specific models when a make is selected */}
+                {!!search.make &&
+                  (dynamicOptions?.models ?? []).map((raw) => {
+                    const cleaned = raw.replace(/^\d{4}\s+/i, "").trim();
+                    return (
+                      <SelectItem key={raw} value={cleaned}>
+                        {cleaned}
+                      </SelectItem>
+                    );
+                  })}
               </SelectContent>
             </Select>
           )}
         </div>
+
 
 
         {/* Trim */}
@@ -734,24 +722,37 @@ export default function Sidebar({
           <SectionHeader title="Trim" section="trim" />
           {expandedSections.trim && (
             <Select
-              value={search.trim || ""}
-              onValueChange={(value) => setSearch({ ...search, trim: value })}
+              value={search.trim ?? "all-trims"}
+              onValueChange={(value) => {
+                setSearch({
+                  ...search,
+                  trim: value === "all-trims" ? undefined : value,
+                });
+              }}
+              // Keep your existing behavior: only enable trim picking when a model is selected + trims exist
               disabled={!search.model || (dynamicOptions?.trims.length ?? 0) === 0}
             >
               <SelectTrigger className="w-full h-12 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#737373] dark:text-white">
-                <SelectValue placeholder={search.model ? "Choose a Trim" : "Select a Model first"} />
+                {/* No placeholder needed; "All Trims" will be the selected item */}
+                <SelectValue />
               </SelectTrigger>
 
               <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
-                {dynamicOptions?.trims.map((trim) => (
-                  <SelectItem key={trim} value={trim}>
-                    {trim} ({dynamicOptions?.counts.trim[trim] ?? 0})
-                  </SelectItem>
-                ))}
+                {/* Always present so the trigger can show it even when disabled */}
+                <SelectItem value="all-trims">All Trims</SelectItem>
+
+                {/* Only show specific trims when model is selected */}
+                {!!search.model &&
+                  (dynamicOptions?.trims ?? []).map((trim) => (
+                    <SelectItem key={trim} value={trim}>
+                      {trim} ({dynamicOptions?.counts.trim[trim] ?? 0})
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           )}
         </div>
+
 
         {/* Mileage */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>

@@ -457,6 +457,14 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     [filtersObj]
   );
 
+  const cleanModel = (full: string, make?: string) => {
+    let s = (full ?? "").trim();
+    s = s.replace(/^\d{4}\s+/i, "");
+    if (make) s = s.replace(new RegExp(`^${make}\\s+`, "i"), "");
+    return s.trim();
+  };
+
+
   const dynamicOptions = useMemo(() => {
     const makeAgg = new Map<string, { label: string; count: number }>();
 
@@ -481,11 +489,12 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       allListings.forEach((item) => {
         if (item.make) addMake(item.make);
 
+        // inside dynamicOptions useMemo
         if (item.model) {
           const okMake = selMake ? normalize(item.make) === normalize(selMake) : true;
           if (okMake) {
-            const modelName = item.model;
-            if (modelName) modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + 1);
+            const cleaned = cleanModel(item.model, formatMakeLabel(item.make ?? ""));
+            if (cleaned) modelMap.set(cleaned, (modelMap.get(cleaned) ?? 0) + 1);
           }
         }
 
