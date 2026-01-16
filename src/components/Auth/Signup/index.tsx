@@ -1,8 +1,11 @@
 "use client";
+
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
+
 import GithubSigninButton from "../GithubSigninButton";
 import GoogleSigninButton from "../GoogleSigninButton";
 import SigninWithMagicLink from "../SigninWithMagicLink";
@@ -26,21 +29,33 @@ export default function Signup() {
       <div className="flex min-h-screen w-full bg-white dark:bg-background">
         {/* Left Side - Car Image */}
         <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0">
-          <img
-            src="/images/signin/car.png"
-            alt="Car"
-            className="h-full w-full object-cover"
-          />
+          <div className="relative h-full w-full">
+            <Image
+              // If you haven't converted yet, use: "/images/signin/car.png"
+              src="/images/signin/car.webp"
+              alt="Car"
+              fill
+              className="object-cover"
+              sizes="(min-width: 1024px) 50vw, 0px"
+              priority
+              quality={75}
+              // Note: placeholder="blur" requires blurDataURL or static import. [page:2]
+            />
+          </div>
         </div>
 
         {/* Right Side - Sign Up Form */}
         <div className="flex w-full flex-col bg-white dark:bg-background px-12 py-16 lg:w-1/2 lg:ml-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
-            <img
+            {/* SVG: keep unoptimized (no resizing/format benefits). [page:2] */}
+            <Image
               src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
               alt="OutTheDoor Logo"
+              width={160}
+              height={30}
               className="h-[30px] w-auto"
+              unoptimized
             />
             <ThemeToggler />
           </div>
@@ -60,7 +75,8 @@ export default function Signup() {
             {/* Form Container */}
             <div className="w-full max-w-[496px] space-y-8">
               {/* User Type Toggle */}
-              {/* <div className="flex w-full items-center justify-between gap-1.5 rounded-[10px] border border-border dark:border-border p-1">
+              {/*
+              <div className="flex w-full items-center justify-between gap-1.5 rounded-[10px] border border-border dark:border-border p-1">
                 <button
                   onClick={() => setUserType("buyer")}
                   className={`flex h-[38px] w-full items-center justify-center rounded-lg font-satoshi text-base font-medium tracking-[-0.2px] transition-all ${
@@ -81,11 +97,15 @@ export default function Signup() {
                 >
                   For Dealer
                 </button>
-              </div> */}
+              </div>
+              */}
 
               {/* Google and GitHub Sign-Up Buttons */}
               <div className="space-y-3">
                 <GoogleSigninButton text="Sign up" />
+                {/* If you want GitHub too:
+                <GithubSigninButton text="Sign up" />
+                */}
               </div>
 
               {/* Divider */}
