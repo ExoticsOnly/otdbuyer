@@ -274,7 +274,13 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const [likedListingIds, setLikedListingIds] = useState<number[]>([]);
   const [loadingLiked, setLoadingLiked] = useState(false);
 
-  const itemsPerPage = sidebarOpen ? 9 : 12;
+  // 8 rows per page (on desktop layouts)
+  const rowsPerPage = 8;
+
+  const columnsPerRow = sidebarOpen ? 3 : 4;
+
+  const itemsPerPage = rowsPerPage * columnsPerRow; // 24 or 32
+
 
   // Fetch all listings
   useEffect(() => {
@@ -465,42 +471,42 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   };
 
 
-const dynamicOptions = useMemo(() => {
-  const makeAgg = new Map<string, { label: string; count: number }>();
-  const modelMap = new Map<string, number>();
-  const trimMap = new Map<string, number>();
-  const bodyTypeMap = new Map<string, number>();
-  const cylindersMap = new Map<string, number>();
+  const dynamicOptions = useMemo(() => {
+    const makeAgg = new Map<string, { label: string; count: number }>();
+    const modelMap = new Map<string, number>();
+    const trimMap = new Map<string, number>();
+    const bodyTypeMap = new Map<string, number>();
+    const cylindersMap = new Map<string, number>();
 
-  const addMake = (rawMake: string) => {
-    const key = normalize(rawMake);
-    if (!key) return;
+    const addMake = (rawMake: string) => {
+      const key = normalize(rawMake);
+      if (!key) return;
 
-    const prev = makeAgg.get(key);
-    if (!prev) {
-      makeAgg.set(key, { label: formatMakeLabel(rawMake), count: 1 });
-    } else {
-      makeAgg.set(key, { ...prev, count: prev.count + 1 });
-    }
-  };
-
-  // Add this safety check
-  if (!Array.isArray(allListings) || allListings.length === 0) {
-    return {
-      makes: [],
-      models: [],
-      trims: [],
-      bodyTypes: [],
-      cylinders: [],
-      counts: {
-        make: {},
-        model: {},
-        trim: {},
-        bodyType: {},
-        cylinders: {},
-      },
+      const prev = makeAgg.get(key);
+      if (!prev) {
+        makeAgg.set(key, { label: formatMakeLabel(rawMake), count: 1 });
+      } else {
+        makeAgg.set(key, { ...prev, count: prev.count + 1 });
+      }
     };
-  }
+
+    // Add this safety check
+    if (!Array.isArray(allListings) || allListings.length === 0) {
+      return {
+        makes: [],
+        models: [],
+        trims: [],
+        bodyTypes: [],
+        cylinders: [],
+        counts: {
+          make: {},
+          model: {},
+          trim: {},
+          bodyType: {},
+          cylinders: {},
+        },
+      };
+    }
 
     allListings &&
       allListings.forEach((item) => {
@@ -617,7 +623,7 @@ const dynamicOptions = useMemo(() => {
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#070708] px-4 md:px-8 lg:px-20 py-12 lg:py-25">
       <div className="flex relative">
         <aside
-          className={`${sidebarOpen ? "block" : "hidden"} fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-[#282828] transition-all duration-300 h-[calc(100vh-72px)] lg:h-auto overflow-y-auto`}
+          className={`${sidebarOpen ? "block" : "hidden"} fixed rounded-xl lg:sticky top-[78px] lg:top-0 left-0 z-40 lg:z-0 w-[350px] shrink-0 bg-white dark:bg-[#282828] transition-all duration-300 h-[calc(100vh-72px)] lg:h-max overflow-y-auto`}
         >
           <div className="lg:sticky rounded-xl lg:top-24 border-r border-[#E8E8E8] dark:border-[#424242] rounded-r-2xl">
             <Sidebar
