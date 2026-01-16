@@ -133,7 +133,7 @@ const Hero = () => {
       if (normalize(item.make) === normalize(make) && item.model) {
         const originalModelName = item.model;
         const cleanedModelName = extractModelName(originalModelName, makeDisplayName);
-        
+
         if (cleanedModelName) {
           const key = normalize(cleanedModelName);
           if (!modelMap.has(key)) {
@@ -300,15 +300,23 @@ const Hero = () => {
                   <Select
                     value={make}
                     onValueChange={(value) => {
-                      setMake(value);
+                      // If "all-makes" is selected, clear the make
+                      if (value === "all-makes") {
+                        setMake('');
+                      } else {
+                        setMake(value);
+                      }
                     }}
                     disabled={isLoadingListings}
                   >
                     <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
-                      <SelectValue placeholder={isLoadingListings ? "Loading..." : "Any Makes"} />
+                      <SelectValue placeholder={isLoadingListings ? "Loading..." : "All Makes"} />
                     </SelectTrigger>
 
                     <SelectContent className="max-h-[300px]">
+                      {/* Add "All Makes" option at the top */}
+                      <SelectItem value="all-makes">All Makes</SelectItem>
+
                       {availableMakes.length > 0 ? (
                         availableMakes.map((m) => (
                           <SelectItem key={m.value} value={m.value}>
@@ -326,23 +334,35 @@ const Hero = () => {
                   {/* Model - Dynamic and dependent on Make */}
                   <Select
                     value={model}
-                    onValueChange={setModel}
-                    disabled={!make || isLoadingListings || availableModels.length === 0}
+                    onValueChange={(value) => {
+                      // If "all-models" is selected, clear the model
+                      if (value === "all-models") {
+                        setModel('');
+                      } else {
+                        setModel(value);
+                      }
+                    }}
+                    disabled={isLoadingListings}
                   >
                     <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
                       <SelectValue
                         placeholder={
-                          !make
-                            ? "Select Make first"
-                            : isLoadingListings
-                              ? "Loading..."
-                              : availableModels.length === 0
+                          isLoadingListings
+                            ? "Loading..."
+                            : !make && availableModels.length === 0
+                              ? "All Models"
+                              : make && availableModels.length === 0
                                 ? "No models available"
-                                : "Any Models"
+                                : "All Models"
                         }
                       />
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
+                      {/* Add "All Models" option at the top when make is selected */}
+                      {make && availableModels.length > 0 && (
+                        <SelectItem value="all-models">All Models</SelectItem>
+                      )}
+
                       {availableModels.length > 0 ? (
                         availableModels.map((modelName) => (
                           <SelectItem key={modelName} value={modelName}>
@@ -356,6 +376,7 @@ const Hero = () => {
                       )}
                     </SelectContent>
                   </Select>
+
 
                   {/* Price */}
                   <Select value={price} onValueChange={setPrice}>
@@ -394,8 +415,8 @@ const Hero = () => {
                       <div className="absolute left-10 right-3 top-0 bottom-0 flex items-center pointer-events-none overflow-hidden">
                         <span
                           className={`block w-full text-sm text-gray-500 dark:text-muted-foreground transition-all duration-300 ease-out ${isAnimating
-                              ? 'translate-y-full opacity-0'  // Old text slides DOWN
-                              : '-translate-y-full opacity-0 animate-[slideInFromTop_0.3s_ease-out_forwards]'  // New text comes from ABOVE
+                            ? 'translate-y-full opacity-0'  // Old text slides DOWN
+                            : '-translate-y-full opacity-0 animate-[slideInFromTop_0.3s_ease-out_forwards]'  // New text comes from ABOVE
                             }`}
                         >
                           {PLACEHOLDER_SUGGESTIONS[activeIndex]}

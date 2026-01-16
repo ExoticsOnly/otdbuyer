@@ -117,6 +117,7 @@ type FeatureCounts = {
 };
 
 // ---------- props ----------
+// ---------- props ----------
 type SidebarProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -124,7 +125,7 @@ type SidebarProps = {
   availableFeatures?: FeatureBuckets;
   featureCounts?: FeatureCounts;
   dynamicOptions?: {
-    makes: string[];
+    makes: { value: string; label: string; count: number }[];  // Updated type
     models: string[];
     trims: string[];
     bodyTypes: string[];
@@ -138,6 +139,7 @@ type SidebarProps = {
     };
   };
 };
+
 
 // ---------- helpers ----------
 const norm = (s?: string) => s?.toLowerCase().trim() ?? "";
@@ -648,47 +650,84 @@ export default function Sidebar({
           <SectionHeader title="Make" section="make" />
           {expandedSections.make && (
             <Select
-              value={search.make || ""}
-              onValueChange={(value) => setSearch({ ...search, make: value, model: undefined, trim: undefined })}
+              value={search.make}
+              onValueChange={(value) => {
+                if (value === "all-makes") {
+                  setSearch({ ...search, make: undefined, model: undefined, trim: undefined });
+                } else {
+                  setSearch({ ...search, make: value, model: undefined, trim: undefined });
+                }
+              }}
             >
               <SelectTrigger className="w-full h-12 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#737373] dark:text-white">
-                <SelectValue placeholder="Choose a Make" />
+                <SelectValue placeholder="All Makes" />
               </SelectTrigger>
-
               <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
+                <SelectItem value="all-makes">All Makes</SelectItem>
+
                 {dynamicOptions?.makes.map((make) => (
-                  <SelectItem key={make} value={make}>
-                    {make} ({dynamicOptions?.counts.make[make] ?? 0})
+                  <SelectItem key={make.value} value={make.value}>
+                    {make.label} ({make.count})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           )}
         </div>
+
 
         {/* Model */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
           <SectionHeader title="Model" section="model" />
           {expandedSections.model && (
             <Select
-              value={search.model || ""}
-              onValueChange={(value) => setSearch({ ...search, model: value, trim: undefined })}
+              value={search.model}
+              onValueChange={(value) => {
+                // If "all-models" is selected, clear the model
+                if (value === "all-models") {
+                  setSearch({ ...search, model: undefined, trim: undefined });
+                } else {
+                  setSearch({ ...search, model: value, trim: undefined });
+                }
+              }}
               disabled={!search.make || (dynamicOptions?.models.length ?? 0) === 0}
             >
               <SelectTrigger className="w-full h-12 bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242] text-[#737373] dark:text-white">
-                <SelectValue placeholder={search.make ? "Choose a Model" : "Select a Make first"} />
+                <SelectValue
+                  placeholder={
+                    search.make ? "All Models" : "Select a Make first"
+                  }
+                />
               </SelectTrigger>
-
               <SelectContent className="bg-[#F9FAFB] dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
-                {dynamicOptions?.models.map((model) => (
-                  <SelectItem key={model} value={model}>
-                    {model} ({dynamicOptions?.counts.model[model] ?? 0})
-                  </SelectItem>
-                ))}
+                {/* Add "All Models" option at the top when make is selected */}
+                {search.make && dynamicOptions?.models && dynamicOptions.models.length > 0 && (
+                  <SelectItem value="all-models">All Models</SelectItem>
+                )}
+
+                {dynamicOptions?.models.map((model) => {
+                  let displayName = model;
+
+                  // Remove year pattern (4 digits at start)
+                  displayName = displayName.replace(/^\d{4}\s+/, '');
+
+                  // Remove the make name if available
+                  if (search.make) {
+                    displayName = displayName.replace(new RegExp(`^${search.make}\\s+`, 'i'), '');
+                  }
+
+                  return (
+                    <SelectItem key={model} value={model}>
+                      {displayName} ({dynamicOptions?.counts.model[model] ?? 0})
+                    </SelectItem>
+                  );
+                })}
+
               </SelectContent>
             </Select>
           )}
         </div>
+
 
         {/* Trim */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
@@ -767,9 +806,9 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* Distance Meter - Now uses global zip code */}
+        {/* Distance - Now uses global zip code */}
         <div className="flex flex-col items-start w-full" style={{ gap: "12px" }}>
-          <SectionHeader title="Distance Meter" section="distanceMeter" />
+          <SectionHeader title="Distance" section="distanceMeter" />
           {expandedSections.distanceMeter && (
             <>
               {globalZipCode && (

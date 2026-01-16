@@ -31,8 +31,9 @@ export interface ICard {
   safetyFeatures: string[];
   otherFeatures: string[];
   features: string[];
-  isLiked?: boolean; 
-
+  isLiked?: boolean;
+  calculatedDistance?: number; // Add this line
+  mpg?: number | null; // Add this line for MPG data
   user?: {
     facebookPageId?: string | null;
     whatsappBusinessNumber?: string | null;
@@ -51,7 +52,12 @@ const Card = ({
   images,
   make,
   user,
+  fuelType,        // Add this
+  transmission,    // Add this
+  calculatedDistance, // Add this
+  mpg,             // Add this
 }: ICard) => {
+
   const thumbnailS3 = images && images.length > 0 ? images[0] : "";
 
   // ✅ Phone click handler
@@ -177,25 +183,35 @@ Is this available?`;
               ${(listingPrice || 0).toLocaleString()} Listing Price
             </p>
           </div>
-
           <div className="flex items-center justify-between gap-2 mt-1">
             <div className="flex flex-col items-center gap-0">
               <Gauge className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">20 MPG</span>
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">
+                {mpg ? `${mpg} MPG` : '-'}
+              </span>
             </div>
             <div className="flex flex-col items-center gap-0">
               <Fuel className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">Gas</span>
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">
+                {fuelType || '-'}
+              </span>
             </div>
             <div className="flex flex-col items-center gap-0">
               <MapPin className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">0.4 Mi</span>
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">
+                {calculatedDistance != null && calculatedDistance !== Infinity
+                  ? `${calculatedDistance.toFixed(1)} Mi`
+                  : '-'}
+              </span>
             </div>
             <div className="flex flex-col items-center gap-0">
               <Repeat className="w-6 h-6 text-[#737373] dark:text-[#B1B1B1] mb-0.5" />
-              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">Auto</span>
+              <span className="text-[10px] text-[#737373] dark:text-[#B1B1B1] leading-3">
+                {transmission || '-'}
+              </span>
             </div>
           </div>
+
         </div>
       </Link>
 

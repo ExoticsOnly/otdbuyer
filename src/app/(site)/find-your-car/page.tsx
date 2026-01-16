@@ -24,6 +24,7 @@ interface FindYouCarProps {
   searchParams: any;
 }
 
+// ---------- dynamic features types ----------
 type FeatureBuckets = {
   exteriorFeatures: string[];
   interiorFeatures: string[];
@@ -38,6 +39,37 @@ type FeatureCounts = {
   technologyFeatures: Record<string, number>;
   safetyFeatures: Record<string, number>;
   otherFeatures: Record<string, number>;
+};
+
+// Add this new type for make items
+type MakeItem = {
+  value: string;
+  label: string;
+  count: number;
+};
+
+// ---------- props ----------
+// ---------- props ----------
+type SidebarProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  listings: any[];
+  availableFeatures?: FeatureBuckets;
+  featureCounts?: FeatureCounts;
+  dynamicOptions?: {
+    makes: { value: string; label: string; count: number }[];  // Changed from string[]
+    models: string[];
+    trims: string[];
+    bodyTypes: string[];
+    cylinders: string[];
+    counts: {
+      make: Record<string, number>;
+      model: Record<string, number>;
+      trim: Record<string, number>;
+      bodyType: Record<string, number>;
+      cylinders: Record<string, number>;
+    };
+  };
 };
 
 type DynamicOptionCounts = {
@@ -231,7 +263,7 @@ function applyFilters(list: ICardWithDistance[], filters: Array<Record<string, a
 export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const { data: session } = useSession();
   const { userCoordinates, zipCode: globalZipCode } = useZipCode();
-  
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [listingsWithDistance, setListingsWithDistance] = useState<ICardWithDistance[]>([]);
@@ -278,9 +310,9 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     // If no user coordinates, just copy listings without distance
     if (!userCoordinates) {
       setListingsWithDistance(
-        allListings.map(listing => ({ 
-          ...listing, 
-          calculatedDistance: undefined 
+        allListings.map(listing => ({
+          ...listing,
+          calculatedDistance: undefined
         }))
       );
       return;
@@ -291,25 +323,25 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
     const calculateAllDistances = async () => {
       console.log('Calculating distances from user location:', globalZipCode, userCoordinates);
-      
+
       const results = await Promise.all(
         allListings.map(async (listing) => {
           // If listing has no zip code, set distance to Infinity
           if (!listing.zipcode) {
-            return { 
-              ...listing, 
-              calculatedDistance: Infinity 
+            return {
+              ...listing,
+              calculatedDistance: Infinity
             };
           }
 
           // Get coordinates for listing's zip code
           const listingCoords = await getCoordinatesFromZip(listing.zipcode.toString());
-          
+
           if (!listingCoords) {
             console.warn(`Could not get coordinates for listing zip: ${listing.zipcode}`);
-            return { 
-              ...listing, 
-              calculatedDistance: Infinity 
+            return {
+              ...listing,
+              calculatedDistance: Infinity
             };
           }
 
@@ -476,17 +508,20 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
 
     const sortAlpha = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
 
-    const makeLabelsSorted = Array.from(makeAgg.values())
-      .map((v) => v.label)
-      .sort(sortAlpha);
+    // Convert makeAgg to array with normalized keys
+    const makesArray = Array.from(makeAgg.entries()).map(([normalizedKey, data]) => ({
+      value: normalizedKey,  // Use normalized key as value
+      label: data.label,     // Use formatted label for display
+      count: data.count
+    })).sort((a, b) => sortAlpha(a.label, b.label));
 
     const makeCounts: Record<string, number> = {};
-    makeAgg.forEach(({ label, count }) => {
-      makeCounts[label] = count;
+    makeAgg.forEach(({ label, count }, key) => {
+      makeCounts[key] = count;  // Use normalized key for counts too
     });
 
     return {
-      makes: makeLabelsSorted,
+      makes: makesArray,  // Now returns array of {value, label, count}
       models: Array.from(modelMap.keys()).sort(sortAlpha),
       trims: Array.from(trimMap.keys()).sort(sortAlpha),
       bodyTypes: Array.from(bodyTypeMap.keys()).sort(sortAlpha),
@@ -500,6 +535,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       },
     };
   }, [allListings, selMake, selModel]);
+
 
   const featureBaseSubset = useMemo(() => {
     return allListings.filter((item: any) => {
@@ -641,7 +677,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                       htmlFor="show-favorites"
                       className="text-xs font-medium text-gray-700 dark:text-white cursor-pointer flex items-center gap-1.5"
                     >
-                      Show My Favorites
+                      My Favorites
                     </label>
                   </div>
                 )}
@@ -684,11 +720,10 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
           {!isLoadingData && pageSlice.length > 0 ? (
             <div className="space-y-8">
               <div
-                className={`grid gap-6 auto-rows-max ${
-                  sidebarOpen
-                    ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                }`}
+                className={`grid gap-6 auto-rows-max ${sidebarOpen
+                  ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                  : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  }`}
               >
                 {pageSlice.map((listing: ICardWithDistance) => (
                   <Card key={listing.id} {...listing} />
