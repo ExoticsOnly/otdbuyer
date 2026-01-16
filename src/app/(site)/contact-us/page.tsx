@@ -86,9 +86,9 @@ export default function ContactUsPage() {
           </h1>
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[#111827] dark:text-white flex items-center gap-3">
             Get in touch{" "}
-            <span className="inline-block animate-wave" role="img" aria-label="waving hand">
+            {/* <span className="inline-block animate-wave" role="img" aria-label="waving hand">
               👋
-            </span>
+            </span> */}
           </h2>
         </div>
 

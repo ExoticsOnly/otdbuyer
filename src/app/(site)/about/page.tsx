@@ -1,4 +1,12 @@
+import Link from "next/link";
+
 const About = () => {
+
+  const handleTryAIBot = () => {
+    // reroute to /chat page
+    window.location.href = '/chat';
+  }
+
   return (
     <div className="bg-white dark:bg-[#282828] overflow-x-hidden">
       {/* Section 1 */}
@@ -20,7 +28,10 @@ const About = () => {
             <div className="h-6 sm:h-10" />
 
             <div className="w-full flex flex-col sm:flex-row gap-3 sm:gap-4 sm:justify-center lg:justify-start">
-              <button className="primary w-full sm:w-auto">Try Our AI Bot</button>
+              <button className="primary w-full sm:w-auto">
+                <Link href="/chat" className="primary w-full sm:w-auto text-center">
+                  Try Our AI Bot
+                </Link></button>
               <button className="w-full sm:w-auto text-[#070708] dark:text-[#FFFFFF]">
                 See Every Cost Upfront
               </button>
