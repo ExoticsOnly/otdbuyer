@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Edit, Pause, Trash2, Search, SortAsc, CheckCircle, Check } from "lucide-react";
+import { Edit, Pause, Trash2, Search, SortAsc, CheckCircle, Check, Eye } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -178,6 +178,13 @@ const Listings = () => {
     totalPages && setTotalPages(totalPages);
   };
 
+  const handleViewListing = () => {
+    const row = getFirstSelectedRow();
+    if (!row) return;
+    router.push(`/find-your-car/${row.id}`);
+  };
+
+
   const formatRowData = (row: any) => {
     const matchedManufacturer = manufacturerOptions.find((opt) => opt.value === row.make);
 
@@ -275,6 +282,17 @@ const Listings = () => {
           {/* Actions toolbar (mobile: horizontal scroll like reference page) */}
           <div className="w-full sm:w-auto overflow-x-auto [scrollbar-gutter:stable] pb-1">
             <div className="flex items-center gap-2 flex-nowrap sm:flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!isSingleSelection}
+                onClick={handleViewListing}
+                className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 h-11"
+              >
+                <Eye className="sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">View Listing</span>
+              </Button>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -403,11 +421,11 @@ const Listings = () => {
                       <TableRow
                         key={row.id || index}
                         className="dark:border-[#424242] dark:hover:bg-[#2e2e2e] cursor-pointer"
-                        onClick={() => router.push(`/find-your-car/${row.id}`)}
+                        onClick={() => handleSelectRow(row.id, !isSelected)}
                       >
-                        {/* Row checkbox */}
+                        {/* Row checkbox - stops propagation to prevent navigation */}
                         <TableCell className="px-3 sm:px-6 whitespace-nowrap">
-                          <div onClick={(e: any) => e.stopPropagation()}>
+                          <div onClick={(e) => e.stopPropagation()}>
                             <CircularCheckbox
                               checked={isSelected}
                               onCheckedChange={(checked) =>
@@ -417,33 +435,48 @@ const Listings = () => {
                           </div>
                         </TableCell>
 
-                        {columnOrder.map((key: any) => (
-                          <TableCell
-                            key={key}
-                            className="dark:text-white px-3 sm:px-6 whitespace-nowrap"
-                          >
-                            {key === "thumbnail" ? (
-                              row.thumbnail ? (
-                                <img
-                                  src={row.thumbnail || row.images?.[0] || ""}
-                                  alt={row.make || "Car"}
-                                  className="h-20 w-20 rounded object-cover"
-                                  loading="lazy"
-                                />
+                        {columnOrder.map((key: any) => {
+                          // Clickable cells that navigate to detail page
+                          const isNavigableCell = key === "thumbnail" || key === "make" || key === "vin";
+
+                          return (
+                            <TableCell
+                              key={key}
+                              className="dark:text-white px-3 sm:px-6 whitespace-nowrap"
+                              onClick={
+                                isNavigableCell
+                                  ? (e) => {
+                                    e.stopPropagation();
+                                    router.push(`/find-your-car/${row.id}`);
+                                  }
+                                  : undefined
+                              }
+                              style={isNavigableCell ? { cursor: "pointer" } : undefined}
+                            >
+                              {key === "thumbnail" ? (
+                                row.thumbnail ? (
+                                  <img
+                                    src={row.thumbnail || row.images?.[0] || ""}
+                                    alt={row.make || "Car"}
+                                    className="h-20 w-20 rounded object-cover"
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  "—"
+                                )
+                              ) : key === "status" ? (
+                                renderStatusPill(row.status)
                               ) : (
-                                "—"
-                              )
-                            ) : key === "status" ? (
-                              renderStatusPill(row.status)
-                            ) : (
-                              formattedRow[key] ?? "—"
-                            )}
-                          </TableCell>
-                        ))}
+                                formattedRow[key] ?? "—"
+                              )}
+                            </TableCell>
+                          );
+                        })}
                       </TableRow>
                     );
                   })}
                 </TableBody>
+
               </Table>
             </div>
 

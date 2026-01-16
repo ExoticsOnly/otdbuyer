@@ -436,7 +436,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       case "mileage-high":
         return data.sort((a, b) => (b.mileage || 0) - (a.mileage || 0));
       case "distance-closest":
-        return data.sort((a, b) => (a.calculatedDistance || Infinity) - (b.calculatedDistance || Infinity));
+        return data.sort((a, b) => (b.calculatedDistance || Infinity) - (a.calculatedDistance || Infinity));
       default:
         return data;
     }
