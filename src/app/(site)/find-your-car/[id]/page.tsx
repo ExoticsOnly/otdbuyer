@@ -3,7 +3,7 @@
 import { getIndividualListing } from "./actions";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -13,14 +13,26 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Share2, Heart, ChevronLeft, ChevronRight, CheckCircle2, Check } from "lucide-react";
+import {
+  Share2,
+  Heart,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  Check,
+} from "lucide-react";
 import ChatbotWidget from "@/components/ChatbotWidget/widget";
 import ContactSellerModal from "@/components/FindCar/ContactSellerModal";
 import FastPassModalManager from "@/components/FastPass/FastPassModalManager";
 import AuthModal from "@/components/Common/Modals/AuthModal";
 import { useSession } from "next-auth/react";
 
-export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
+
+export default function IndividualListingWrapper({
+  params,
+}: {
+  params: { id: string };
+}) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -42,7 +54,9 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
       <div className="flex h-screen items-center justify-center mt-20 py-20">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-slate-400">Loading vehicle details...</p>
+          <p className="text-gray-600 dark:text-slate-400">
+            Loading vehicle details...
+          </p>
         </div>
       </div>
     );
@@ -52,8 +66,13 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
     return (
       <div className="flex h-screen items-center justify-center mt-20 py-20">
         <div className="text-center">
-          <h2 className="text-2xl font-bold dark:text-white">Listing not found</h2>
-          <Link href="/find-your-car" className="text-[#008CFF] hover:underline mt-4 inline-block dark:text-blue-400">
+          <h2 className="text-2xl font-bold dark:text-white">
+            Listing not found
+          </h2>
+          <Link
+            href="/find-your-car"
+            className="text-[#008CFF] hover:underline mt-4 inline-block dark:text-blue-400"
+          >
             Back to listings
           </Link>
         </div>
@@ -63,6 +82,9 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
 
   return <IndividualListing data={data} />;
 }
+
+
+
 
 function IndividualListing({ data }: { data: any }) {
   const [showGalleryModal, setShowGalleryModal] = useState(false);
@@ -74,8 +96,17 @@ function IndividualListing({ data }: { data: any }) {
 
   const [isLiked, setIsLiked] = useState(false);
   const [isLikeLoading, setIsLikeLoading] = useState(false);
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
 
+  const images: string[] = Array.isArray(data?.images) ? data.images : [];
+
+  // --- Auto-scroll refs (main page thumbnails) ---
+  const thumbsStripRef = useRef<HTMLDivElement | null>(null);
+  const thumbBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // --- Auto-scroll refs (modal thumbnails) ---
+  const modalThumbsStripRef = useRef<HTMLDivElement | null>(null);
+  const modalThumbBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
@@ -93,12 +124,40 @@ function IndividualListing({ data }: { data: any }) {
   ];
 
   const handleNextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % (data?.images?.length || 1));
+    setCurrentImageIndex((prev) => (prev + 1) % (images.length || 1));
   };
 
   const handlePrevImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + (data?.images?.length || 1)) % (data?.images?.length || 1));
+    setCurrentImageIndex(
+      (prev) => (prev - 1 + (images.length || 1)) % (images.length || 1)
+    );
   };
+
+  // Auto-scroll thumbnails whenever the selected image changes
+  useEffect(() => {
+    const idx = currentImageIndex;
+
+    const scrollThumbIntoView = (
+      refs: React.MutableRefObject<Array<HTMLButtonElement | null>>,
+      index: number
+    ) => {
+      const el = refs.current[index];
+      if (!el) return;
+      el.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    };
+
+    // Scroll main strip (if present)
+    scrollThumbIntoView(thumbBtnRefs, idx);
+
+    // Scroll modal strip (only when modal is open, but safe either way)
+    if (showGalleryModal) {
+      scrollThumbIntoView(modalThumbBtnRefs, idx);
+    }
+  }, [currentImageIndex, showGalleryModal]);
 
   // Handle opening contact modal with auth check
   const handleContactClick = () => {
@@ -124,7 +183,6 @@ function IndividualListing({ data }: { data: any }) {
       await navigator.clipboard.writeText(currentUrl);
       setIsCopied(true);
 
-      // Reset after 2 seconds
       setTimeout(() => {
         setIsCopied(false);
       }, 2000);
@@ -133,9 +191,7 @@ function IndividualListing({ data }: { data: any }) {
     }
   };
 
-
   const handleLikeClick = async () => {
-    // Check if user is authenticated
     if (!session) {
       setShowAuthModal(true);
       return;
@@ -144,9 +200,7 @@ function IndividualListing({ data }: { data: any }) {
     setIsLikeLoading(true);
     try {
       const method = isLiked ? "DELETE" : "POST";
-      const response = await fetch(`/api/listings/${data.id}/like`, {
-        method,
-      });
+      const response = await fetch(`/api/listings/${data.id}/like`, { method });
 
       if (response.ok) {
         setIsLiked(!isLiked);
@@ -157,7 +211,6 @@ function IndividualListing({ data }: { data: any }) {
       setIsLikeLoading(false);
     }
   };
-
 
   useEffect(() => {
     if (session?.user && data?.id) {
@@ -207,7 +260,11 @@ function IndividualListing({ data }: { data: any }) {
                 className="relative w-full aspect-[16/10] sm:aspect-video bg-white dark:bg-background rounded-lg overflow-hidden border border-[#E8E8E8] dark:border-[#424242] hover:opacity-90 transition-opacity cursor-pointer group"
               >
                 <Image
-                  src={data?.images?.[currentImageIndex] || data?.thumbnailS3 || "/placeholder.jpg"}
+                  src={
+                    images?.[currentImageIndex] ||
+                    data?.thumbnailS3 ||
+                    "/placeholder.jpg"
+                  }
                   alt={`${data?.year} ${data?.make} ${data?.model}`}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-200"
@@ -216,7 +273,7 @@ function IndividualListing({ data }: { data: any }) {
               </button>
 
               {/* Thumbnails */}
-              {data?.images && data.images.length > 1 && (
+              {images && images.length > 1 && (
                 <div className="flex gap-2 sm:gap-4 items-center w-full min-w-0">
                   <button
                     onClick={handlePrevImage}
@@ -226,19 +283,26 @@ function IndividualListing({ data }: { data: any }) {
                     <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-[#D1D1D1]" />
                   </button>
 
-                  <div className="flex gap-2 sm:gap-3 flex-1 min-w-0 overflow-x-auto pb-1">
-                    {data?.images?.slice(0, 10).map((img: string, idx: number) => (
+                  <div
+                    ref={thumbsStripRef}
+                    className="flex gap-2 sm:gap-3 flex-1 min-w-0 overflow-x-auto pb-1 scroll-smooth"
+                  >
+                    {images.map((img: string, idx: number) => (
                       <button
                         key={idx}
+                        ref={(node) => {
+                          thumbBtnRefs.current[idx] = node;
+                        }}
                         type="button"
                         onClick={() => setCurrentImageIndex(idx)}
                         className={`relative flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24
 overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
 border-0 bg-transparent
-${idx === currentImageIndex
-                            ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-                            : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
-                          }`}
+${
+  idx === currentImageIndex
+    ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+    : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
+}`}
                         aria-label={`View image ${idx + 1}`}
                       >
                         <Image
@@ -291,10 +355,11 @@ ${idx === currentImageIndex
                   aria-label={isLiked ? "Unlike listing" : "Like listing"}
                 >
                   <Heart
-                    className={`w-5 h-5 transition-colors ${isLiked
-                      ? "fill-red-500 text-red-500"
-                      : "text-gray-600 dark:text-[#D1D1D1]"
-                      }`}
+                    className={`w-5 h-5 transition-colors ${
+                      isLiked
+                        ? "fill-red-500 text-red-500"
+                        : "text-gray-600 dark:text-[#D1D1D1]"
+                    }`}
                   />
                 </button>
               </div>
@@ -342,7 +407,12 @@ ${idx === currentImageIndex
 
               {/* Vehicle Overview */}
               <div className="bg-white dark:bg-[#282828] rounded-lg border border-[#E8E8E8] dark:border-[#424242] p-4 sm:p-6 min-w-0">
-                <Accordion type="single" collapsible defaultValue="overview" className="w-full">
+                <Accordion
+                  type="single"
+                  collapsible
+                  defaultValue="overview"
+                  className="w-full"
+                >
                   <AccordionItem value="overview" className="border-0">
                     <AccordionTrigger className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-[#FFFFFF] hover:no-underline py-0 mb-4">
                       Vehicle Overview
@@ -378,7 +448,10 @@ ${idx === currentImageIndex
                       <AccordionContent className="pt-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
                           {data.features.map((feature: string, idx: number) => (
-                            <div key={idx} className="flex items-start gap-2 min-w-0">
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2 min-w-0"
+                            >
                               <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-[#008CFF] flex-shrink-0 mt-[2px]" />
                               <span className="text-sm text-gray-700 dark:text-[#D1D1D1] break-words min-w-0">
                                 {feature}
@@ -400,14 +473,19 @@ ${idx === currentImageIndex
                       </AccordionTrigger>
                       <AccordionContent className="pt-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
-                          {data.safetyFeatures.map((feature: string, idx: number) => (
-                            <div key={idx} className="flex items-start gap-2 min-w-0">
-                              <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-[#008CFF] flex-shrink-0 mt-[2px]" />
-                              <span className="text-sm text-gray-700 dark:text-[#D1D1D1] break-words min-w-0">
-                                {feature}
-                              </span>
-                            </div>
-                          ))}
+                          {data.safetyFeatures.map(
+                            (feature: string, idx: number) => (
+                              <div
+                                key={idx}
+                                className="flex items-start gap-2 min-w-0"
+                              >
+                                <CheckCircle2 className="w-4 h-4 text-[#008CFF] dark:text-[#008CFF] flex-shrink-0 mt-[2px]" />
+                                <span className="text-sm text-gray-700 dark:text-[#D1D1D1] break-words min-w-0">
+                                  {feature}
+                                </span>
+                              </div>
+                            )
+                          )}
                         </div>
                       </AccordionContent>
                     </AccordionItem>
@@ -427,35 +505,45 @@ ${idx === currentImageIndex
 
                   <div className="space-y-4">
                     <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4">
-                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">Listing Price</span>
+                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
+                        Listing Price
+                      </span>
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
                         ${data?.listingPrice?.toLocaleString()}
                       </span>
                     </div>
 
                     <div className="p-3 flex justify-between gap-4">
-                      <span className="text-gray-900 dark:text-[#D1D1D1]">Taxes</span>
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">
+                        Taxes
+                      </span>
                       <span className="text-gray-900 dark:text-[#D1D1D1]">
                         ${data?.taxes?.toLocaleString() || "0"}
                       </span>
                     </div>
 
                     <div className="p-3 flex justify-between gap-4 border-b border-[#E8E8E8] dark:border-[#424242]">
-                      <span className="text-gray-900 dark:text-[#D1D1D1]">Registration and Title Fees</span>
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">
+                        Registration and Title Fees
+                      </span>
                       <span className="text-gray-900 dark:text-[#D1D1D1]">
                         ${data?.registrationFees?.toLocaleString() || "0"}
                       </span>
                     </div>
 
                     <div className="p-3 flex justify-between gap-4">
-                      <span className="text-gray-900 dark:text-[#D1D1D1]">Dealer Fees</span>
+                      <span className="text-gray-900 dark:text-[#D1D1D1]">
+                        Dealer Fees
+                      </span>
                       <span className="text-gray-900 dark:text-[#D1D1D1]">
                         ${data?.dealerFees?.toLocaleString() || "0"}
                       </span>
                     </div>
 
                     <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4 mt-6">
-                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">OutTheDoor Price</span>
+                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
+                        OutTheDoor Price
+                      </span>
                       <span className="font-bold text-[#008CFF] dark:text-[#008CFF] text-lg">
                         ${data?.otdPrice?.toLocaleString()}
                       </span>
@@ -472,7 +560,8 @@ ${idx === currentImageIndex
                       {data?.dealerName || "Toyota of Orlando"}
                     </h3>
                     <p className="text-sm sm:text-base font-normal text-[#64748B] dark:text-[#B1B1B1] leading-6 tracking-[-0.2px] break-words">
-                      {data?.dealerAddress || "N. Example St. 1234 Denver, Colorado"}
+                      {data?.dealerAddress ||
+                        "N. Example St. 1234 Denver, Colorado"}
                     </p>
                   </div>
 
@@ -481,9 +570,19 @@ ${idx === currentImageIndex
                       <a
                         href={`mailto:${data?.dealerEmail || ""}`}
                         className="w-11 h-11 flex items-center justify-center hover:opacity-80 transition-opacity"
-                        title={data?.dealerEmail ? `Email ${data?.dealerEmail}` : "No email available"}
+                        title={
+                          data?.dealerEmail
+                            ? `Email ${data?.dealerEmail}`
+                            : "No email available"
+                        }
                       >
-                        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg
+                          width="44"
+                          height="44"
+                          viewBox="0 0 44 44"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
                           <path
                             d="M34.375 11.6875H9.625C9.07799 11.6875 8.55339 11.9048 8.16659 12.2916C7.7798 12.6784 7.5625 13.203 7.5625 13.75V30.25C7.5625 30.797 7.7798 31.3216 8.16659 31.7084C8.55339 32.0952 9.07799 32.3125 9.625 32.3125H34.375C34.922 32.3125 35.4466 32.0952 35.8334 31.7084C36.2202 31.3216 36.4375 30.797 36.4375 30.25V13.75C36.4375 13.203 36.2202 12.6784 35.8334 12.2916C35.4466 11.9048 34.922 11.6875 34.375 11.6875ZM34.375 17.875L22 24.0625L9.625 17.875V13.75L22 19.9375L34.375 13.75V17.875Z"
                             fill="#42A5F5"
@@ -494,7 +593,11 @@ ${idx === currentImageIndex
                       <a
                         href={`sms:${data?.dealerPhone || ""}`}
                         className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
-                        title={data?.dealerPhone ? `SMS ${data?.dealerPhone}` : "No phone available"}
+                        title={
+                          data?.dealerPhone
+                            ? `SMS ${data?.dealerPhone}`
+                            : "No phone available"
+                        }
                       >
                         <Image
                           src="/images/individual_listings/message.svg"
@@ -508,7 +611,11 @@ ${idx === currentImageIndex
                       <a
                         href={`tel:${data?.dealerPhone || ""}`}
                         className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
-                        title={data?.dealerPhone ? `Call ${data?.dealerPhone}` : "No phone available"}
+                        title={
+                          data?.dealerPhone
+                            ? `Call ${data?.dealerPhone}`
+                            : "No phone available"
+                        }
                       >
                         <Image
                           src="/images/individual_listings/phone.svg"
@@ -560,7 +667,9 @@ ${idx === currentImageIndex
                       onClick={handleContactClick}
                       className="w-full sm:w-[220px] h-12 px-6 bg-[#008CFF] hover:bg-[#0077DD] text-white rounded-[30px] flex items-center justify-center transition-colors"
                     >
-                      <span className="text-base font-medium leading-6 tracking-[-0.2px]">Connect</span>
+                      <span className="text-base font-medium leading-6 tracking-[-0.2px]">
+                        Connect
+                      </span>
                     </button>
                   </div>
                 </CardContent>
@@ -572,14 +681,22 @@ ${idx === currentImageIndex
                   <div className="flex flex-col gap-2">
                     <h3
                       className="text-xl sm:text-2xl font-medium text-[#292929] dark:text-[#FFFFFF]"
-                      style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.5px", lineHeight: "30px" }}
+                      style={{
+                        fontFamily: "Satoshi, sans-serif",
+                        letterSpacing: "-0.5px",
+                        lineHeight: "30px",
+                      }}
                     >
                       Simplify your car-buying journey.
                     </h3>
 
                     <p
                       className="text-base sm:text-lg font-medium text-[#64748B] dark:text-[#B1B1B1]"
-                      style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "28px" }}
+                      style={{
+                        fontFamily: "Satoshi, sans-serif",
+                        letterSpacing: "-0.2px",
+                        lineHeight: "28px",
+                      }}
                     >
                       With Fast Pass, you can
                     </p>
@@ -592,7 +709,13 @@ ${idx === currentImageIndex
                       "Enjoy a stress-free, transparent process.",
                     ].map((text) => (
                       <li key={text} className="flex items-start gap-2">
-                        <svg width="15" height="24" viewBox="0 0 15 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg
+                          width="15"
+                          height="24"
+                          viewBox="0 0 15 24"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
                           <path
                             d="M14.7596 15.1174C14.7596 13.9472 14.5535 12.8676 14.1332 11.8787C13.7129 10.8897 13.1278 10.0327 12.3779 9.29924C11.6197 8.56579 10.7297 7.99716 9.69136 7.60159C8.66124 7.19778 7.54047 7 6.33729 7H3.14805H2.08496H0V9.64536C1.92014 10.181 2.98323 11.4584 4.81272 13.4609L10.5237 14.9278C10.7215 14.9608 10.911 15.0102 11.0923 15.0762L11.1418 15.0844C12.0318 15.4223 12.7405 16.1393 13.0537 17.0622L13.7542 19.1472C13.8942 18.8917 14.0179 18.6363 14.1332 18.3643C14.5535 17.3754 14.7596 16.2876 14.7596 15.1174Z"
                             fill="#008CFF"
@@ -605,7 +728,11 @@ ${idx === currentImageIndex
 
                         <span
                           className="text-base sm:text-lg font-medium text-[#424242] dark:text-[#D1D1D1] flex-1"
-                          style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "28px" }}
+                          style={{
+                            fontFamily: "Satoshi, sans-serif",
+                            letterSpacing: "-0.2px",
+                            lineHeight: "28px",
+                          }}
                         >
                           {text}
                         </span>
@@ -615,7 +742,11 @@ ${idx === currentImageIndex
 
                   <p
                     className="text-base sm:text-lg font-medium text-[#64748B] dark:text-[#B1B1B1]"
-                    style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "28px" }}
+                    style={{
+                      fontFamily: "Satoshi, sans-serif",
+                      letterSpacing: "-0.2px",
+                      lineHeight: "28px",
+                    }}
                   >
                     No obligations. Just convenience.
                   </p>
@@ -623,10 +754,20 @@ ${idx === currentImageIndex
                   <Button
                     onClick={handleFastPassClick}
                     className="w-full sm:w-[220px] h-12 bg-[#008CFF] hover:bg-[#0078DD] text-white rounded-[30px] font-medium text-base px-6 flex items-center justify-center gap-2"
-                    style={{ fontFamily: "Satoshi, sans-serif", letterSpacing: "-0.2px", lineHeight: "24px" }}
+                    style={{
+                      fontFamily: "Satoshi, sans-serif",
+                      letterSpacing: "-0.2px",
+                      lineHeight: "24px",
+                    }}
                   >
                     <span>Get Started</span>
-                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 15 15"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
                       <path
                         d="M7.29167 0C6.94649 0 6.66667 0.279822 6.66667 0.625C6.66667 0.970178 6.94649 1.25 7.29167 1.25C10.6284 1.25 13.3333 3.95495 13.3333 7.29167C13.3333 10.6284 10.6284 13.3333 7.29167 13.3333C6.94649 13.3333 6.66667 13.6132 6.66667 13.9583C6.66667 14.3035 6.94649 14.5833 7.29167 14.5833C11.3187 14.5833 14.5833 11.3187 14.5833 7.29167C14.5833 3.26459 11.3187 0 7.29167 0Z"
                         fill="white"
@@ -654,18 +795,22 @@ ${idx === currentImageIndex
 
           {/* Finance Section */}
           <div className="mt-10 sm:mt-12 max-w-8xl mx-auto">
-            <FinanceSection listingPrice={data?.listingPrice} otdPrice={data?.otdPrice} data={data} />
+            <FinanceSection
+              listingPrice={data?.listingPrice}
+              otdPrice={data?.otdPrice}
+              data={data}
+            />
           </div>
         </div>
       </div>
 
       {/* Image Gallery Modal */}
-      {data?.images && data.images.length > 0 && (
+      {images && images.length > 0 && (
         <Dialog open={showGalleryModal} onOpenChange={setShowGalleryModal}>
           <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-5xl lg:max-w-7xl bg-white dark:bg-[#282828] border-none p-0">
             <div className="relative w-full aspect-[16/10] sm:aspect-video bg-gray-100 dark:bg-background flex items-center justify-center">
               <Image
-                src={data?.images?.[currentImageIndex] || "/placeholder.jpg"}
+                src={images?.[currentImageIndex] || "/placeholder.jpg"}
                 alt={`${data?.year} ${data?.make} ${data?.model}`}
                 fill
                 className="object-cover"
@@ -690,20 +835,27 @@ ${idx === currentImageIndex
               </button>
 
               <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 dark:bg-[#282828]/90 bg-gray-700/80 text-white px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
-                {currentImageIndex + 1} / {data?.images?.length}
+                {currentImageIndex + 1} / {images?.length}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#282828] border-t border-[#E8E8E8] dark:border-[#424242] p-3 sm:p-4 overflow-x-auto">
-              <div className="flex gap-2 sm:gap-3">
-                {data?.images?.map((src: string, idx: number) => (
+            <div className="bg-white dark:bg-[#282828] border-t border-[#E8E8E8] dark:border-[#424242] p-3 sm:p-4 overflow-x-auto scroll-smooth">
+              <div
+                ref={modalThumbsStripRef}
+                className="flex gap-2 sm:gap-3"
+              >
+                {images?.map((src: string, idx: number) => (
                   <button
                     key={idx}
+                    ref={(node) => {
+                      modalThumbBtnRefs.current[idx] = node;
+                    }}
                     onClick={() => setCurrentImageIndex(idx)}
-                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${idx === currentImageIndex
-                      ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-                      : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
-                      }`}
+                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${
+                      idx === currentImageIndex
+                        ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                        : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
+                    }`}
                     aria-label={`Select image ${idx + 1}`}
                   >
                     <Image
@@ -732,7 +884,6 @@ ${idx === currentImageIndex
         />
       )}
 
-
       {/* Contact Seller Modal - Only opens if authenticated */}
       {session && (
         <ContactSellerModal
@@ -754,7 +905,7 @@ ${idx === currentImageIndex
             model: data?.model || "Elantra",
             trim: data?.trim || "Limited 2.0L Sedan",
             engine: data?.engine || "2.0L I4",
-            image: data?.thumbnail || data?.images?.[0] || "",
+            image: data?.thumbnail || images?.[0] || "",
           }}
           listingId={data?.id}
         />
@@ -762,6 +913,10 @@ ${idx === currentImageIndex
     </>
   );
 }
+
+
+
+
 
 function FinanceSection({
   listingPrice,
