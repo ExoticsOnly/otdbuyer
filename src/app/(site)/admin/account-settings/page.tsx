@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function AccountSettingsPage() {
 	return (
 		<>
-			<Breadcrumb pageTitle='Account Settings' />
+			{/* <Breadcrumb pageTitle='Account Settings' /> */}
 
 			<div className='flex flex-wrap gap-11 lg:flex-nowrap'>
 				<EditProfile />

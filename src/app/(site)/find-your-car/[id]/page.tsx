@@ -146,6 +146,8 @@ const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     await navigator.clipboard.writeText(dealerPhone);
   };
 
+  console.log("Data", data)
+
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
     { label: "Make", value: data?.make || "N/A" },

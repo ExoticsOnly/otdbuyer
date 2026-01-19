@@ -52,9 +52,9 @@ const columnMap = {
 const columnOrder: Array<keyof typeof columnMap> = [
   "thumbnail",
   "make",
-  "vin",
-  "year",
   "model",
+  "year",
+  "vin",
   "listingPrice",
   "otdPrice",
   "dateAdded",
@@ -418,7 +418,7 @@ const Listings = () => {
                     ))}
                   </TableRow>
                 </TableHeader>
-                
+
                 <TableBody>
                   {data.map((row: any, index: number) => {
                     const formattedRow = formatRowData(row);

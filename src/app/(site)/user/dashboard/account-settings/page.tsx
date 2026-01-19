@@ -13,7 +13,7 @@ export default function AccountSettingsPage() {
 
     return (
         <section className="pt-10">
-            <Breadcrumb pageTitle='Account Settings' />
+            {/* <Breadcrumb pageTitle='Account Settings' /> */}
 
             {/* Row 1: Edit Profile & Password Change */}
             <div className='flex flex-wrap gap-11 mb-11'>

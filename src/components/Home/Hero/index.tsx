@@ -170,19 +170,26 @@ const Hero = () => {
     }
   }, [make, availableModels]);
 
+
+
   const handleSearch = () => {
     const filters = [];
 
-    if (condition) filters.push({ condition });
+    // Only add condition filter if a specific condition is selected (not "any-condition")
+    if (condition && condition !== "any-condition") {
+      filters.push({ condition });
+    }
+
     if (make) filters.push({ make });
     if (model) filters.push({ model });
 
-    if (price) {
+    // Only add price filter if a specific range is selected (not "any-price")
+    if (price && price !== "any-price") {
       const [min, max] = price.split('-').map(Number);
       filters.push({
         price: {
           min: min || 0,
-          max: max || 200000
+          max: max || 999999
         }
       });
     }
@@ -195,6 +202,8 @@ const Hero = () => {
     const searchKeys = encodeURIComponent(JSON.stringify(filters));
     router.push(`/find-your-car?searchKeys=${searchKeys}`, { scroll: false });
   };
+
+
 
   // In the component with the Sparkles input
   const handleAiSearch = () => {
@@ -286,11 +295,22 @@ const Hero = () => {
               <div className="mb-3 sm:mb-4 rounded-lg bg-white dark:bg-secondary p-3 sm:p-4 md:p-6">
                 <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {/* Condition */}
-                  <Select value={condition} onValueChange={setCondition}>
+                  {/* Condition */}
+                  <Select
+                    value={condition}
+                    onValueChange={(value) => {
+                      if (value === "any-condition") {
+                        setCondition('');
+                      } else {
+                        setCondition(value);
+                      }
+                    }}
+                  >
                     <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
-                      <SelectValue placeholder="Condition" />
+                      <SelectValue placeholder="Any Condition" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="any-condition">Any Condition</SelectItem>
                       <SelectItem value="new">New</SelectItem>
                       <SelectItem value="used">Used</SelectItem>
                     </SelectContent>
@@ -379,17 +399,23 @@ const Hero = () => {
 
 
                   {/* Price */}
+                  {/* Price */}
                   <Select value={price} onValueChange={setPrice}>
                     <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
-                      <SelectValue placeholder="Price" />
+                      <SelectValue placeholder="Any Price" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="any-price">Any Price</SelectItem>
                       <SelectItem value="0-10000">Under $10,000</SelectItem>
                       <SelectItem value="10000-20000">$10,000 - $20,000</SelectItem>
                       <SelectItem value="20000-30000">$20,000 - $30,000</SelectItem>
-                      <SelectItem value="30000-200000">$30,000+</SelectItem>
+                      <SelectItem value="30000-50000">$30,000 - $50,000</SelectItem>
+                      <SelectItem value="50000-75000">$50,000 - $75,000</SelectItem>
+                      <SelectItem value="75000-100000">$75,000 - $100,000</SelectItem>
+                      <SelectItem value="100000-999999">$100,000+</SelectItem>
                     </SelectContent>
                   </Select>
+
                 </div>
 
                 <Button

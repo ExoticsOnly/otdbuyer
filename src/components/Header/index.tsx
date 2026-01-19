@@ -41,10 +41,10 @@ const Header = (style: object) => {
   const [stickyMenu, setStickyMenu] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [navbarOpen, setNavbarOpen] = useState(false);
-  
+
   // Use global zip code context
   const { zipCode, setZipCode } = useZipCode();
-  
+
   const { data: session } = useSession();
   const pathUrl = usePathname();
 
@@ -98,9 +98,10 @@ const Header = (style: object) => {
         )}
       >
         <div
-          className="container mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-3 sm:gap-4"
+          className="container mx-auto flex items-center justify-between px-3 sm:px-4 lg:px-5 xl:px-4 2xl:px-6 gap-3 sm:gap-4"
           {...style}
         >
+
           {/* Logo */}
           <Link href="/" className="flex items-center z-50 flex-shrink-0">
             <Image
@@ -115,9 +116,8 @@ const Header = (style: object) => {
             />
           </Link>
 
-          {/* Desktop Navigation */}
           <NavigationMenu className="hidden xl:flex">
-            <NavigationMenuList className="gap-1">
+            <NavigationMenuList className="gap-0.5 2xl:gap-1">
               {currentMenuData?.map((item: MenuType, key) =>
                 !item?.path && item?.submenu ? (
                   <Dropdown
@@ -144,14 +144,15 @@ const Header = (style: object) => {
                       <NavigationMenuLink
                         className={cn(
                           navigationMenuTriggerStyle(),
+                          "px-2 xl:px-2.5 2xl:px-3 py-1.5 h-8 text-xs whitespace-nowrap",
                           pathUrl === item?.path &&
                           "bg-primary/10 text-primary dark:bg-primary/20",
                           item?.path?.startsWith("#") && "menu-scroll"
                         )}
                       >
-                        <span className="flex items-center gap-2">
+                        <span className="flex items-center gap-1">
                           {item?.icon && (
-                            <span className="h-4 w-4 flex items-center justify-center flex-shrink-0 -mt-0.5 [&>svg]:h-4 [&>svg]:w-4">
+                            <span className="h-3.5 w-3.5 flex items-center justify-center flex-shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5">
                               {item.icon}
                             </span>
                           )}
@@ -164,6 +165,8 @@ const Header = (style: object) => {
               )}
             </NavigationMenuList>
           </NavigationMenu>
+
+
 
           {/* Right Side Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">

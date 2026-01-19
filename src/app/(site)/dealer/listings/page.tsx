@@ -44,9 +44,9 @@ const columnMap = {
 const columnOrder: Array<keyof typeof columnMap> = [
   "thumbnail",
   "make",
-  "vin",
-  "year",
   "model",
+  "year",
+  "vin",
   "listingPrice",
   "otdPrice",
   "dateAdded",

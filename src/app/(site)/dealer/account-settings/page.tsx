@@ -21,7 +21,7 @@ export default function AccountSettingsPage() {
 
     return (
         <section className="pt-10">
-            <Breadcrumb pageTitle='Account Settings' />
+            {/* <Breadcrumb pageTitle='Account Settings' /> */}
 
             {/* Show Email Verification for SALESPERSON/ADMIN with pending status */}
             {isEmailVerificationPending && (
