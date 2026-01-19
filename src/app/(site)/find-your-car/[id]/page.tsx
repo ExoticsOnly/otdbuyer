@@ -108,6 +108,44 @@ function IndividualListing({ data }: { data: any }) {
   const modalThumbsStripRef = useRef<HTMLDivElement | null>(null);
   const modalThumbBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  const [showCallModal, setShowCallModal] = useState(false);
+
+  const dealerPhone = (data?.dealerPhone || "").trim();
+  const isDisabled = !dealerPhone;
+
+
+
+  const getPlatform = () => {
+    // userAgentData is not available in all browsers; fall back to navigator.platform. [web:23][web:24]
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const uaPlatform = (navigator as any)?.userAgentData?.platform as string | undefined;
+    return (uaPlatform || navigator.platform || "").toLowerCase();
+  };
+
+  const isMacOS = () => getPlatform().includes("mac");
+
+const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  if (!dealerPhone) {
+    e.preventDefault();
+    return;
+  }
+
+  if (isMacOS()) {
+    // allow tel: to proceed on macOS
+    return;
+  }
+
+  // Windows/others: open modal instead of tel:
+  e.preventDefault();
+  setShowCallModal(true);
+};
+
+
+  const handleCopyPhone = async () => {
+    if (!dealerPhone) return;
+    await navigator.clipboard.writeText(dealerPhone);
+  };
+
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
     { label: "Make", value: data?.make || "N/A" },
@@ -298,11 +336,10 @@ function IndividualListing({ data }: { data: any }) {
                         className={`relative flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24
 overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
 border-0 bg-transparent
-${
-  idx === currentImageIndex
-    ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-    : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
-}`}
+${idx === currentImageIndex
+                            ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                            : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
+                          }`}
                         aria-label={`View image ${idx + 1}`}
                       >
                         <Image
@@ -355,11 +392,10 @@ ${
                   aria-label={isLiked ? "Unlike listing" : "Like listing"}
                 >
                   <Heart
-                    className={`w-5 h-5 transition-colors ${
-                      isLiked
-                        ? "fill-red-500 text-red-500"
-                        : "text-gray-600 dark:text-[#D1D1D1]"
-                    }`}
+                    className={`w-5 h-5 transition-colors ${isLiked
+                      ? "fill-red-500 text-red-500"
+                      : "text-gray-600 dark:text-[#D1D1D1]"
+                      }`}
                   />
                 </button>
               </div>
@@ -609,22 +645,23 @@ ${
                       </a>
 
                       <a
-                        href={`tel:${data?.dealerPhone || ""}`}
-                        className="w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity"
-                        title={
-                          data?.dealerPhone
-                            ? `Call ${data?.dealerPhone}`
-                            : "No phone available"
-                        }
+                        href={dealerPhone ? `tel:${dealerPhone}` : "#"}
+                        onClick={onCallClick}
+                        aria-disabled={isDisabled ? true : undefined}   // important: omit when enabled
+                        tabIndex={isDisabled ? -1 : 0}
+                        className={`w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity
+    ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                        title={dealerPhone ? `Call ${dealerPhone}` : "No phone available"}
                       >
                         <Image
                           src="/images/individual_listings/phone.svg"
                           alt="Phone Icon"
                           width={33}
                           height={33}
-                          className="w-[33px] h-[33px]"
+                          className="block w-[33px] h-[33px]"
                         />
                       </a>
+
 
                       {data?.facebookPageId && (
                         <a
@@ -851,11 +888,10 @@ ${
                       modalThumbBtnRefs.current[idx] = node;
                     }}
                     onClick={() => setCurrentImageIndex(idx)}
-                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${
-                      idx === currentImageIndex
-                        ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-                        : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
-                    }`}
+                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${idx === currentImageIndex
+                      ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                      : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
+                      }`}
                     aria-label={`Select image ${idx + 1}`}
                   >
                     <Image
@@ -910,6 +946,48 @@ ${
           listingId={data?.id}
         />
       )}
+
+      <Dialog open={showCallModal} onOpenChange={setShowCallModal}>
+        <DialogContent className="sm:max-w-md bg-white dark:bg-[#282828] border border-[#E8E8E8] dark:border-[#424242]">
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Call this number
+              </h3>
+              <p className="text-sm text-gray-600 dark:text-[#B1B1B1]">
+                Use your phone to call:
+              </p>
+            </div>
+
+            <div className="p-3 rounded-md bg-[#F4F4F5] dark:bg-background border border-[#E8E8E8] dark:border-[#424242]">
+              <p className="text-base font-semibold text-gray-900 dark:text-white break-all">
+                {dealerPhone || "N/A"}
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                onClick={handleCopyPhone}
+                className="bg-[#008CFF] hover:bg-[#0077DD] text-white"
+                disabled={!dealerPhone}
+              >
+                Copy number
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowCallModal(false)}
+                className="border-[#BBBEC9] dark:border-[#4B4B4B]"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
     </>
   );
 }
