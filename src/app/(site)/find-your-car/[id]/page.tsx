@@ -1,9 +1,9 @@
 "use client";
 
+import React, { useState, useEffect, useRef } from "react";
 import { getIndividualListing } from "./actions";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -28,13 +28,13 @@ import AuthModal from "@/components/Common/Modals/AuthModal";
 import { useSession } from "next-auth/react";
 
 
-export default function IndividualListingWrapper({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // NEW: Tax data state
+  const [taxData, setTaxData] = useState<any>(null);
+  const [taxLoading, setTaxLoading] = useState(false);
 
   useEffect(() => {
     const fetchListing = async () => {
@@ -45,18 +45,101 @@ export default function IndividualListingWrapper({
       }
       setLoading(false);
     };
-
     fetchListing();
   }, [params?.id]);
+
+  // NEW: Fetch tax data based on user's zip code
+  useEffect(() => {
+    const fetchTaxData = async () => {
+      if (!data?.listingPrice) return;
+
+      // Get user zip code from localStorage
+      const userZip = localStorage.getItem("userZipCode");
+
+      if (!userZip || !/^\d{5}$/.test(userZip)) {
+        console.log("No valid user zip code found");
+        return;
+      }
+
+      // Check localStorage cache first
+      const cachedTaxData = localStorage.getItem(`taxData_${userZip}`);
+      if (cachedTaxData) {
+        try {
+          const parsed = JSON.parse(cachedTaxData);
+          setTaxData(parsed);
+          console.log("Using cached tax data");
+          return;
+        } catch (e) {
+          console.error("Error parsing cached tax data:", e);
+        }
+      }
+
+      // Fetch from API
+      setTaxLoading(true);
+      try {
+        const response = await fetch(`/api/taxes/by-zip?zipCode=${userZip}`);
+        const result = await response.json();
+
+        if (result.success) {
+          setTaxData(result.data);
+          localStorage.setItem(`taxData_${userZip}`, JSON.stringify(result.data));
+          console.log("Fetched tax data:", result.data);
+        }
+      } catch (error) {
+        console.error("Error fetching tax data:", error);
+      } finally {
+        setTaxLoading(false);
+      }
+    };
+
+    if (data) {
+      fetchTaxData();
+    }
+  }, [data]);
+
+  // NEW: Calculate pricing based on tax data
+  const calculatedPricing = React.useMemo(() => {
+    if (!data?.listingPrice) {
+      return {
+        listingPrice: 0,
+        salesTax: 0,
+        registrationFee: 0,
+        dealerFees: 0,
+        otdPrice: 0,
+      };
+    }
+
+    const listingPrice = data.listingPrice;
+    let salesTax = 0;
+    let registrationFee = 0;
+
+    if (taxData) {
+      salesTax = Math.round(listingPrice * taxData.combinedTaxRate);
+      registrationFee = taxData.registrationFee;
+    } else if (data.taxes !== undefined && data.registrationFees !== undefined) {
+      // Fallback to existing data if available
+      salesTax = data.taxes;
+      registrationFee = data.registrationFees;
+    }
+
+    const dealerFees = data.dealerFees || 0;
+    const otdPrice = Math.round(listingPrice + salesTax + registrationFee + dealerFees);
+
+    return {
+      listingPrice,
+      salesTax,
+      registrationFee,
+      dealerFees,
+      otdPrice,
+    };
+  }, [data, taxData]);
 
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center mt-20 py-20">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-slate-400">
-            Loading vehicle details...
-          </p>
+          <p className="text-gray-600 dark:text-slate-400">Loading vehicle details...</p>
         </div>
       </div>
     );
@@ -66,13 +149,8 @@ export default function IndividualListingWrapper({
     return (
       <div className="flex h-screen items-center justify-center mt-20 py-20">
         <div className="text-center">
-          <h2 className="text-2xl font-bold dark:text-white">
-            Listing not found
-          </h2>
-          <Link
-            href="/find-your-car"
-            className="text-[#008CFF] hover:underline mt-4 inline-block dark:text-blue-400"
-          >
+          <h2 className="text-2xl font-bold dark:text-white">Listing not found</h2>
+          <Link href="/find-your-car" className="text-[#008CFF] hover:underline mt-4 inline-block dark:text-blue-400">
             Back to listings
           </Link>
         </div>
@@ -80,13 +158,27 @@ export default function IndividualListingWrapper({
     );
   }
 
-  return <IndividualListing data={data} />;
+  return <IndividualListing data={data} calculatedPricing={calculatedPricing} taxData={taxData} />;
 }
 
 
 
 
-function IndividualListing({ data }: { data: any }) {
+function IndividualListing({
+  data,
+  calculatedPricing,
+  taxData
+}: {
+  data: any;
+  calculatedPricing: {
+    listingPrice: number;
+    salesTax: number;
+    registrationFee: number;
+    dealerFees: number;
+    otdPrice: number;
+  };
+  taxData: any;
+}) {
   const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
@@ -100,53 +192,36 @@ function IndividualListing({ data }: { data: any }) {
 
   const images: string[] = Array.isArray(data?.images) ? data.images : [];
 
-  // --- Auto-scroll refs (main page thumbnails) ---
   const thumbsStripRef = useRef<HTMLDivElement | null>(null);
   const thumbBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  // --- Auto-scroll refs (modal thumbnails) ---
   const modalThumbsStripRef = useRef<HTMLDivElement | null>(null);
   const modalThumbBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const [showCallModal, setShowCallModal] = useState(false);
-
-  const dealerPhone = (data?.dealerPhone || "").trim();
+  const dealerPhone = data?.dealerPhone?.trim?.();
   const isDisabled = !dealerPhone;
 
-
-
   const getPlatform = () => {
-    // userAgentData is not available in all browsers; fall back to navigator.platform. [web:23][web:24]
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const uaPlatform = (navigator as any)?.userAgentData?.platform as string | undefined;
-    return (uaPlatform || navigator.platform || "").toLowerCase();
+    return (uaPlatform || navigator.platform).toLowerCase();
   };
 
-  const isMacOS = () => getPlatform().includes("mac");
+  const isMacOS = getPlatform().includes("mac");
 
-const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-  if (!dealerPhone) {
+  const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!dealerPhone) {
+      e.preventDefault();
+      return;
+    }
+    if (isMacOS) return;
     e.preventDefault();
-    return;
-  }
-
-  if (isMacOS()) {
-    // allow tel: to proceed on macOS
-    return;
-  }
-
-  // Windows/others: open modal instead of tel:
-  e.preventDefault();
-  setShowCallModal(true);
-};
-
+    setShowCallModal(true);
+  };
 
   const handleCopyPhone = async () => {
     if (!dealerPhone) return;
     await navigator.clipboard.writeText(dealerPhone);
   };
-
-  console.log("Data", data)
 
   const overviewData = [
     { label: "Year", value: data?.year || "N/A" },
@@ -164,42 +239,30 @@ const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
   ];
 
   const handleNextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % (images.length || 1));
+    setCurrentImageIndex((prev) => (prev + 1) % images.length);
   };
 
   const handlePrevImage = () => {
-    setCurrentImageIndex(
-      (prev) => (prev - 1 + (images.length || 1)) % (images.length || 1)
-    );
+    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
-  // Auto-scroll thumbnails whenever the selected image changes
   useEffect(() => {
     const idx = currentImageIndex;
-
     const scrollThumbIntoView = (
       refs: React.MutableRefObject<Array<HTMLButtonElement | null>>,
       index: number
     ) => {
       const el = refs.current[index];
       if (!el) return;
-      el.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center",
-      });
+      el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
     };
 
-    // Scroll main strip (if present)
     scrollThumbIntoView(thumbBtnRefs, idx);
-
-    // Scroll modal strip (only when modal is open, but safe either way)
     if (showGalleryModal) {
       scrollThumbIntoView(modalThumbBtnRefs, idx);
     }
   }, [currentImageIndex, showGalleryModal]);
 
-  // Handle opening contact modal with auth check
   const handleContactClick = () => {
     if (!session) {
       setShowAuthModal(true);
@@ -208,7 +271,6 @@ const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     setIsContactModalOpen(true);
   };
 
-  // Handle opening fast pass modal with auth check
   const handleFastPassClick = () => {
     if (!session) {
       setShowAuthModal(true);
@@ -222,12 +284,9 @@ const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
       const currentUrl = window.location.href;
       await navigator.clipboard.writeText(currentUrl);
       setIsCopied(true);
-
-      setTimeout(() => {
-        setIsCopied(false);
-      }, 2000);
+      setTimeout(() => setIsCopied(false), 2000);
     } catch (err) {
-      console.error("Failed to copy URL:", err);
+      console.error("Failed to copy URL", err);
     }
   };
 
@@ -241,7 +300,6 @@ const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     try {
       const method = isLiked ? "DELETE" : "POST";
       const response = await fetch(`/api/listings/${data.id}/like`, { method });
-
       if (response.ok) {
         setIsLiked(!isLiked);
       }
@@ -260,6 +318,7 @@ const onCallClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
         .catch((err) => console.error("Error checking like status:", err));
     }
   }, [session, data?.id]);
+
 
   return (
     <>
@@ -540,50 +599,58 @@ ${idx === currentImageIndex
                   <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-[#FFFFFF] mb-6">
                     OutTheDoor Price Breakdown
                   </h3>
-
                   <div className="space-y-4">
+                    {/* Listing Price */}
                     <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4">
+                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">Listing Price</span>
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
-                        Listing Price
-                      </span>
-                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
-                        ${data?.listingPrice?.toLocaleString()}
+                        ${calculatedPricing.listingPrice.toLocaleString()}
                       </span>
                     </div>
 
+                    {/* Taxes - NOW DYNAMIC */}
                     <div className="p-3 flex justify-between gap-4">
+                      <div className="flex flex-col">
+                        <span className="text-gray-900 dark:text-[#D1D1D1]">Taxes</span>
+                        {taxData && (
+                          <span className="text-xs text-gray-500 dark:text-[#7A7A7A] mt-0.5">
+                            {taxData.city && `${taxData.city}, `}
+                            {taxData.state} ({(taxData.combinedTaxRate * 100).toFixed(2)}%)
+                          </span>
+                        )}
+                      </div>
                       <span className="text-gray-900 dark:text-[#D1D1D1]">
-                        Taxes
-                      </span>
-                      <span className="text-gray-900 dark:text-[#D1D1D1]">
-                        ${data?.taxes?.toLocaleString() || "0"}
+                        ${calculatedPricing.salesTax.toLocaleString()}
                       </span>
                     </div>
 
+                    {/* Registration and Title Fees - NOW DYNAMIC */}
                     <div className="p-3 flex justify-between gap-4 border-b border-[#E8E8E8] dark:border-[#424242]">
                       <span className="text-gray-900 dark:text-[#D1D1D1]">
                         Registration and Title Fees
                       </span>
                       <span className="text-gray-900 dark:text-[#D1D1D1]">
-                        ${data?.registrationFees?.toLocaleString() || "0"}
+                        ${calculatedPricing.registrationFee.toLocaleString()}
                       </span>
                     </div>
 
-                    <div className="p-3 flex justify-between gap-4">
-                      <span className="text-gray-900 dark:text-[#D1D1D1]">
-                        Dealer Fees
-                      </span>
-                      <span className="text-gray-900 dark:text-[#D1D1D1]">
-                        ${data?.dealerFees?.toLocaleString() || "0"}
-                      </span>
-                    </div>
+                    {/* Dealer Fees */}
+                    {calculatedPricing.dealerFees > 0 && (
+                      <div className="p-3 flex justify-between gap-4">
+                        <span className="text-gray-900 dark:text-[#D1D1D1]">Dealer Fees</span>
+                        <span className="text-gray-900 dark:text-[#D1D1D1]">
+                          ${calculatedPricing.dealerFees.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
 
+                    {/* OutTheDoor Price - NOW DYNAMIC */}
                     <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4 mt-6">
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
                         OutTheDoor Price
                       </span>
                       <span className="font-bold text-[#008CFF] dark:text-[#008CFF] text-lg">
-                        ${data?.otdPrice?.toLocaleString()}
+                        ${calculatedPricing.otdPrice.toLocaleString()}
                       </span>
                     </div>
                   </div>

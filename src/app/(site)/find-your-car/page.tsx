@@ -265,6 +265,67 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const { data: session } = useSession();
   const { userCoordinates, zipCode: globalZipCode } = useZipCode();
 
+  // Add to the top of your component
+  const [userTaxData, setUserTaxData] = useState<any>(null);
+  const [taxLoading, setTaxLoading] = useState(false);
+
+  // Fetch tax data when component mounts
+  useEffect(() => {
+    const fetchUserTaxData = async () => {
+      // Get zip code from localStorage
+      const userZip = localStorage.getItem("userZipCode");
+
+      if (!userZip) {
+        console.log("No user zip code found in localStorage");
+        return;
+      }
+
+      // Check if tax data is already in localStorage
+      const cachedTaxData = localStorage.getItem(`taxData_${userZip}`);
+      if (cachedTaxData) {
+        try {
+          const parsed = JSON.parse(cachedTaxData);
+          setUserTaxData(parsed);
+          console.log("Using cached tax data from localStorage");
+          return;
+        } catch (e) {
+          console.error("Error parsing cached tax data:", e);
+        }
+      }
+
+      // Fetch from API
+      setTaxLoading(true);
+      try {
+        const response = await fetch(`/api/taxes/by-zip?zipCode=${userZip}`);
+        const result = await response.json();
+
+        if (result.success) {
+          setUserTaxData(result.data);
+          // Cache in localStorage
+          localStorage.setItem(`taxData_${userZip}`, JSON.stringify(result.data));
+          console.log("Fetched and cached tax data:", result.data);
+        }
+      } catch (error) {
+        console.error("Error fetching tax data:", error);
+      } finally {
+        setTaxLoading(false);
+      }
+    };
+
+    fetchUserTaxData();
+  }, []);
+
+
+  const calculateOTDPrice = (listingPrice: number) => {
+    if (!userTaxData || !listingPrice) return listingPrice;
+
+    const salesTax = listingPrice * userTaxData.combinedTaxRate;
+    const otdPrice = listingPrice + salesTax + userTaxData.registrationFee;
+
+    return Math.round(otdPrice);
+  };
+
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [allListings, setAllListings] = useState<ICard[]>([]);
   const [listingsWithDistance, setListingsWithDistance] = useState<ICardWithDistance[]>([]);
@@ -766,7 +827,13 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                   }`}
               >
                 {pageSlice.map((listing: ICardWithDistance) => (
-                  <Card key={listing.id} {...listing} />
+                  // In your Card component props, update to:
+                  <Card
+                    key={listing.id}
+                    {...listing}
+                    otdPrice={calculateOTDPrice(listing.listingPrice || 0)}
+                  />
+
                 ))}
               </div>
 

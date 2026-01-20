@@ -463,3 +463,21 @@ model LikedListing {
   @@index([listingId])
 }
 
+
+model ZipCodeTax {
+  id              Int      @id @default(autoincrement())
+  zipCode         String   @unique
+  city            String?
+  county          String?
+  state           String
+  cityTaxRate     Float    @default(0)
+  countyTaxRate   Float    @default(0)
+  stateTaxRate    Float    @default(0)
+  combinedTaxRate Float    // Sum of all tax rates
+  registrationFee Float    @default(400)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([zipCode])
+  @@index([state])
+}
