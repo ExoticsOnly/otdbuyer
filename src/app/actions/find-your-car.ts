@@ -600,7 +600,7 @@ export async function getIndividualListing({ id }: { id: string }) {
       owners: listing.owners || 1,
       previousAccidents: listing.previousAccidents || 0,
       serviceHistory: listing.serviceHistory !== false,
-      condition: listing.condition || "Excellent",
+      condition: listing.condition || "Used",
 
       // Colors
       exteriorColor: listing.exteriorColor,
