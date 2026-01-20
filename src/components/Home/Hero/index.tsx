@@ -74,8 +74,16 @@ const Hero = () => {
     fetch('/api/listings', { signal: controller.signal, cache: 'no-store' })
       .then((r) => r.json())
       .then((all) => {
-        if (!cancelled) setAllListings(all);
+        console.log('API Response:', all);
+        console.log('Is Array?', Array.isArray(all));
+
+        // Extract the actual array from the response
+        const listingsArray = all.listings || all.data || all.results || [];
+
+        if (!cancelled) setAllListings(listingsArray);
       })
+
+
       .catch((e) => {
         if (!cancelled && e.name !== 'AbortError') {
           console.error('Failed to load listings:', e);

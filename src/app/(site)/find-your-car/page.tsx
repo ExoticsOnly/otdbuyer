@@ -282,7 +282,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
   const itemsPerPage = rowsPerPage * columnsPerRow; // 24 or 32
 
 
-  // Fetch all listings
+  // In find-your-car/page.tsx (around line 370)
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -290,8 +290,14 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
     setIsLoading(true);
     fetch("/api/listings", { signal: controller.signal, cache: "no-store" })
       .then((r) => r.json())
-      .then((all: ICard[]) => {
-        if (!cancelled) setAllListings(all);
+      .then((data) => {
+        console.log('API Response:', data);
+        console.log('Is Array?', Array.isArray(data));
+
+        // Extract the array from the response
+        const listingsArray = Array.isArray(data) ? data : (data.listings || data.data || data.results || []);
+
+        if (!cancelled) setAllListings(listingsArray);
       })
       .catch((e) => {
         if (!cancelled && e.name !== "AbortError") console.error("load all failed", e);
@@ -305,6 +311,7 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
       controller.abort();
     };
   }, []);
+
 
   // Calculate distances when listings or user coordinates change
   useEffect(() => {
