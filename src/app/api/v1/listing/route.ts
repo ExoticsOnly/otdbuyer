@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { uploadToS3 } from "@/lib/s3";
 import { getAuthContext, checkRole, ROLES } from "@/lib/auth";
 import { v4 as uuid4 } from "uuid";
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     if (!id) {
       return NextResponse.json(
         { message: "Missing ID from query string" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -166,11 +166,11 @@ export async function PUT(req: NextRequest) {
           ? parseInt(rawData.numberOfKeys)
           : undefined,
         taxes: rawData.taxes ? parseFloat(rawData.taxes) : undefined,
-        registrationFees: rawData.registrationFees 
-          ? parseFloat(rawData.registrationFees) 
+        registrationFees: rawData.registrationFees
+          ? parseFloat(rawData.registrationFees)
           : undefined,
-        distanceMeter: rawData.distanceMeter 
-          ? parseFloat(rawData.distanceMeter) 
+        distanceMeter: rawData.distanceMeter
+          ? parseFloat(rawData.distanceMeter)
           : undefined,
       };
     }
@@ -178,7 +178,7 @@ export async function PUT(req: NextRequest) {
     if (!carListingData || !carListingData.id) {
       return NextResponse.json(
         { message: "Missing required data for CarListing (id is required)" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -191,7 +191,7 @@ export async function PUT(req: NextRequest) {
     if (!existingListing) {
       return NextResponse.json(
         { message: "Listing not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -219,27 +219,50 @@ export async function PUT(req: NextRequest) {
 
     // Clean empty strings and convert them to null for nullable fields
     const cleanedData: any = {};
-    
+
     Object.entries(updateData).forEach(([key, value]) => {
       // Skip undefined values
       if (value === undefined || value === "undefined") {
         return;
       }
-      
+
       // Convert empty strings to null for nullable fields
       if (value === "" || value === null) {
         // Fields that should remain as empty strings
-        const stringFields = ['make', 'model', 'vin', 'status', 'bodyType', 
-                             'fuelType', 'transmission', 'driveType', 'cylinders',
-                             'sellerType', 'contactName', 'contactPhone', 'contactEmail',
-                             'trim', 'style', 'engine', 'licensePlate', 'zipcode',
-                             'exteriorColor', 'interiorColor', 'titleType', 'ownershipType',
-                             'tiresCondition'];
-        
+        const stringFields = [
+          "make",
+          "model",
+          "vin",
+          "status",
+          "bodyType",
+          "fuelType",
+          "transmission",
+          "driveType",
+          "cylinders",
+          "sellerType",
+          "contactName",
+          "contactPhone",
+          "contactEmail",
+          "trim",
+          "style",
+          "engine",
+          "licensePlate",
+          "zipcode",
+          "exteriorColor",
+          "interiorColor",
+          "titleType",
+          "ownershipType",
+          "tiresCondition",
+        ];
+
         // Fields that should be null
-        const nullableFields = ['thumbnail', 'numberOfKeys', 'taxes', 
-                                'registrationFees'];
-        
+        const nullableFields = [
+          "thumbnail",
+          "numberOfKeys",
+          "taxes",
+          "registrationFees",
+        ];
+
         if (stringFields.includes(key)) {
           cleanedData[key] = value === null ? "" : value;
         } else if (nullableFields.includes(key)) {
@@ -253,7 +276,7 @@ export async function PUT(req: NextRequest) {
     if (Object.keys(cleanedData).length === 0) {
       return NextResponse.json(
         { message: "No valid fields to update" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -279,7 +302,7 @@ export async function PUT(req: NextRequest) {
         console.error("Error uploading file to S3:", uploadError);
         return NextResponse.json(
           { message: "Failed to upload thumbnail" },
-          { status: 500 }
+          { status: 500 },
         );
       }
     }
@@ -361,24 +384,20 @@ export async function PUT(req: NextRequest) {
           error: err,
           stack: err instanceof Error ? err.stack : undefined,
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     return NextResponse.json(
       { message: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
-
-
-
 export async function DELETE(req: NextRequest) {
   try {
     const context = getAuthContext(req);
-
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
@@ -386,7 +405,7 @@ export async function DELETE(req: NextRequest) {
     if (!id) {
       return NextResponse.json(
         { message: "Missing ID query param." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -397,7 +416,7 @@ export async function DELETE(req: NextRequest) {
     if (!carListing) {
       return NextResponse.json(
         { message: "Car listing not found." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 

@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import type { UIMessage } from "ai";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import type { QuestionId } from "./types";
 
 type QuestionIdWithPreference = QuestionId | "price-preference";
@@ -48,7 +48,7 @@ const preferenceSchema = z.object({
 
 async function extractPreferencesFromFollowUp(
   text: string,
-  previousPreferences: Partial<Record<QuestionIdWithPreference, string>>
+  previousPreferences: Partial<Record<QuestionIdWithPreference, string>>,
 ): Promise<Partial<z.infer<typeof preferenceSchema>>> {
   try {
     const { text: raw } = await generateText({
@@ -140,21 +140,28 @@ function hasRecommendationsBeenSent(messages: UIMessage[]): boolean {
   return false;
 }
 
-function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
+function haversine(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
   const R = 3958.8; // miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
 
   const a =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * Math.PI / 180) *
-    Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) ** 2;
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2;
 
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-async function getCoordinatesFromZip(zipCode: string): Promise<{ lat: number; lon: number } | null> {
+async function getCoordinatesFromZip(
+  zipCode: string,
+): Promise<{ lat: number; lon: number } | null> {
   try {
     const response = await fetch(`https://api.zippopotam.us/us/${zipCode}`);
     if (!response.ok) return null;
@@ -163,27 +170,27 @@ async function getCoordinatesFromZip(zipCode: string): Promise<{ lat: number; lo
     if (data.places && data.places.length > 0) {
       return {
         lat: parseFloat(data.places[0].latitude),
-        lon: parseFloat(data.places[0].longitude)
+        lon: parseFloat(data.places[0].longitude),
       };
     }
     return null;
   } catch (error) {
-    console.error('Error fetching coordinates:', error);
+    console.error("Error fetching coordinates:", error);
     return null;
   }
 }
 
 async function addDistanceToListings(
   listings: any[],
-  userZipCode: string | null
+  userZipCode: string | null,
 ): Promise<Array<any & { distance: number | null }>> {
   if (!userZipCode) {
-    return listings.map(l => ({ ...l, distance: null }));
+    return listings.map((l) => ({ ...l, distance: null }));
   }
 
   const userCoords = await getCoordinatesFromZip(userZipCode);
   if (!userCoords) {
-    return listings.map(l => ({ ...l, distance: null }));
+    return listings.map((l) => ({ ...l, distance: null }));
   }
 
   const listingsWithDistance = await Promise.all(
@@ -201,11 +208,11 @@ async function addDistanceToListings(
         userCoords.lat,
         userCoords.lon,
         listingCoords.lat,
-        listingCoords.lon
+        listingCoords.lon,
       );
 
       return { ...listing, distance: Math.round(distance) };
-    })
+    }),
   );
 
   return listingsWithDistance.sort((a, b) => {
@@ -238,37 +245,57 @@ async function handleFollowUpQuestion(
   console.log("📦 Previous answers:", previousAnswers);
 
   // Extract new preferences using enhanced extraction
-  const newPrefs = await extractPreferencesFromFollowUp(lastText, previousAnswers);
+  const newPrefs = await extractPreferencesFromFollowUp(
+    lastText,
+    previousAnswers,
+  );
   console.log("🎯 Extracted preferences:", newPrefs);
 
   // Check if user wants to refine search or it's conversational
   const lowerText = lastText.toLowerCase();
-  
+
   // More specific refinement detection
   const refinementKeywords = [
-    "show me", "find", "look for", "search for", "i want", "get me",
-    "cheaper", "expensive", "different", "other", "more", "less",
-    "instead", "rather", "prefer", "like", "looking for"
+    "show me",
+    "find",
+    "look for",
+    "search for",
+    "i want",
+    "get me",
+    "cheaper",
+    "expensive",
+    "different",
+    "other",
+    "more",
+    "less",
+    "instead",
+    "rather",
+    "prefer",
+    "like",
+    "looking for",
   ];
-  
-  const hasRefinementKeyword = refinementKeywords.some(keyword => lowerText.includes(keyword));
-  const hasNewPreferences = Object.keys(newPrefs).some(key => 
-    newPrefs[key as keyof typeof newPrefs] && newPrefs[key as keyof typeof newPrefs] !== UNKNOWN
+
+  const hasRefinementKeyword = refinementKeywords.some((keyword) =>
+    lowerText.includes(keyword),
+  );
+  const hasNewPreferences = Object.keys(newPrefs).some(
+    (key) =>
+      newPrefs[key as keyof typeof newPrefs] &&
+      newPrefs[key as keyof typeof newPrefs] !== UNKNOWN,
   );
 
   const isRefinement = hasRefinementKeyword || hasNewPreferences;
 
   console.log("🔄 Is refinement?", isRefinement, {
     hasKeyword: hasRefinementKeyword,
-    hasNewPrefs: hasNewPreferences
+    hasNewPrefs: hasNewPreferences,
   });
 
   if (isRefinement) {
     // Start with a CLEAN slate for refinements that specify new brands/models
     const shouldResetFilters = newPrefs.brand || newPrefs.model;
-    const updatedAnswers: Partial<Record<QuestionIdWithPreference, string>> = shouldResetFilters 
-      ? {} 
-      : { ...previousAnswers };
+    const updatedAnswers: Partial<Record<QuestionIdWithPreference, string>> =
+      shouldResetFilters ? {} : { ...previousAnswers };
 
     // Apply new preferences
     if (newPrefs.carType && newPrefs.carType !== UNKNOWN) {
@@ -306,9 +333,17 @@ async function handleFollowUpQuestion(
     }
 
     // Price keywords
-    if (lowerText.includes("cheaper") || lowerText.includes("budget") || lowerText.includes("affordable")) {
+    if (
+      lowerText.includes("cheaper") ||
+      lowerText.includes("budget") ||
+      lowerText.includes("affordable")
+    ) {
       updatedAnswers["price-preference"] = "lower";
-    } else if (lowerText.includes("expensive") || lowerText.includes("luxury") || lowerText.includes("premium")) {
+    } else if (
+      lowerText.includes("expensive") ||
+      lowerText.includes("luxury") ||
+      lowerText.includes("premium")
+    ) {
       updatedAnswers["price-preference"] = "higher";
     }
 
@@ -371,7 +406,10 @@ async function handleFollowUpQuestion(
 
 export async function POST(req: NextRequest) {
   try {
-    const { messages, zipCode }: { messages: UIMessage[]; zipCode?: string | null } = await req.json();
+    const {
+      messages,
+      zipCode,
+    }: { messages: UIMessage[]; zipCode?: string | null } = await req.json();
 
     const recommendationsSent = hasRecommendationsBeenSent(messages);
     const allAnswers: Partial<Record<QuestionId, string>> = {};
@@ -390,7 +428,11 @@ export async function POST(req: NextRequest) {
 
       try {
         const parsed = JSON.parse(txt);
-        if (parsed && typeof parsed === "object" && typeof parsed.questionId === "string") {
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          typeof parsed.questionId === "string"
+        ) {
           const qid = parsed.questionId as QuestionId;
           allAnswers[qid] = String(parsed.answer ?? "");
           continue;
@@ -399,21 +441,37 @@ export async function POST(req: NextRequest) {
         if (!recommendationsSent) {
           const prefs = await extractPreferencesFromText(txt);
 
-          if (!allAnswers["car-type"] && prefs.carType && prefs.carType !== UNKNOWN) {
+          if (
+            !allAnswers["car-type"] &&
+            prefs.carType &&
+            prefs.carType !== UNKNOWN
+          ) {
             const ct = normalizeCarType(prefs.carType);
             if (ct) allAnswers["car-type"] = ct;
           }
 
-          if (!allAnswers["fuel-type"] && prefs.fuelType && prefs.fuelType !== UNKNOWN) {
+          if (
+            !allAnswers["fuel-type"] &&
+            prefs.fuelType &&
+            prefs.fuelType !== UNKNOWN
+          ) {
             allAnswers["fuel-type"] = prefs.fuelType;
           }
 
-          if (!allAnswers.condition && prefs.condition && prefs.condition !== UNKNOWN) {
+          if (
+            !allAnswers.condition &&
+            prefs.condition &&
+            prefs.condition !== UNKNOWN
+          ) {
             const cond = normalizeCondition(prefs.condition);
             if (cond) allAnswers.condition = cond;
           }
 
-          if (!allAnswers.mileage && prefs.mileageBucket && prefs.mileageBucket !== UNKNOWN) {
+          if (
+            !allAnswers.mileage &&
+            prefs.mileageBucket &&
+            prefs.mileageBucket !== UNKNOWN
+          ) {
             allAnswers.mileage = prefs.mileageBucket;
           }
 
@@ -429,7 +487,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (recommendationsSent) {
-      const followUpResponse = await handleFollowUpQuestion(messages, allAnswers, zipCode);
+      const followUpResponse = await handleFollowUpQuestion(
+        messages,
+        allAnswers,
+        zipCode,
+      );
       return NextResponse.json({
         id: randomUUID(),
         role: "assistant",
@@ -464,7 +526,11 @@ export async function POST(req: NextRequest) {
     }
 
     const matchCount = await countMatchingListings(allAnswers);
-    const nextQuestion = await getNextQuestion(allAnswers, matchCount, backFromQuestionId);
+    const nextQuestion = await getNextQuestion(
+      allAnswers,
+      matchCount,
+      backFromQuestionId,
+    );
 
     if (!nextQuestion) {
       const recs = await buildRecommendations(allAnswers, zipCode);
@@ -502,11 +568,14 @@ function normalizeCondition(raw?: string | null): string | null {
   if (!raw) return null;
   const v = raw.trim().toLowerCase();
   if (v.includes("new")) return "New";
-  if (v.includes("used") || v.includes("pre-owned") || v.includes("preowned")) return "Used";
+  if (v.includes("used") || v.includes("pre-owned") || v.includes("preowned"))
+    return "Used";
   return null;
 }
 
-function buildWhereClause(answers: Partial<Record<QuestionIdWithPreference | "model", string>>): any {
+function buildWhereClause(
+  answers: Partial<Record<QuestionIdWithPreference | "model", string>>,
+): any {
   const where: any = { status: "published" };
 
   if (answers["car-type"]) {
@@ -529,8 +598,10 @@ function buildWhereClause(answers: Partial<Record<QuestionIdWithPreference | "mo
   if (answers.mileage) {
     const m = answers.mileage;
     if (m === MILEAGE_RANGES.ALMOST_NEW) where.mileage = { lte: 10000 };
-    else if (m === MILEAGE_RANGES.LIGHTLY_USED) where.mileage = { gte: 10001, lte: 50000 };
-    else if (m === MILEAGE_RANGES.MODERATE) where.mileage = { gte: 50001, lte: 100000 };
+    else if (m === MILEAGE_RANGES.LIGHTLY_USED)
+      where.mileage = { gte: 10001, lte: 50000 };
+    else if (m === MILEAGE_RANGES.MODERATE)
+      where.mileage = { gte: 50001, lte: 100000 };
     else if (m === MILEAGE_RANGES.BUDGET) where.mileage = { gte: 100001 };
   }
 
@@ -581,13 +652,17 @@ async function getNextQuestion(
 
   if (matchCount < 5) {
     const broadQuestions: QuestionId[] = ["brand-category", "car-type"];
-    const next = broadQuestions.find((q) => !answers[q] && filteredOrder.includes(q));
+    const next = broadQuestions.find(
+      (q) => !answers[q] && filteredOrder.includes(q),
+    );
     return next ?? null;
   }
 
   if (matchCount > 50) {
     const clarifying: QuestionId[] = ["usage-intent", "fuel-type", "mileage"];
-    const next = clarifying.find((q) => !answers[q] && filteredOrder.includes(q));
+    const next = clarifying.find(
+      (q) => !answers[q] && filteredOrder.includes(q),
+    );
     return next ?? null;
   }
 
@@ -615,7 +690,14 @@ function buildQuestion(id: QuestionId) {
     },
     brand: {
       question: "Any brand preference?",
-      options: [NO_PREFERENCE, "BMW", "Audi", "Mercedes-Benz", "Toyota", "Honda"],
+      options: [
+        NO_PREFERENCE,
+        "BMW",
+        "Audi",
+        "Mercedes-Benz",
+        "Toyota",
+        "Honda",
+      ],
     },
     "usage-intent": {
       question: "How do you plan to use your car?",
@@ -628,11 +710,23 @@ function buildQuestion(id: QuestionId) {
     },
     usage: {
       question: "What will you mainly use the car for?",
-      options: ["Daily Commute", "Long Trips", "City Only", "Family Use", "Performance"],
+      options: [
+        "Daily Commute",
+        "Long Trips",
+        "City Only",
+        "Family Use",
+        "Performance",
+      ],
     },
     "brand-category": {
       question: "Which brand category do you prefer?",
-      options: ["American 🇺🇸", "Japanese 🇯🇵", "German 🇩🇪", "Korean 🇰🇷", "Any 🌐"],
+      options: [
+        "American 🇺🇸",
+        "Japanese 🇯🇵",
+        "German 🇩🇪",
+        "Korean 🇰🇷",
+        "Any 🌐",
+      ],
     },
   };
 
@@ -663,7 +757,7 @@ async function countMatchingListings(
 
 async function buildRecommendations(
   answers: Partial<Record<QuestionId | "model", string>>,
-  userZipCode?: string | null
+  userZipCode?: string | null,
 ) {
   let where = buildWhereClause(answers);
 
@@ -684,7 +778,9 @@ async function buildRecommendations(
       orderBy: { dateAdded: "desc" },
       take: 50,
     });
-    console.log(`✅ Relaxed search (no mileage/model): ${listings.length} listings`);
+    console.log(
+      `✅ Relaxed search (no mileage/model): ${listings.length} listings`,
+    );
   }
 
   if (listings.length === 0) {
@@ -709,12 +805,16 @@ async function buildRecommendations(
     console.log(`✅ Fallback (all published): ${listings.length} listings`);
   }
 
-  const listingsWithDistance = await addDistanceToListings(listings, userZipCode || null);
+  const listingsWithDistance = await addDistanceToListings(
+    listings,
+    userZipCode || null,
+  );
   const topListings = listingsWithDistance.slice(0, 3);
 
   const vehicles = topListings.map((l) => ({
     id: l.id,
-    displayName: `${l.year ?? ""} ${l.make ?? ""} ${l.model ?? ""}`.trim() || "Vehicle",
+    displayName:
+      `${l.year ?? ""} ${l.make ?? ""} ${l.model ?? ""}`.trim() || "Vehicle",
     make: l.make ?? null,
     model: l.model ?? null,
     year: l.year ?? null,
@@ -727,18 +827,21 @@ async function buildRecommendations(
     engine: l.engine ?? null,
     exteriorColor: l.exteriorColor ?? null,
     interiorColor: l.interiorColor ?? null,
-    thumbnail: l.thumbnail?.length ? l.thumbnail : l.images?.[0] ?? null,
+    thumbnail: l.thumbnail?.length ? l.thumbnail : (l.images?.[0] ?? null),
     seats: l.seats ?? null,
     driveType: l.driveType ?? null,
     hasAccident: l.hasAccident ?? null,
     titleType: l.titleType ?? null,
-    keyFeatures: [...(l.technologyFeatures ?? []), ...(l.safetyFeatures ?? [])].slice(0, 5),
+    keyFeatures: [
+      ...(l.technologyFeatures ?? []),
+      ...(l.safetyFeatures ?? []),
+    ].slice(0, 5),
     distance: l.distance,
   }));
 
   const locationContext = userZipCode
     ? `\nUser is searching near zip code ${userZipCode}. Vehicles shown with distance.`
-    : '';
+    : "";
 
   const { text: summary } = await generateText({
     model: groq("llama-3.1-8b-instant"),
@@ -754,7 +857,9 @@ async function buildRecommendations(
           mileage: v.mileage,
           fuelType: v.fuelType,
           bodyType: v.bodyType,
-          distance: v.distance ? `${v.distance} miles away` : 'Distance unknown',
+          distance: v.distance
+            ? `${v.distance} miles away`
+            : "Distance unknown",
         })),
         null,
         2,

@@ -1,6 +1,6 @@
 // app/api/listings/dealer/create/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { uploadMultiplePhotos } from "@/lib/s3-helpers";
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     if (!user.companyId) {
       return NextResponse.json(
         { error: "User is not associated with a dealer company" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     if (vehicleData.vinDecodedRaw && Array.isArray(vehicleData.vinDecodedRaw)) {
       const isOn = (key: string) => {
         const v = vehicleData.vinDecodedRaw.find(
-          (r: any) => r.Variable === key
+          (r: any) => r.Variable === key,
         )?.Value;
         return v === "Standard" || v === "Optional";
       };
@@ -76,7 +76,8 @@ export async function POST(req: NextRequest) {
     if (listingPrice && otdPrice) {
       // Check for both possible field names
       const salesTaxRate = vehicleData.salesTaxRate || vehicleData.taxes || 0;
-      const regFee = vehicleData.registrationFee || vehicleData.registrationFees || 0;
+      const regFee =
+        vehicleData.registrationFee || vehicleData.registrationFees || 0;
 
       // If salesTaxRate is > 1, it's already a dollar amount
       if (salesTaxRate > 1) {
@@ -146,7 +147,7 @@ export async function POST(req: NextRequest) {
 
         fuelType:
           vehicleData.vinDecodedRaw?.find(
-            (r: any) => r.Variable === "Fuel Type - Primary"
+            (r: any) => r.Variable === "Fuel Type - Primary",
           )?.Value || null,
 
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
@@ -181,7 +182,7 @@ export async function POST(req: NextRequest) {
     if (vehicleData.photos && vehicleData.photos.length > 0) {
       try {
         console.log(
-          `Converting ${vehicleData.photos.length} base64 images to Files...`
+          `Converting ${vehicleData.photos.length} base64 images to Files...`,
         );
 
         const photoFiles: File[] = vehicleData.photos
@@ -202,7 +203,7 @@ export async function POST(req: NextRequest) {
           const uploadedUrls = await uploadMultiplePhotos(
             photoFiles,
             user.id.toString(),
-            listing.id.toString()
+            listing.id.toString(),
           );
           photoUrls = uploadedUrls;
           console.log("Photos uploaded successfully:", photoUrls);
@@ -235,7 +236,7 @@ export async function POST(req: NextRequest) {
         error: "Failed to create dealer listing",
         details: err instanceof Error ? err.message : String(err),
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

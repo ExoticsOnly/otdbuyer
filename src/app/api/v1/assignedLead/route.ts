@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getAuthContext, checkRole, ROLES } from "@/lib/auth";
 
 export async function PUT(req: NextRequest) {
@@ -18,7 +18,7 @@ export async function PUT(req: NextRequest) {
     if (!leadData.hasOwnProperty("id")) {
       return NextResponse.json(
         { message: "Missing required data for updating lead." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 

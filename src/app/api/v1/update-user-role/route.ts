@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 
 const SECRET = process.env.SECRET || "your-secret-key";
 
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     if (!email || !role) {
       return NextResponse.json(
         { message: "Bad request - email and role required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     if (!validRoles.includes(role.toUpperCase())) {
       return NextResponse.json(
         { message: `Invalid role. Must be one of: ${validRoles.join(", ")}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -31,10 +31,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!existingUser) {
-      return NextResponse.json(
-        { message: "User not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "User not found" }, { status: 404 });
     }
 
     // Update user role
@@ -51,7 +48,7 @@ export async function POST(req: NextRequest) {
         role: updatedUser.role,
       },
       SECRET,
-      { expiresIn: "24h" }
+      { expiresIn: "24h" },
     );
 
     // Create response with updated user data
@@ -77,7 +74,7 @@ export async function POST(req: NextRequest) {
     console.error("Update role error:", err);
     return NextResponse.json(
       { message: err instanceof Error ? err.message : "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

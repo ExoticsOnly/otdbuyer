@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     if (!listingId) {
       return NextResponse.json(
         { error: "Listing ID is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -34,12 +34,12 @@ export async function POST(req: NextRequest) {
     // ✅ Only allow USER role to cancel subscriptions
     if (context.role !== "USER") {
       return NextResponse.json(
-        { 
-          success: true, 
+        {
+          success: true,
           message: "No subscription to cancel (dealer listing)",
-          skippedStripe: true 
+          skippedStripe: true,
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
@@ -47,14 +47,14 @@ export async function POST(req: NextRequest) {
     if (listing.userId !== context.id) {
       return NextResponse.json(
         { error: "Unauthorized to cancel this subscription" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
     // If no subscription found, skip Stripe operation
     if (!listing.subscriptionId) {
       console.log(`No subscription found for listing ${listingId}`);
-      
+
       await prisma.carListing.update({
         where: { id: listingId },
         data: {
@@ -68,13 +68,13 @@ export async function POST(req: NextRequest) {
           message: "Listing updated (no subscription found)",
           skippedStripe: true,
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
     // ✅ Cancel the subscription immediately
     const subscription = await stripe.subscriptions.cancel(
-      listing.subscriptionId
+      listing.subscriptionId,
     );
 
     // Update listing in database
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
           status: subscription.status,
         },
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     console.error("Subscription cancellation error:", error);
@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
         error: "Failed to cancel subscription",
         message: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -1,6 +1,6 @@
 // app/api/listings/private/create/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { uploadMultiplePhotos } from "@/lib/s3-helpers";
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
 
         if (checkoutSession.subscription) {
           const subscription = await stripe.subscriptions.retrieve(
-            checkoutSession.subscription as string
+            checkoutSession.subscription as string,
           );
 
           subscriptionId = subscription.id;
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (vehicleData.vinDecodedRaw && Array.isArray(vehicleData.vinDecodedRaw)) {
       const isOn = (key: string) => {
         const v = vehicleData.vinDecodedRaw.find(
-          (r: any) => r.Variable === key
+          (r: any) => r.Variable === key,
         )?.Value;
         return v === "Standard" || v === "Optional";
       };
@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
     let registrationFees: number | null = null;
 
     if (finalOtdPrice && listingPrice) {
-      const salesTaxRate = vehicleData.taxes || 0.00;
+      const salesTaxRate = vehicleData.taxes || 0.0;
       const regFee = vehicleData.registrationFees || 0;
 
       taxes = Math.round(listingPrice * salesTaxRate);
@@ -198,14 +198,14 @@ export async function POST(req: NextRequest) {
 
         listingPrice: listingPrice,
         otdPrice: finalOtdPrice,
-        
+
         // Save taxes and registration fees
         taxes: taxes,
         registrationFees: registrationFees,
 
         fuelType:
           vehicleData.vinDecodedRaw?.find(
-            (r: any) => r.Variable === "Fuel Type - Primary"
+            (r: any) => r.Variable === "Fuel Type - Primary",
           )?.Value || null,
 
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
@@ -232,7 +232,7 @@ export async function POST(req: NextRequest) {
     if (vehicleData.photos && vehicleData.photos.length > 0) {
       try {
         console.log(
-          `Converting ${vehicleData.photos.length} base64 images to Files...`
+          `Converting ${vehicleData.photos.length} base64 images to Files...`,
         );
 
         const photoFiles: File[] = vehicleData.photos
@@ -253,7 +253,7 @@ export async function POST(req: NextRequest) {
           const uploadedUrls = await uploadMultiplePhotos(
             photoFiles,
             user.id.toString(),
-            listing.id.toString()
+            listing.id.toString(),
           );
           photoUrls = uploadedUrls;
           console.log("Photos uploaded successfully:", photoUrls);
@@ -291,7 +291,7 @@ export async function POST(req: NextRequest) {
         error: "Failed to create listing",
         details: err instanceof Error ? err.message : String(err),
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -89,6 +89,7 @@ interface ICardWithDistance extends ICard {
 async function getCoordinatesFromZip(zipCode: string): Promise<{ lat: number; lon: number } | null> {
   try {
     const response = await fetch(`https://api.zippopotam.us/us/${zipCode}`);
+    console.log("the resopnse", response);
     if (!response.ok) return null;
 
     const data = await response.json();

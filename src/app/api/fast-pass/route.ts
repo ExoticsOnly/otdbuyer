@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { uploadToS3 } from "@/lib/s3";
 import { getAuthContext } from "@/lib/auth";
 
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     if (!listingId) {
       return NextResponse.json(
         { error: "listingId is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     const selectedTime = String(formData.get("selectedTime") || "");
     const paymentMethod = String(formData.get("paymentMethod") || "cash");
     const hasPreapprovedCheck = String(
-      formData.get("hasPreapprovedCheck") || "no"
+      formData.get("hasPreapprovedCheck") || "no",
     );
     const hasCosigner = String(formData.get("hasCosigner") || "no");
     const cosignerName = String(formData.get("cosignerName") || "");
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     const cosignerPhone = String(formData.get("cosignerPhone") || "");
     const cosignerAddress = String(formData.get("cosignerAddress") || "");
     const hasExistingInsurance = String(
-      formData.get("hasExistingInsurance") || "no"
+      formData.get("hasExistingInsurance") || "no",
     );
 
     const note = String(formData.get("note") || "");
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     if (!listing.companyId && !listing.userId) {
       return NextResponse.json(
         { error: "Listing must have either companyId or userId" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       kind: "users" | "companies",
       ownerId: string | number,
       licenseType: string,
-      file: File
+      file: File,
     ) => {
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
       if (kind === "users") {
@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
         ownerKind,
         ownerId,
         "cosigner_license",
-        cosignerIdFile
+        cosignerIdFile,
       );
       const uploadRes = await uploadToS3({
         Bucket: BUCKET_NAME,
@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
         ownerKind,
         ownerId,
         "insurance_card",
-        insuranceCardFile
+        insuranceCardFile,
       );
       const uploadRes = await uploadToS3({
         Bucket: BUCKET_NAME,
@@ -194,7 +194,7 @@ export async function POST(request: NextRequest) {
           listingId: listing.id,
           companyId: listing.companyId ?? null,
           userId: listing.userId ?? null,
-          
+
           buyerUserId: buyerUser?.id ?? null,
         },
       });
@@ -228,13 +228,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { success: true, leadId: result.lead.id, fastPassId: result.fastPass.id },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
     console.error("Error creating fast pass lead:", error);
     return NextResponse.json(
       { error: "Failed to create fast pass lead" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

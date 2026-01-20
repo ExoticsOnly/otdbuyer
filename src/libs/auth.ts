@@ -1,5 +1,5 @@
 // libs/auth.ts
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { type NextAuthOptions, DefaultSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";

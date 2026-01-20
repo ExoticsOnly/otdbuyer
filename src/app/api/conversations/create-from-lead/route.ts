@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { getAuthContext } from '@/lib/auth';
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getAuthContext } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
     const authContext = await getAuthContext(request);
-    
+
     if (!authContext.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -19,21 +19,21 @@ export async function POST(request: NextRequest) {
         userId: authContext.id,
         year: year ? Number(year) : undefined,
         make,
-        model
+        model,
       },
-      orderBy: { dateAdded: 'desc' }
+      orderBy: { dateAdded: "desc" },
     });
 
     if (!listing) {
       return NextResponse.json(
-        { error: 'No matching vehicle listing found' },
-        { status: 404 }
+        { error: "No matching vehicle listing found" },
+        { status: 404 },
       );
     }
 
     // Find or create user for the lead
     let leadUser = await prisma.user.findUnique({
-      where: { email: leadEmail }
+      where: { email: leadEmail },
     });
 
     if (!leadUser) {
@@ -41,8 +41,8 @@ export async function POST(request: NextRequest) {
         data: {
           email: leadEmail,
           name: leadName,
-          role: "USER"
-        }
+          role: "USER",
+        },
       });
     }
 
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       where: {
         listingId: listing.id,
         buyerId: leadUser.id,
-        dealerId: authContext.id
+        dealerId: authContext.id,
       },
       include: {
         listing: {
@@ -61,22 +61,22 @@ export async function POST(request: NextRequest) {
             model: true,
             year: true,
             thumbnail: true,
-            otdPrice: true
-          }
+            otdPrice: true,
+          },
         },
         buyer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         dealer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         messages: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: { createdAt: "asc" },
           include: {
             sender: {
-              select: { id: true, name: true, email: true, image: true }
-            }
-          }
+              select: { id: true, name: true, email: true, image: true },
+            },
+          },
         },
         _count: {
           select: {
@@ -84,13 +84,13 @@ export async function POST(request: NextRequest) {
               where: {
                 isRead: false,
                 senderId: {
-                  not: authContext.id
-                }
-              }
-            }
-          }
-        }
-      }
+                  not: authContext.id,
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (existingConversation) {
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
       data: {
         listingId: listing.id,
         buyerId: leadUser.id,
-        dealerId: authContext.id
+        dealerId: authContext.id,
       },
       include: {
         listing: {
@@ -112,22 +112,22 @@ export async function POST(request: NextRequest) {
             model: true,
             year: true,
             thumbnail: true,
-            otdPrice: true
-          }
+            otdPrice: true,
+          },
         },
         buyer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         dealer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         messages: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: { createdAt: "asc" },
           include: {
             sender: {
-              select: { id: true, name: true, email: true, image: true }
-            }
-          }
+              select: { id: true, name: true, email: true, image: true },
+            },
+          },
         },
         _count: {
           select: {
@@ -135,21 +135,21 @@ export async function POST(request: NextRequest) {
               where: {
                 isRead: false,
                 senderId: {
-                  not: authContext.id
-                }
-              }
-            }
-          }
-        }
-      }
+                  not: authContext.id,
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     return NextResponse.json(newConversation);
   } catch (error: any) {
-    console.error('Error creating conversation from lead:', error);
+    console.error("Error creating conversation from lead:", error);
     return NextResponse.json(
-      { error: error.message || 'Failed to create conversation' },
-      { status: 500 }
+      { error: error.message || "Failed to create conversation" },
+      { status: 500 },
     );
   }
 }

@@ -1,7 +1,7 @@
 // app/actions/createListing.ts
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { uploadMultiplePhotos } from "@/lib/s3-helpers";
@@ -38,7 +38,7 @@ export async function createListingAction(formData: FormData) {
     if (vehicleData.vinDecodedRaw && Array.isArray(vehicleData.vinDecodedRaw)) {
       const isOn = (key: string) => {
         const v = vehicleData.vinDecodedRaw.find(
-          (r: any) => r.Variable === key
+          (r: any) => r.Variable === key,
         )?.Value;
         return v === "Standard" || v === "Optional";
       };
@@ -104,7 +104,7 @@ export async function createListingAction(formData: FormData) {
           : null,
         fuelType:
           vehicleData.vinDecodedRaw?.find(
-            (r: any) => r.Variable === "Fuel Type - Primary"
+            (r: any) => r.Variable === "Fuel Type - Primary",
           )?.Value || null,
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
         daysListed: 0,
@@ -137,7 +137,7 @@ export async function createListingAction(formData: FormData) {
         const uploadedUrls = await uploadMultiplePhotos(
           photoFiles,
           user.id.toString(),
-          listing.id.toString()
+          listing.id.toString(),
         );
         photoUrls = uploadedUrls;
         console.log("Photos uploaded successfully:", photoUrls);

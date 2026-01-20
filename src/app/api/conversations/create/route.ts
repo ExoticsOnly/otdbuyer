@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { getAuthContext } from '@/lib/auth';
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getAuthContext } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
     const authContext = await getAuthContext(request);
-    
+
     if (!authContext.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -15,8 +15,8 @@ export async function POST(request: NextRequest) {
 
     if (!listingId) {
       return NextResponse.json(
-        { error: 'Listing ID is required' },
-        { status: 400 }
+        { error: "Listing ID is required" },
+        { status: 400 },
       );
     }
 
@@ -37,25 +37,22 @@ export async function POST(request: NextRequest) {
             Users: {
               select: {
                 id: true,
-                role: true
+                role: true,
               },
               where: {
                 role: {
-                  in: ['DEALER', 'ADMIN']
-                }
+                  in: ["DEALER", "ADMIN"],
+                },
               },
-              take: 1
-            }
-          }
-        }
-      }
+              take: 1,
+            },
+          },
+        },
+      },
     });
 
     if (!listing) {
-      return NextResponse.json(
-        { error: 'Listing not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Listing not found" }, { status: 404 });
     }
 
     // Determine the dealer/seller ID
@@ -63,14 +60,18 @@ export async function POST(request: NextRequest) {
 
     if (listing.userId) {
       sellerId = listing.userId;
-    } else if (listing.companyId && listing.Company?.Users && listing.Company.Users.length > 0) {
+    } else if (
+      listing.companyId &&
+      listing.Company?.Users &&
+      listing.Company.Users.length > 0
+    ) {
       sellerId = listing.Company.Users[0].id;
     }
 
     if (!sellerId) {
       return NextResponse.json(
-        { error: 'Could not determine listing owner/dealer' },
-        { status: 400 }
+        { error: "Could not determine listing owner/dealer" },
+        { status: 400 },
       );
     }
 
@@ -82,11 +83,11 @@ export async function POST(request: NextRequest) {
       if (leadId) {
         const lead = await prisma.leads.findUnique({
           where: { id: Number(leadId) },
-          select: { 
-            buyerUserId: true, 
-            email: true, 
-            name: true 
-          }
+          select: {
+            buyerUserId: true,
+            email: true,
+            name: true,
+          },
         });
 
         if (lead?.buyerUserId) {
@@ -95,44 +96,44 @@ export async function POST(request: NextRequest) {
           const leadUser = await prisma.user.upsert({
             where: { email: lead.email },
             update: {
-              name: lead.name
+              name: lead.name,
             },
             create: {
               email: lead.email,
               name: lead.name,
-              role: "USER"
-            }
+              role: "USER",
+            },
           });
-          
+
           await prisma.leads.update({
             where: { id: Number(leadId) },
-            data: { buyerUserId: leadUser.id }
+            data: { buyerUserId: leadUser.id },
           });
-          
+
           buyerId = leadUser.id;
         } else {
           return NextResponse.json(
-            { error: 'Could not determine buyer from lead' },
-            { status: 400 }
+            { error: "Could not determine buyer from lead" },
+            { status: 400 },
           );
         }
       } else if (leadEmail && leadName) {
         const leadUser = await prisma.user.upsert({
           where: { email: leadEmail },
           update: {
-            name: leadName
+            name: leadName,
           },
           create: {
             email: leadEmail,
             name: leadName,
-            role: "USER"
-          }
+            role: "USER",
+          },
         });
         buyerId = leadUser.id;
       } else {
         return NextResponse.json(
-          { error: 'Lead information is required' },
-          { status: 400 }
+          { error: "Lead information is required" },
+          { status: 400 },
         );
       }
     } else {
@@ -142,8 +143,8 @@ export async function POST(request: NextRequest) {
 
     if (!buyerId || !sellerId) {
       return NextResponse.json(
-        { error: 'Invalid buyer or seller ID' },
-        { status: 400 }
+        { error: "Invalid buyer or seller ID" },
+        { status: 400 },
       );
     }
 
@@ -152,7 +153,7 @@ export async function POST(request: NextRequest) {
       where: {
         listingId: listing.id,
         buyerId,
-        dealerId: sellerId
+        dealerId: sellerId,
       },
       include: {
         listing: {
@@ -162,22 +163,22 @@ export async function POST(request: NextRequest) {
             model: true,
             year: true,
             thumbnail: true,
-            otdPrice: true
-          }
+            otdPrice: true,
+          },
         },
         buyer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         dealer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         messages: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: { createdAt: "asc" },
           include: {
             sender: {
-              select: { id: true, name: true, email: true, image: true }
-            }
-          }
+              select: { id: true, name: true, email: true, image: true },
+            },
+          },
         },
         _count: {
           select: {
@@ -185,13 +186,13 @@ export async function POST(request: NextRequest) {
               where: {
                 isRead: false,
                 senderId: {
-                  not: authContext.id
-                }
-              }
-            }
-          }
-        }
-      }
+                  not: authContext.id,
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (existingConversation) {
@@ -203,7 +204,7 @@ export async function POST(request: NextRequest) {
       data: {
         listingId: listing.id,
         buyerId,
-        dealerId: sellerId
+        dealerId: sellerId,
       },
       include: {
         listing: {
@@ -213,22 +214,22 @@ export async function POST(request: NextRequest) {
             model: true,
             year: true,
             thumbnail: true,
-            otdPrice: true
-          }
+            otdPrice: true,
+          },
         },
         buyer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         dealer: {
-          select: { id: true, name: true, email: true, image: true }
+          select: { id: true, name: true, email: true, image: true },
         },
         messages: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: { createdAt: "asc" },
           include: {
             sender: {
-              select: { id: true, name: true, email: true, image: true }
-            }
-          }
+              select: { id: true, name: true, email: true, image: true },
+            },
+          },
         },
         _count: {
           select: {
@@ -236,40 +237,40 @@ export async function POST(request: NextRequest) {
               where: {
                 isRead: false,
                 senderId: {
-                  not: authContext.id
-                }
-              }
-            }
-          }
-        }
-      }
+                  not: authContext.id,
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     // Update lead status to indicate conversation started
     if (leadId) {
       await prisma.leads.update({
         where: { id: Number(leadId) },
-        data: { 
-          status: 'CONTACTED',
-          updatedAt: new Date()
-        }
+        data: {
+          status: "CONTACTED",
+          updatedAt: new Date(),
+        },
       });
     }
 
     return NextResponse.json(newConversation);
   } catch (error: any) {
-    console.error('Error creating conversation:', error);
-    
-    const errorMessage = error.message || 'Failed to create conversation';
-    const errorDetails = error.meta ? JSON.stringify(error.meta) : '';
-    
+    console.error("Error creating conversation:", error);
+
+    const errorMessage = error.message || "Failed to create conversation";
+    const errorDetails = error.meta ? JSON.stringify(error.meta) : "";
+
     return NextResponse.json(
-      { 
+      {
         error: errorMessage,
         details: errorDetails,
-        stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+        stack: process.env.NODE_ENV === "development" ? error.stack : undefined,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

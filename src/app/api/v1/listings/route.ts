@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth";
 export const dynamic = "force-dynamic";
-
 
 export async function GET(req: NextRequest) {
   try {
@@ -21,7 +20,7 @@ export async function GET(req: NextRequest) {
     if (isNaN(currentPage) || currentPage < 1) {
       return NextResponse.json(
         { error: "Invalid page number" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -44,11 +43,11 @@ export async function GET(req: NextRequest) {
           const parsedKeys = JSON.parse(searchKeys);
           if (Array.isArray(parsedKeys) && parsedKeys.length > 0) {
             // Filter out any non-string keys to handle legacy/stale state
-            keysToSearch = parsedKeys.filter(k => typeof k === 'string');
-            
+            keysToSearch = parsedKeys.filter((k) => typeof k === "string");
+
             // If filtering resulted in empty array, revert to default
             if (keysToSearch.length === 0) {
-               keysToSearch = ["make", "model", "vin"];
+              keysToSearch = ["make", "model", "vin"];
             }
           }
         } catch (e) {
@@ -60,21 +59,23 @@ export async function GET(req: NextRequest) {
         // Handle numeric fields if necessary, but for now assuming string search
         // If key is 'year' or 'stock', we might need special handling if they are Int in DB
         // But 'contains' only works on strings. For Ints, we'd need 'equals' with parsed int.
-        if (key === 'year' || key === 'stock') {
-           const numVal = parseInt(search);
-           if (!isNaN(numVal)) {
-             return { [key]: { equals: numVal } };
-           }
-           return {}; // Invalid number for numeric field, ignore
+        if (key === "year" || key === "stock") {
+          const numVal = parseInt(search);
+          if (!isNaN(numVal)) {
+            return { [key]: { equals: numVal } };
+          }
+          return {}; // Invalid number for numeric field, ignore
         }
         return { [key]: { contains: search, mode: "insensitive" } };
       });
-      
+
       // Filter out empty objects from numeric parsing failures
-      queryFilters[searchType] = queryFilters[searchType].filter((obj: any) => Object.keys(obj).length > 0);
-      
+      queryFilters[searchType] = queryFilters[searchType].filter(
+        (obj: any) => Object.keys(obj).length > 0,
+      );
+
       if (queryFilters[searchType].length === 0) {
-          delete queryFilters[searchType]; // No valid filters
+        delete queryFilters[searchType]; // No valid filters
       }
     }
 

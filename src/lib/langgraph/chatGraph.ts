@@ -1,6 +1,6 @@
 // lib/langgraph/chatGraph.ts
 import { Annotation, StateGraph, END } from "@langchain/langgraph";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import type { QuestionId } from "@/app/api/chat/types";
 import { z } from "zod";
 
@@ -19,7 +19,7 @@ export const ChatState = Annotation.Root({
   answers: {
     value: (
       x: Partial<Record<QuestionId, string>>,
-      y: Partial<Record<QuestionId, string>>
+      y: Partial<Record<QuestionId, string>>,
     ) => ({
       ...x,
       ...y,
@@ -62,14 +62,13 @@ const UserPayloadSchema = z.union([
   }),
 ]);
 
-
 type ParsedForward = z.infer<typeof UserPayloadSchema> & {
   questionId?: QuestionId;
 };
 
 // ---- Node 1: ingest user, update answers and lastQuestionId (for debugging) ----
 async function ingestUser(
-  state: ChatStateType
+  state: ChatStateType,
 ): Promise<Partial<ChatStateType>> {
   const raw = state.lastUserText;
   const updatedAnswers: Partial<Record<QuestionId, string>> = {
@@ -100,7 +99,7 @@ async function ingestUser(
 
 // ---- Node 2: final step → fetch cars + recommendations ----
 async function fetchAndBuildRecommendations(
-  state: ChatStateType
+  state: ChatStateType,
 ): Promise<Partial<ChatStateType>> {
   // When last message was "usage", ingestUser will set lastQuestionId to "usage"
   if (state.lastQuestionId !== "usage") {
@@ -117,7 +116,8 @@ async function fetchAndBuildRecommendations(
   }
   if (answers["mileage"]) {
     const m = answers["mileage"];
-    if (m === "<10k miles - almost new with minimal mileage.") where.mileage = { lte: 10000 };
+    if (m === "<10k miles - almost new with minimal mileage.")
+      where.mileage = { lte: 10000 };
     else if (m === "10k - 50k miles - Lightly used, well maintained.")
       where.mileage = { gte: 10001, lte: 50000 };
     else if (m === "50k - 100k miles - Affordable with moderate usage.")
@@ -180,7 +180,7 @@ async function fetchAndBuildRecommendations(
 
 // ---- Node 3: compute NEXT question based ONLY on the last turn ----
 async function computeNextQuestion(
-  state: ChatStateType
+  state: ChatStateType,
 ): Promise<Partial<ChatStateType>> {
   if (state.assistantJson) return {}; // recommendations already set
 
@@ -196,16 +196,16 @@ async function computeNextQuestion(
     lastQ = null;
   }
 
-const order: QuestionId[] = [
-  "car-type",
-  "fuel-type",
-  "condition",
-  "mileage",
-  "brand-category",
-  "brand",
-  "usage-intent", // ask this before final usage
-  "usage",
-];
+  const order: QuestionId[] = [
+    "car-type",
+    "fuel-type",
+    "condition",
+    "mileage",
+    "brand-category",
+    "brand",
+    "usage-intent", // ask this before final usage
+    "usage",
+  ];
 
   const answers = state.answers as Partial<Record<QuestionId, string>>;
 
@@ -222,12 +222,18 @@ const order: QuestionId[] = [
   // if everything is answered, do nothing (maybeFetchRecs will handle recs)
   if (!nextId) return {};
 
-
   const questionMap: Record<QuestionId, { question: string; options: any[] }> =
     {
       "car-type": {
         question: "What type of car are you looking for?",
-        options: ["Sedan", "SUV", "Hatchback", "Coupe", "Truck", "No Preference"],
+        options: [
+          "Sedan",
+          "SUV",
+          "Hatchback",
+          "Coupe",
+          "Truck",
+          "No Preference",
+        ],
       },
       "fuel-type": {
         question: "What fuel type do you prefer?",

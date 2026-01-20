@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
     const authContext = await getAuthContext(request);
     const body = await request.json();
-    
+
     const {
       name,
       email,
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     if (!name || !email || !phone) {
       return NextResponse.json(
         { error: "Name, email, and phone are required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     if (!finalCompanyId && !finalUserId) {
       return NextResponse.json(
         { error: "Listing must have either companyId or userId" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
         listingId: listingId ? parseInt(listingId) : null,
         companyId: finalCompanyId,
         userId: finalUserId,
-        
+
         // NEW: Set buyer user ID
         buyerUserId: buyerUser?.id ?? null,
       },
@@ -105,13 +105,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { success: true, leadId: lead.id },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
     console.error("Error creating lead:", error);
     return NextResponse.json(
       { error: "Failed to create lead" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

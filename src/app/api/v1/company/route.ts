@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { uploadToS3 } from "@/lib/s3";
 import { getAuthContext } from "@/lib/auth";
 import jwt from "jsonwebtoken";
@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     if (!session?.user?.email) {
       return NextResponse.json(
         { message: "Unauthorized. Please sign in." },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     if (!existingUser) {
       return NextResponse.json(
         { message: "User not found. Please sign up first." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       if (!existingCompany) {
         return NextResponse.json(
           { message: "Company not found for this user." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
           company: existingCompany,
           message: "Company already exists.",
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json(
         { success: true, company, message: "Company created successfully" },
-        { status: 201 } // (optional) keep as 200 if you prefer
+        { status: 201 }, // (optional) keep as 200 if you prefer
       );
     }
 
@@ -132,19 +132,16 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       { success: true, company, message: "Company created successfully" },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (err) {
     console.error("Company creation error:", err);
     return NextResponse.json(
       { message: err instanceof Error ? err.message : "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
-
-
-
 
 export async function GET(req: NextRequest) {
   try {
@@ -153,7 +150,7 @@ export async function GET(req: NextRequest) {
     if (!context.companyId) {
       return NextResponse.json(
         { message: "No company associated with this user" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -166,7 +163,7 @@ export async function GET(req: NextRequest) {
     console.error(err);
     return NextResponse.json(
       { message: err instanceof Error ? err.message : err },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -178,7 +175,7 @@ export async function PUT(req: NextRequest) {
     if (!context.companyId) {
       return NextResponse.json(
         { message: "No company associated with this user" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -253,7 +250,7 @@ export async function PUT(req: NextRequest) {
     console.error(err);
     return NextResponse.json(
       { message: err instanceof Error ? err.message : err },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

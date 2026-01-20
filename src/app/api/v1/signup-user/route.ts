@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 
 const SECRET = process.env.SECRET || "your-secret-key";
 
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     if (!email || !password) {
       return NextResponse.json(
         { message: "Bad request - email and password required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
         role: "DEALER",
       },
       SECRET,
-      { expiresIn: "24h" }
+      { expiresIn: "24h" },
     );
 
     // Create response with user data
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     console.error("Signup error:", err);
     return NextResponse.json(
       { message: err instanceof Error ? err.message : "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

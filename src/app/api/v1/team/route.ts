@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getAuthContext, checkRole, ROLES } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     if (!checkRole(context, [ROLES.ADMIN])) {
       return NextResponse.json(
         { message: "Unauthorized - missing permissions" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     if (!email || !name || !role) {
       return NextResponse.json(
         { message: "Missing data from request" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
     if (existingUser) {
       return NextResponse.json(
         { message: "Email already in use" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -124,7 +124,7 @@ export async function PUT(req: NextRequest) {
     ) {
       return NextResponse.json(
         { message: "You do not have permissions to edit other users" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -164,7 +164,7 @@ export async function DELETE(req: NextRequest) {
     if (!checkRole(context, [ROLES.ADMIN])) {
       return NextResponse.json(
         { message: "Unauthorized - missing permissions" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 

@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { getAuthContext } from '@/lib/auth';
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getAuthContext } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
     const authContext = await getAuthContext(request);
-    
+
     if (!authContext.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -15,8 +15,8 @@ export async function POST(request: NextRequest) {
 
     if (!conversationId || !content?.trim()) {
       return NextResponse.json(
-        { error: 'Conversation ID and content are required' },
-        { status: 400 }
+        { error: "Conversation ID and content are required" },
+        { status: 400 },
       );
     }
 
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
         conversationId,
         senderId: authContext.id,
         content: content.trim(),
-        isRead: false // Explicitly set as unread
+        isRead: false, // Explicitly set as unread
       },
       include: {
         sender: {
@@ -34,24 +34,24 @@ export async function POST(request: NextRequest) {
             id: true,
             name: true,
             email: true,
-            image: true
-          }
-        }
-      }
+            image: true,
+          },
+        },
+      },
     });
 
     // Update conversation's updatedAt
     await prisma.conversation.update({
       where: { id: conversationId },
-      data: { updatedAt: new Date() }
+      data: { updatedAt: new Date() },
     });
 
     return NextResponse.json(message);
   } catch (error: any) {
-    console.error('Error sending message:', error);
+    console.error("Error sending message:", error);
     return NextResponse.json(
-      { error: 'Failed to send message' },
-      { status: 500 }
+      { error: "Failed to send message" },
+      { status: 500 },
     );
   }
 }

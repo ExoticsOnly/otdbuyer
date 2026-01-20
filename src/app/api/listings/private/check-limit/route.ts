@@ -1,11 +1,10 @@
 // app/api/listings/check-limit/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 
 export const dynamic = "force-dynamic";
-
 
 export async function GET(req: NextRequest) {
   try {
@@ -38,7 +37,7 @@ export async function GET(req: NextRequest) {
     const listingCount = await prisma.carListing.count({
       where: {
         userId: user.id,
-        status: "published"
+        status: "published",
       },
     });
 
@@ -62,7 +61,7 @@ export async function GET(req: NextRequest) {
         error: "Failed to check listing limit",
         details: error instanceof Error ? error.message : String(error),
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

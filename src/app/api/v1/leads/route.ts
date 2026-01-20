@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -15,12 +15,17 @@ export async function GET(req: NextRequest) {
     const searchKeysParam = searchParams.get("searchKeys");
     const sortBy = searchParams.get("sortBy");
 
-    console.log('🔍 Leads API - Received:', { page, pageSize, search, searchKeysParam });
+    console.log("🔍 Leads API - Received:", {
+      page,
+      pageSize,
+      search,
+      searchKeysParam,
+    });
 
     if (isNaN(page) || page < 1) {
       return NextResponse.json(
         { error: "Invalid page number" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -53,25 +58,45 @@ export async function GET(req: NextRequest) {
       const searchTerm = search.trim();
 
       // Parse searchKeys or use defaults
-      let searchKeys = ['name', 'email', 'phone', 'year', 'make', 'model', 'status', 'priority'];
+      let searchKeys = [
+        "name",
+        "email",
+        "phone",
+        "year",
+        "make",
+        "model",
+        "status",
+        "priority",
+      ];
       if (searchKeysParam) {
-        searchKeys = searchKeysParam.split(',').map(k => k.trim()).filter(Boolean);
+        searchKeys = searchKeysParam
+          .split(",")
+          .map((k) => k.trim())
+          .filter(Boolean);
       }
 
       const searchConditions: any[] = [];
 
       // ✅ Define which fields are strings vs integers
-      const stringFields = ['name', 'email', 'phone', 'make', 'model', 'status', 'priority'];
-      const intFields = ['year'];
+      const stringFields = [
+        "name",
+        "email",
+        "phone",
+        "make",
+        "model",
+        "status",
+        "priority",
+      ];
+      const intFields = ["year"];
 
       searchKeys.forEach((key) => {
-        if (key === 'assignedTo') {
+        if (key === "assignedTo") {
           // ✅ Search in User relation
           searchConditions.push({
             User: {
               name: {
                 contains: searchTerm,
-                mode: 'insensitive' as const,
+                mode: "insensitive" as const,
               },
             },
           });
@@ -80,7 +105,7 @@ export async function GET(req: NextRequest) {
           searchConditions.push({
             [key]: {
               contains: searchTerm,
-              mode: 'insensitive' as const,
+              mode: "insensitive" as const,
             },
           });
         } else if (intFields.includes(key)) {
@@ -100,16 +125,18 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    console.log('🔍 Where clause:', JSON.stringify(queryFilters, null, 2));
+    console.log("🔍 Where clause:", JSON.stringify(queryFilters, null, 2));
 
     // ✅ Parse sortBy - handle both JSON format and sortBy_ params
     let orderBy: any = { createdAt: "desc" };
 
-    const sortByKeys = Array.from(searchParams.keys()).filter(k => k.startsWith('sortBy_'));
+    const sortByKeys = Array.from(searchParams.keys()).filter((k) =>
+      k.startsWith("sortBy_"),
+    );
     if (sortByKeys.length > 0) {
       orderBy = {};
-      sortByKeys.forEach(key => {
-        const field = key.replace('sortBy_', '');
+      sortByKeys.forEach((key) => {
+        const field = key.replace("sortBy_", "");
         const value = searchParams.get(key);
         if (value) {
           orderBy[field] = value;
@@ -126,7 +153,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    console.log('🔍 Order by:', orderBy);
+    console.log("🔍 Order by:", orderBy);
 
     const [leads, totalCount] = await prisma.$transaction([
       prisma.leads.findMany({
@@ -158,7 +185,8 @@ export async function GET(req: NextRequest) {
               role: true,
             },
           },
-          BuyerUser: { // NEW
+          BuyerUser: {
+            // NEW
             select: {
               id: true,
               name: true,
@@ -168,9 +196,9 @@ export async function GET(req: NextRequest) {
           },
           CarListing: {
             select: {
-              id: true
-            }
-          }
+              id: true,
+            },
+          },
         },
 
         skip: (currentPage - 1) * size,
@@ -181,7 +209,14 @@ export async function GET(req: NextRequest) {
 
     const totalPages = Math.ceil(totalCount / size);
 
-    console.log('✅ Found:', leads.length, 'Total:', totalCount, 'Pages:', totalPages);
+    console.log(
+      "✅ Found:",
+      leads.length,
+      "Total:",
+      totalCount,
+      "Pages:",
+      totalPages,
+    );
 
     return NextResponse.json({
       currentPage,
@@ -191,7 +226,10 @@ export async function GET(req: NextRequest) {
       totalPages,
     });
   } catch (err) {
-    console.error("❌ Error in GET /api/leads:", err instanceof Error ? err.stack : err);
+    console.error(
+      "❌ Error in GET /api/leads:",
+      err instanceof Error ? err.stack : err,
+    );
     return NextResponse.json({ message: err }, { status: 500 });
   }
 }
