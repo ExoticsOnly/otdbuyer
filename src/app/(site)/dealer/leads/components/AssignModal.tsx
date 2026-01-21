@@ -25,6 +25,7 @@ import { formatDate } from "../../utils";
 import { putAssignedLead } from "../actions";
 import { setLeads } from "../../../../redux/leadsSlice";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
+import { DialogDescription } from "@radix-ui/react-dialog";
 
 const AssignModal = ({ row, setShowAssignModal, users }: any) => {
   const dispatch = useAppDispatch();
@@ -110,15 +111,17 @@ const onClick = async () => {
     <Dialog open={true} onOpenChange={setShowAssignModal}>
       <DialogContent className="max-w-[550px] p-0 dark:bg-[#282828] dark:border-[#424242] flex flex-col">
         <div className="flex flex-col h-full">
-          <DialogHeader className="flex-shrink-0 p-5 pb-3">
+          <DialogHeader className="flex-shrink-0 p-5 pb-3 flex flex-col gap-1">
             <DialogTitle className="font-satoshi font-bold text-xl leading-7 tracking-[-0.3px] text-[#2E2E2E] dark:text-white flex items-center gap-2">
               <UserPlus className="h-5 w-5 text-[#008CFF]" />
               Assign Lead
             </DialogTitle>
-            <p className="font-satoshi text-xs text-[#6B7280] dark:text-[#B1B1B1] mt-1">
+
+            <DialogDescription className="font-satoshi text-xs text-[#6B7280] dark:text-[#B1B1B1] m-0 leading-snug">
               Delegate this lead to a team member for further action.
-            </p>
+            </DialogDescription>
           </DialogHeader>
+
 
           {/* Scrollable Content Area */}
           <div className="flex-1 overflow-y-auto px-5">
@@ -233,7 +236,7 @@ const onClick = async () => {
                 </div>
 
                 {/* Note */}
-                <div className="flex flex-col gap-1.5">
+                {/* <div className="flex flex-col gap-1.5">
                   <Label 
                     htmlFor="note" 
                     className="font-satoshi font-medium text-xs text-[#424242] dark:text-[#B1B1B1]"
@@ -250,7 +253,7 @@ const onClick = async () => {
                     placeholder="Add any notes or instructions..."
                     className="text-sm bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white resize-none"
                   />
-                </div>
+                </div> */}
               </div>
             </div>
           </div>

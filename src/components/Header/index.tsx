@@ -6,6 +6,7 @@ import { useEffect, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Menu, Search, X, MapPin, Sparkles } from "lucide-react"; // Added Sparkles icon
+import Logo from "@/../public/assets/logo/logo.svg"
 
 import { Menu as MenuType } from "@/types/menu";
 import { menuData, privateSellerMenuData, dealerMenuData, salesPersonMenuData } from "./menuData";
@@ -104,16 +105,13 @@ const Header = (style: object) => {
 
           {/* Logo */}
           <Link href="/" className="flex items-center z-50 flex-shrink-0">
-            <Image
-              src={logo}
-              alt="Logo"
-              className="hidden h-6 sm:h-7 w-auto dark:block"
-            />
-            <Image
+            <Logo className="block h-6 sm:h-7 w-auto overflow-visible text-black dark:text-white" />
+
+            {/* <Image
               src={logoLight}
               alt="Logo"
               className="h-6 sm:h-7 w-auto dark:hidden"
-            />
+            /> */}
           </Link>
 
           <NavigationMenu className="hidden xl:flex">

@@ -193,16 +193,16 @@ const ScheduleModal = ({ row, setShowScheduleModal }: any) => {
     <Dialog open={true} onOpenChange={setShowScheduleModal}>
       <DialogContent className="max-w-[420px] max-h-[90vh] overflow-y-auto p-0 dark:bg-[#282828] dark:border-[#424242]">
         <div className="flex flex-col items-start p-4 pb-5 gap-4">
-          <DialogHeader className="flex flex-row justify-between items-start gap-4 w-full">
-            <div className="flex flex-col gap-0.5">
-              <DialogTitle className="font-satoshi font-bold text-lg leading-6 tracking-[-0.3px] text-[#2E2E2E] dark:text-white">
-                Schedule Follow-Up
-              </DialogTitle>
-              <DialogDescription className="font-satoshi font-normal text-xs leading-4 tracking-[-0.1px] text-[#2E2E2E] dark:text-[#B1B1B1] opacity-80">
-                Set a reminder to follow up with the lead at the right time.
-              </DialogDescription>
-            </div>
-          </DialogHeader>
+          <div className="flex flex-col gap-1 mt-2">
+            <DialogTitle className="m-0 leading-tight text-lg font-bold text-black dark:text-white">
+              Schedule Follow-Up
+            </DialogTitle>
+
+            <DialogDescription className="m-0 mt-0 leading-snug text-xs opacity-80">
+              Set a reminder to follow up with the lead at the right time.
+            </DialogDescription>
+          </div>
+
 
           <div className="space-y-2.5 w-full text-black">
             {/* Full Name (locked) */}
@@ -309,7 +309,7 @@ const ScheduleModal = ({ row, setShowScheduleModal }: any) => {
             </div>
 
             {/* Note */}
-            <div className="space-y-1">
+            {/* <div className="space-y-1">
               <Label htmlFor="note" className="text-xs dark:text-[#E5E7EB]">
                 Note
               </Label>
@@ -322,7 +322,7 @@ const ScheduleModal = ({ row, setShowScheduleModal }: any) => {
                 className="text-xs dark:bg-[#1a1a1a] dark:border-[#424242] dark:text-white dark:placeholder:text-[#737373] resize-none"
                 placeholder="Add any notes about this follow-up..."
               />
-            </div>
+            </div> */}
           </div>
 
           <DialogFooter className="w-full gap-0">
