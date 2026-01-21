@@ -21,7 +21,7 @@ export default function VehicleDetails({
     updateFormData,
     onNext,
     onBack,
-    isDealerFlow = false,
+    isDealerFlow = false, 
 }: Props) {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -31,6 +31,10 @@ export default function VehicleDetails({
     const [engine, setEngine] = useState(formData.engine || "");
     const [mileage, setMileage] = useState(formData.mileage || "");
 
+    // NEW
+    const [mpg, setMpg] = useState(formData.mpg || "");
+    const [condition, setCondition] = useState(formData.condition || "");
+
     useEffect(() => setMounted(true), []);
 
     useEffect(() => {
@@ -38,6 +42,11 @@ export default function VehicleDetails({
         if (!trim && formData.trim) setTrim(formData.trim);
         if (!style && formData.style) setStyle(formData.style);
         if (!engine && formData.engine) setEngine(formData.engine);
+
+        // NEW (keep in sync if user comes back)
+        if (!mileage && formData.mileage) setMileage(formData.mileage);
+        if (!mpg && formData.mpg) setMpg(formData.mpg);
+        if (!condition && formData.condition) setCondition(formData.condition);
     }, [formData]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const isDark = mounted && resolvedTheme === "dark";
@@ -52,13 +61,13 @@ export default function VehicleDetails({
     );
 
     const handleNext = () => {
-        updateFormData({ trim, style, engine, mileage });
+        updateFormData({ trim, style, engine, mileage, mpg, condition: condition as "New" | "Used" | undefined }); 
         onNext();
     };
 
     const inputClass = `w-full px-4 py-2 rounded-md font-normal text-sm leading-5 tracking-tight ${isDark
-            ? "bg-[#1C1C1E] text-white placeholder:text-[#636366] border border-[#38383A] focus:border-[#0A84FF] focus:outline-none"
-            : "bg-[#F9FAFB] text-[#424242] placeholder:text-[#737373] border border-[#E2E2E2] focus:border-[#008CFF] focus:outline-none"
+        ? "bg-[#1C1C1E] text-white placeholder:text-[#636366] border border-[#38383A] focus:border-[#0A84FF] focus:outline-none"
+        : "bg-[#F9FAFB] text-[#424242] placeholder:text-[#737373] border border-[#E2E2E2] focus:border-[#008CFF] focus:outline-none"
         }`;
 
     const labelClass = `font-medium text-sm leading-5 tracking-tight ${isDark ? "text-white" : "text-[#424242]"
@@ -69,16 +78,17 @@ export default function VehicleDetails({
 
     return (
         <div className="min-h-screen w-full flex items-start justify-center px-4 py-6 sm:px-6 sm:py-8">
-            {/* Outer container: full width on mobile, capped on desktop */}
             <div className="w-full max-w-[1400px] rounded-xl bg-white dark:bg-[#070708] p-4 sm:p-5">
-                {/* Layout: stack on mobile, side-by-side on lg+ */}
                 <div className="flex flex-col lg:flex-row justify-start items-stretch lg:items-start gap-4 sm:gap-6">
-                    {/* Sidebar */}
                     <div className="w-full lg:w-[280px] lg:flex-shrink-0">
-                        <ProgressSidebar currentStep={1} vehicleInfo={vehicleInfo} isDealerFlow={isDealerFlow} isGetInstantOfferFlow={formData.listingType === "instant_offer"} />
+                        <ProgressSidebar
+                            currentStep={1}
+                            vehicleInfo={vehicleInfo}
+                            isDealerFlow={isDealerFlow}
+                            isGetInstantOfferFlow={formData.listingType === "instant_offer"}
+                        />
                     </div>
 
-                    {/* Form panel */}
                     <div
                         className={`w-full flex flex-col items-start gap-6 border rounded-xl p-4 sm:p-6 ${isDark ? "border-[#38383A]" : "border-[#E2E2E2]"
                             }`}
@@ -92,7 +102,8 @@ export default function VehicleDetails({
                             </h2>
 
                             <div className="text-sm text-[#6B7280] dark:text-[#A1A1AA] break-words">
-                                {[formData.year, formData.make, formData.model].filter(Boolean).join(" ") || "Vehicle"}
+                                {[formData.year, formData.make, formData.model].filter(Boolean).join(" ") ||
+                                    "Vehicle"}
                             </div>
 
                             <div className="flex flex-col items-start gap-4 w-full">
@@ -140,17 +151,42 @@ export default function VehicleDetails({
                                         className={inputClass}
                                     />
                                 </div>
+
+                                {/* NEW: MPG */}
+                                <div className="flex flex-col items-start gap-2 w-full">
+                                    <label className={labelClass}>MPG</label>
+                                    <input
+                                        type="text"
+                                        value={mpg}
+                                        onChange={(e) => setMpg(e.target.value)}
+                                        placeholder=""
+                                        className={inputClass}
+                                    />
+                                </div>
+
+                                {/* NEW: Condition */}
+                                <div className="flex flex-col items-start gap-2 w-full">
+                                    <label className={labelClass}>Condition</label>
+                                    <select
+                                        value={condition}
+                                        onChange={(e) => setCondition(e.target.value)}
+                                        className={inputClass}
+                                    >
+                                        <option value="">Select condition</option>
+                                        <option value="NEW">New</option>
+                                        <option value="USED">Used</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Buttons: stack on mobile */}
                         <div className="flex flex-col-reverse sm:flex-row justify-center items-stretch sm:items-start gap-3 sm:gap-4 w-full">
                             <button
                                 type="button"
                                 onClick={onBack}
                                 className={`${baseBtn} ${isDark
-                                        ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
-                                        : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
+                                    ? "bg-transparent border border-[#0A84FF] text-[#0A84FF] hover:bg-[#0A84FF]/10"
+                                    : "bg-white border border-[#008CFF] text-[#008CFF] hover:bg-[#008CFF]/5"
                                     }`}
                             >
                                 Back
@@ -159,16 +195,15 @@ export default function VehicleDetails({
                             <button
                                 type="button"
                                 onClick={handleNext}
-                                disabled={!mileage || !trim || !style || !engine}
+                                disabled={!mileage || !trim || !style || !engine || !mpg || !condition} // NEW
                                 className={`${baseBtn} text-white ${isDark
-                                        ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
-                                        : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
+                                    ? "bg-[#0A84FF] hover:bg-[#0077DD] disabled:bg-[#636366] disabled:opacity-50"
+                                    : "bg-[#008CFF] hover:bg-[#0077DD] disabled:bg-[#B1B1B1] disabled:opacity-50"
                                     } disabled:cursor-not-allowed`}
                             >
                                 Next
                             </button>
                         </div>
-
                     </div>
                 </div>
             </div>

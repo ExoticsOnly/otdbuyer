@@ -208,6 +208,9 @@ model CarListing {
   safetyFeatures     String[] @default([])
   otherFeatures      String[] @default([])
 
+  mpg                Float? 
+  condition          ListingCondition?
+
   contactName  String?
   contactPhone String?
   contactEmail String?
@@ -480,4 +483,10 @@ model ZipCodeTax {
 
   @@index([zipCode])
   @@index([state])
+}
+
+
+enum ListingCondition {
+  New
+  Used
 }

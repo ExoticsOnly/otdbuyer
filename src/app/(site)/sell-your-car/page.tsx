@@ -46,6 +46,8 @@ export type VehicleFormData = {
     exteriorColor?: string;
     interiorColor?: string;
     packageOptions?: string[];
+    mpg?: string;               // keep string in form; parse on server
+    condition?: "New" | "Used";
 
     // Step 5: Vehicle History
     titleType?: string;

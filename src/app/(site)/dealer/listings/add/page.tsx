@@ -42,6 +42,8 @@ export type VehicleFormData = {
     tiresLastReplaced?: string;
     listingPrice?: number; 
     otdPrice?: number; 
+    mpg?: string;               // keep string in form; parse on server
+    condition?: "New" | "Used";
 };
 
 

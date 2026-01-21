@@ -60,6 +60,23 @@ export async function POST(req: NextRequest) {
         safetyFeatures.push("Auto High-Beam");
     }
 
+    // ✅ NEW: mpg + condition parsing (no enum import)
+    const mpgRaw =
+      vehicleData.mpg !== undefined && vehicleData.mpg !== null
+        ? String(vehicleData.mpg).trim()
+        : "";
+    const mpg = mpgRaw ? Number(mpgRaw) : null;
+
+    const normalizedCondition =
+      typeof vehicleData.condition === "string"
+        ? (() => {
+            const c = vehicleData.condition.trim().toLowerCase();
+            if (c === "new") return "New";
+            if (c === "used") return "Used";
+            return null;
+          })()
+        : null;
+
     // ✅ Parse pricing data
     const listingPrice = vehicleData.listingPrice
       ? parseFloat(vehicleData.listingPrice)
@@ -74,16 +91,13 @@ export async function POST(req: NextRequest) {
     let registrationFees: number | null = null;
 
     if (listingPrice && otdPrice) {
-      // Check for both possible field names
       const salesTaxRate = vehicleData.salesTaxRate || vehicleData.taxes || 0;
       const regFee =
         vehicleData.registrationFee || vehicleData.registrationFees || 0;
 
-      // If salesTaxRate is > 1, it's already a dollar amount
       if (salesTaxRate > 1) {
         taxes = Math.round(salesTaxRate);
       } else {
-        // It's a rate, calculate the tax
         taxes = Math.round(listingPrice * salesTaxRate);
       }
 
@@ -119,6 +133,9 @@ export async function POST(req: NextRequest) {
         driveType: vehicleData.driveType,
         mileage: vehicleData.mileage ? parseInt(vehicleData.mileage) : null,
 
+        mpg: Number.isFinite(mpg) ? mpg : null,
+        condition: normalizedCondition as any, // avoids importing the enum; DB will still enforce allowed values
+
         cylinders: vehicleData.engine?.match(/(\d+)-Cylinder/)?.[1] || null,
 
         licensePlate: vehicleData.licensePlate,
@@ -141,7 +158,6 @@ export async function POST(req: NextRequest) {
 
         sellerType: "dealer",
 
-        // Dealers don't need payment - publish immediately
         status: "published",
         paymentStatus: "completed",
 
@@ -152,11 +168,9 @@ export async function POST(req: NextRequest) {
 
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
 
-        // Pricing information
         listingPrice: listingPrice,
         otdPrice: otdPrice,
 
-        // ✅ Save taxes and registration fees
         taxes: taxes,
         registrationFees: registrationFees,
 
