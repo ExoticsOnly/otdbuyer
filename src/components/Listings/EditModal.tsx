@@ -119,6 +119,10 @@ const EditModal = ({
     year: row.year ?? "",
     stock: row.stock ?? "",
     mileage: row.mileage ?? "",
+
+    mpg: (row as any).mpg ?? "",
+    condition: (row as any).condition ?? "",
+
     listingPrice: row.listingPrice ?? "",
     otdPrice: row.otdPrice ?? "",
     engine: row.engine ?? "",
@@ -150,6 +154,7 @@ const EditModal = ({
     daysListed: row.daysListed ?? "",
     companyId: row.companyId,
   });
+
 
 
   // Validation functions
@@ -893,6 +898,48 @@ const EditModal = ({
                       )}
                     </div>
                   </div>
+
+                  {/* MPG & Condition */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">
+                        MPG
+                      </Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={(formData as any).mpg}
+                        onChange={(e) => handleInputChange("mpg", e.target.value)}
+                        className="h-11 dark:bg-[#282828] dark:border-[#424242] dark:text-white"
+                        placeholder="28"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <Label className="font-satoshi font-medium text-sm text-[#424242] dark:text-[#B1B1B1]">
+                        Condition
+                      </Label>
+
+                      <Select
+                        value={(formData as any).condition || ""}
+                        onValueChange={(value) => handleInputChange("condition", value)}
+                      >
+                        <SelectTrigger className="h-11 bg-white dark:bg-[#282828] border-[#E8E8E8] dark:border-[#424242] dark:text-white">
+                          <SelectValue placeholder="Select condition" />
+                        </SelectTrigger>
+
+                        <SelectContent className="z-[99999] dark:bg-[#282828] dark:border-[#424242]">
+                          <SelectItem value="New" className="dark:text-white dark:hover:bg-[#424242]">
+                            New
+                          </SelectItem>
+                          <SelectItem value="Used" className="dark:text-white dark:hover:bg-[#424242]">
+                            Used
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
 
                   {/* Vehicle Specifications */}
                   <div className="grid grid-cols-2 gap-4">

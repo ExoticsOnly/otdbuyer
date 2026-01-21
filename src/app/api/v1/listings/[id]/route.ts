@@ -27,7 +27,8 @@ export async function GET(
         thumbnail: true,
         vin: true,
         year: true,
-
+        mpg: true,
+        condition: true,
         // Vehicle specifications
         engine: true,
         licensePlate: true,

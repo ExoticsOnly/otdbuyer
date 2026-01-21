@@ -267,6 +267,8 @@ export async function getListings({
       vin: listing.vin,
       stock: listing.stock,
       licensePlate: listing.licensePlate,
+      mpg: listing.mpg,
+      condition: listing.condition,
 
       // Vehicle specifications
       bodyType: listing.bodyType,
@@ -389,6 +391,8 @@ export const getFullListing = async (id: number) => {
         thumbnail: true,
         vin: true,
         year: true,
+        mpg: true,
+        condition: true,
         
         // Vehicle specifications
         engine: true,
@@ -518,6 +522,8 @@ export async function getAllListings() {
       technologyFeatures: listing.technologyFeatures,
       safetyFeatures: listing.safetyFeatures,
       otherFeatures: listing.otherFeatures,
+      mpg: listing.mpg,
+      condition: listing.condition,
       features: [
         ...listing.exteriorFeatures,
         ...listing.interiorFeatures,

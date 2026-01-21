@@ -81,6 +81,9 @@ export default function OfferGenerated({
       exteriorColor: formData.exteriorColor ?? null,
       interiorColor: formData.interiorColor ?? null,
       zipCode: formData.zipCode ?? null,
+      mpg: formData.mpg ?? null,
+      condition: formData.condition ?? null,
+
 
       titleType: formData.titleType ?? null,
       hasAccident: Boolean(formData.hasAccident),
@@ -119,6 +122,8 @@ export default function OfferGenerated({
       formData.exteriorCondition,
       formData.mechanicalCondition,
       formData.interiorCondition,
+      formData.mpg,
+      formData.condition
     ]
   );
 
@@ -169,6 +174,9 @@ export default function OfferGenerated({
             transmission: formData.transmission,
             driveType: formData.driveType,
             style: formData.style,
+            mpg: formData.mpg ?? null,
+            condition: formData.condition ?? null,
+
           },
           offer: {
             offerAmount: generatedOffer,

@@ -109,6 +109,23 @@ export async function POST(req: NextRequest) {
         safetyFeatures.push("Auto High-Beam");
     }
 
+    // ✅ NEW: mpg + condition parsing (no enum import)
+    const mpgRaw =
+      vehicleData.mpg !== undefined && vehicleData.mpg !== null
+        ? String(vehicleData.mpg).trim()
+        : "";
+    const mpg = mpgRaw ? Number(mpgRaw) : null;
+
+    const normalizedCondition =
+      typeof vehicleData.condition === "string"
+        ? (() => {
+            const c = vehicleData.condition.trim().toLowerCase();
+            if (c === "new") return "New";
+            if (c === "used") return "Used";
+            return null;
+          })()
+        : null;
+
     // Parse pricing data
     const finalOtdPrice = vehicleData.otdPrice
       ? parseFloat(vehicleData.otdPrice)
@@ -138,6 +155,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    console.log("Normalized condition:", normalizedCondition);
+    console.log("Parsed MPG:", mpg);
+
     // Create listing with payment details
     const listing = await prisma.carListing.create({
       data: {
@@ -154,6 +174,10 @@ export async function POST(req: NextRequest) {
         transmission: vehicleData.transmission,
         driveType: vehicleData.driveType,
         mileage: vehicleData.mileage ? parseInt(vehicleData.mileage) : null,
+
+        // ✅ NEW: store mpg + condition
+        mpg: Number.isFinite(mpg) ? mpg : null,
+        condition: normalizedCondition as any,
 
         cylinders: vehicleData.engine?.match(/(\d+)-Cylinder/)?.[1] || null,
 

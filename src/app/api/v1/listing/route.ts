@@ -119,6 +119,12 @@ export async function PUT(req: NextRequest) {
         listingPrice: formData.get("listingPrice")
           ? parseInt(formData.get("listingPrice") as string)
           : undefined,
+        mpg: formData.get("mpg")
+          ? parseFloat(formData.get("mpg") as string)
+          : undefined,
+
+        condition: (formData.get("condition") as string) || undefined,
+
         mileage: formData.get("mileage")
           ? parseInt(formData.get("mileage") as string)
           : undefined,
@@ -154,6 +160,15 @@ export async function PUT(req: NextRequest) {
       carListingData = {
         ...rawData,
         id: rawData.id ? parseInt(rawData.id) : undefined,
+        mpg:
+          rawData.mpg !== undefined &&
+          rawData.mpg !== null &&
+          rawData.mpg !== ""
+            ? parseFloat(String(rawData.mpg))
+            : undefined,
+
+        condition: rawData.condition || undefined,
+
         listingPrice: rawData.listingPrice
           ? parseFloat(rawData.listingPrice)
           : undefined,
@@ -307,12 +322,29 @@ export async function PUT(req: NextRequest) {
       }
     }
 
+    // ✅ Normalize condition to match Prisma enum values exactly ("New" | "Used")
+    if (typeof cleanedData.condition === "string") {
+      const c = cleanedData.condition.trim().toLowerCase();
+      if (c === "new") cleanedData.condition = "New";
+      else if (c === "used") cleanedData.condition = "Used";
+      else delete cleanedData.condition; // invalid value -> don't update
+    }
+
+    // ✅ Ensure mpg is a number (or remove if invalid)
+    if (cleanedData.mpg !== undefined && cleanedData.mpg !== null) {
+      const n = Number(cleanedData.mpg);
+      if (Number.isFinite(n)) cleanedData.mpg = n;
+      else delete cleanedData.mpg;
+    }
+
     // Update the listing
     const updatedCarListing = await prisma.carListing.update({
       where: { id: parseInt(id) },
       data: cleanedData,
       select: {
         id: true,
+        mpg: true,
+        condition: true,
         dateAdded: true,
         inquiries: true,
         listingPrice: true,

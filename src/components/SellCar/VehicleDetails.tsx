@@ -159,7 +159,7 @@ export default function VehicleDetails({
                                         type="text"
                                         value={mpg}
                                         onChange={(e) => setMpg(e.target.value)}
-                                        placeholder=""
+                                        placeholder="miles per gallon"
                                         className={inputClass}
                                     />
                                 </div>

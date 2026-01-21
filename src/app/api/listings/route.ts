@@ -5,9 +5,8 @@ import prisma from "@/lib/prisma";
 
 export async function GET(request: Request) {
   try {
-    // Optional: Get current user ID from request/session if you want to mark which listings the user liked
     const { searchParams } = new URL(request.url);
-    const currentUserId = searchParams.get("userId"); // Or get from auth session
+    const currentUserId = searchParams.get("userId"); 
 
     const listings = await prisma.carListing.findMany({
       where: { status: "published", isInstantOffer: false },
@@ -97,6 +96,8 @@ export async function GET(request: Request) {
         make: l.make,
         trim: l.trim,
         bodyType: l.bodyType,
+        mpg: l.mpg,
+        condition: l.condition,
         fuelType: l.fuelType,
         transmission: l.transmission,
         driveType: l.driveType,

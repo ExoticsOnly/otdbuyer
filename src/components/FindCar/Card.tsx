@@ -34,6 +34,7 @@ export interface ICard {
   isLiked?: boolean;
   calculatedDistance?: number;
   mpg?: number | null;
+  condition?: string | null;
 
   // NEW: Tax calculation properties
   salesTax?: number | null;

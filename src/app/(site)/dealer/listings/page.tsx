@@ -258,6 +258,8 @@ const Listings = () => {
 
     const fullListingData = await getFullListing(row.id);
     if (fullListingData) {
+
+      console.log("Full listing data for edit:", fullListingData);
       setActiveRow(fullListingData);
       setShowEditModal(true);
     }

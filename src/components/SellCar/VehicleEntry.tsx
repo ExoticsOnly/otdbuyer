@@ -258,12 +258,12 @@ export default function VehicleEntry({
                             </div>
                         )}
 
-                        <a
+                        {/* <a
                             href="#"
                             className="text-[14px] font-bold text-[#008CFF] underline"
                         >
                             Where is my VIN code?
-                        </a>
+                        </a> */}
 
                         {/* Buttons */}
                         <div className="flex flex-row justify-center items-start gap-5 w-full mt-2">
