@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useMemo } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Menu, MapPin, Sparkles } from "lucide-react";
 import Logo from "@/../public/assets/logo/logo.svg";
+import { useEffect, useState, useMemo, useRef } from "react";
+
 
 import { Menu as MenuType } from "@/types/menu";
 import {
@@ -48,9 +49,32 @@ const Header = (style: object) => {
   const [navbarOpen, setNavbarOpen] = useState(false);
 
   const { zipCode, setZipCode } = useZipCode();
+  const router = useRouter();
 
   const { data: session } = useSession();
   const pathUrl = usePathname();
+
+  const ZIP_RELOAD_KEY = "otd:last_zip_reload";
+
+const lastReloadedZipRef = useRef<string | null>(null);
+
+useEffect(() => {
+  // Prevent reload loops on page load when zip is already 5 digits.
+  lastReloadedZipRef.current = sessionStorage.getItem(ZIP_RELOAD_KEY);
+}, []);
+
+const handleZipChange = (raw: string) => {
+  const next = raw.replace(/\D/g, "").slice(0, 5);
+  setZipCode(next);
+
+  // Reload only when user completes a *new* 5-digit zip.
+  if (next.length === 5 && next !== lastReloadedZipRef.current) {
+    lastReloadedZipRef.current = next;
+    sessionStorage.setItem(ZIP_RELOAD_KEY, next);
+    window.location.reload();
+  }
+};
+
 
   const currentMenuData = useMemo(() => {
     if (!session?.user) return menuData;
@@ -75,6 +99,18 @@ const Header = (style: object) => {
     window.addEventListener("scroll", handleStickyMenu);
     return () => window.removeEventListener("scroll", handleStickyMenu);
   }, []);
+
+  // Reload page when zip code reaches 5 digits
+  useEffect(() => {
+    if (zipCode.length === 5) {
+      // Small delay to ensure the context is updated
+      const timer = setTimeout(() => {
+        router.refresh();
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [zipCode, router]);
 
   return (
     <>
@@ -208,9 +244,8 @@ const Header = (style: object) => {
               <input
                 type="text"
                 value={zipCode}
-                onChange={(e) =>
-                  setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))
-                }
+                onChange={(e) => handleZipChange(e.target.value)}
+
                 placeholder="Zip"
                 className="bg-transparent border-0 focus:outline-none font-medium text-[10px] xl:text-xs text-foreground placeholder:text-muted-foreground w-9 xl:w-12 2xl:w-14"
               />
@@ -265,9 +300,8 @@ const Header = (style: object) => {
                   <input
                     type="text"
                     value={zipCode}
-                    onChange={(e) =>
-                      setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))
-                    }
+                   onChange={(e) => handleZipChange(e.target.value)}
+
                     placeholder="Enter Zip Code"
                     className="flex-1 bg-transparent border-0 focus:outline-none font-medium text-sm text-foreground placeholder:text-muted-foreground"
                   />

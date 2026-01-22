@@ -343,7 +343,7 @@ function IndividualListing({
                   OTD Price
                 </p>
                 <p className="text-2xl sm:text-3xl font-bold text-[#008CFF] dark:text-[#008CFF] leading-none m-0">
-                  ${data?.otdPrice?.toLocaleString()}
+                  ${calculatedPricing.otdPrice.toLocaleString()}
                 </p>
               </div>
             </div>
