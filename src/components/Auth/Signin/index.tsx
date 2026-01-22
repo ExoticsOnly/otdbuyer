@@ -28,7 +28,7 @@ export default function Signin() {
             sizes="(min-width: 1024px) 50vw, 0px"
             priority
             quality={75}
-            // Note: placeholder="blur" needs a static import or blurDataURL. [web:37][page:1]
+          // Note: placeholder="blur" needs a static import or blurDataURL. [web:37][page:1]
           />
         </div>
       </div>
@@ -37,16 +37,19 @@ export default function Signin() {
       <div className="flex w-full flex-col justify-between bg-white px-8 py-10 dark:bg-background lg:ml-auto lg:w-1/2 min-h-screen">
         {/* Header - Logo & Theme */}
         <div className="flex w-full items-center justify-between mb-3">
-          <Image
-            src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
-            alt="OutTheDoor Logo"
-            width={140}
-            height={26}
-            className="h-[26px] w-auto"
-            unoptimized
-          />
+          <Link href="/" className="cursor-pointer">
+            <Image
+              src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
+              alt="OutTheDoor Logo"
+              width={140}
+              height={26}
+              className="h-[26px] w-auto"
+              unoptimized
+            />
+          </Link>
           <ThemeToggler />
         </div>
+
 
         {/* Main Content - Centered */}
         <div className="flex flex-col items-center justify-center gap-10 flex-1">

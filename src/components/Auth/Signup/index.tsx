@@ -39,7 +39,7 @@ export default function Signup() {
               sizes="(min-width: 1024px) 50vw, 0px"
               priority
               quality={75}
-              // Note: placeholder="blur" requires blurDataURL or static import. [page:2]
+            // Note: placeholder="blur" requires blurDataURL or static import. [page:2]
             />
           </div>
         </div>
@@ -49,16 +49,19 @@ export default function Signup() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             {/* SVG: keep unoptimized (no resizing/format benefits). [page:2] */}
-            <Image
-              src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
-              alt="OutTheDoor Logo"
-              width={160}
-              height={30}
-              className="h-[30px] w-auto"
-              unoptimized
-            />
+            <Link href="/" className="cursor-pointer transition-opacity hover:opacity-80">
+              <Image
+                src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
+                alt="OutTheDoor Logo"
+                width={160}
+                height={30}
+                className="h-[30px] w-auto"
+                unoptimized
+              />
+            </Link>
             <ThemeToggler />
           </div>
+
 
           {/* Main Content - Centered */}
           <div className="flex flex-1 flex-col items-center justify-center gap-8">

@@ -13,6 +13,8 @@ import { useTheme } from "next-themes";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import GoogleSigninButton from "@/components/Auth/GoogleSigninButton";
+import Link from 'next/link';
+
 
 
 const codeInitialState = {
@@ -178,13 +180,13 @@ const CreateAccount = ({
     return (
       <div className="flex min-h-screen w-full bg-white dark:bg-background">
         {/* Left Side - Car Image */}
-       <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0">
-        <img
-          src="/images/signin/car.png"
-          alt="Car"
-          className="h-full w-full object-cover"
-        />
-      </div>
+        <div className="hidden h-screen w-1/2 overflow-hidden lg:block lg:fixed lg:left-0 lg:top-0">
+          <img
+            src="/images/signin/car.png"
+            alt="Car"
+            className="h-full w-full object-cover"
+          />
+        </div>
         {/* </div> */}
 
         {/* Right Side - Form */}
@@ -325,11 +327,13 @@ const CreateAccount = ({
       <div className="flex w-full flex-col justify-between bg-white dark:bg-background px-4 sm:px-6 md:px-8 py-6 sm:py-8 md:py-10 lg:w-1/2 lg:ml-auto min-h-screen">
         {/* Header - Logo & Theme */}
         <div className="flex justify-between items-center">
-          <img
-            src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
-            alt="Logo"
-            className="h-[22px] sm:h-[26px]"
-          />
+          <Link href="/" className="cursor-pointer transition-opacity hover:opacity-80">
+            <img
+              src={`/images/logo/${theme === "dark" ? "logo" : "logo-light"}.svg`}
+              alt="Logo"
+              className="h-[22px] sm:h-[26px]"
+            />
+          </Link>
           <ThemeToggler />
         </div>
 

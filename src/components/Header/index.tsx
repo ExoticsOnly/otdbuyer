@@ -5,11 +5,16 @@ import Link from "next/link";
 import { useEffect, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Menu, Search, X, MapPin, Sparkles } from "lucide-react"; // Added Sparkles icon
-import Logo from "@/../public/assets/logo/logo.svg"
+import { Menu, MapPin, Sparkles } from "lucide-react";
+import Logo from "@/../public/assets/logo/logo.svg";
 
 import { Menu as MenuType } from "@/types/menu";
-import { menuData, privateSellerMenuData, dealerMenuData, salesPersonMenuData } from "./menuData";
+import {
+  menuData,
+  privateSellerMenuData,
+  dealerMenuData,
+  salesPersonMenuData,
+} from "./menuData";
 import { onScroll } from "@/libs/scrollActive";
 import Account from "./Account";
 import Dropdown from "./Dropdown";
@@ -35,7 +40,6 @@ import {
 } from "@/components/ui/navigation-menu";
 import { cn } from "@/lib/utils";
 import ThemeToggler from "../Common/Dashboard/Header/ThemeToggler";
-import Notification from "../Common/Notification";
 import Notifications from "../Common/Dashboard/Header/NotificationMenu/Notifications";
 
 const Header = (style: object) => {
@@ -43,49 +47,33 @@ const Header = (style: object) => {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [navbarOpen, setNavbarOpen] = useState(false);
 
-  // Use global zip code context
   const { zipCode, setZipCode } = useZipCode();
 
   const { data: session } = useSession();
   const pathUrl = usePathname();
 
-  // Determine which menu data to use based on user role
   const currentMenuData = useMemo(() => {
-    if (!session?.user) {
-      return menuData;
-    }
+    if (!session?.user) return menuData;
 
     const userRole = session.user.role;
-
-    if (userRole === "USER") {
-      return privateSellerMenuData;
-    } else if (userRole === "DEALER") {
-      return dealerMenuData;
-    } else if (userRole === "SALESPERSON") {
-      return salesPersonMenuData;
-    }
+    if (userRole === "USER") return privateSellerMenuData;
+    if (userRole === "DEALER") return dealerMenuData;
+    if (userRole === "SALESPERSON") return salesPersonMenuData;
 
     return menuData;
   }, [session]);
-
-  const handleStickyMenu = () => {
-    setStickyMenu(window.scrollY > 0);
-  };
 
   useEffect(() => {
     if (window.location.pathname === "/") {
       window.addEventListener("scroll", onScroll);
     }
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-    };
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
+    const handleStickyMenu = () => setStickyMenu(window.scrollY > 0);
     window.addEventListener("scroll", handleStickyMenu);
-    return () => {
-      window.removeEventListener("scroll", handleStickyMenu);
-    };
+    return () => window.removeEventListener("scroll", handleStickyMenu);
   }, []);
 
   return (
@@ -99,117 +87,132 @@ const Header = (style: object) => {
         )}
       >
         <div
-          className="container mx-auto flex items-center justify-between px-3 sm:px-4 lg:px-5 xl:px-4 2xl:px-6 gap-3 sm:gap-4"
+          className={cn(
+            "container mx-auto",
+            // 3-column grid for even spacing
+            "grid grid-cols-[auto_1fr_auto] items-center",
+            // Progressive gaps that grow with screen size
+            "gap-x-3 sm:gap-x-4 lg:gap-x-5 xl:gap-x-6 2xl:gap-x-8",
+            // Consistent padding
+            "px-3 sm:px-4 lg:px-5 xl:px-5 2xl:px-6"
+          )}
           {...style}
         >
-
           {/* Logo */}
           <Link href="/" className="flex items-center z-50 flex-shrink-0">
-            <Logo className="block h-6 sm:h-7 w-auto overflow-visible text-black dark:text-white" />
-
-            {/* <Image
-              src={logoLight}
-              alt="Logo"
-              className="h-6 sm:h-7 w-auto dark:hidden"
-            /> */}
+            <Logo className="block h-5 sm:h-6 xl:h-7 w-auto overflow-visible text-black dark:text-white" />
           </Link>
 
-          <NavigationMenu className="hidden xl:flex">
-            <NavigationMenuList className="gap-0.5 2xl:gap-1">
-              {currentMenuData?.map((item: MenuType, key) =>
-                !item?.path && item?.submenu ? (
-                  <Dropdown
-                    key={key}
-                    stickyMenu={stickyMenu}
-                    item={item}
-                    setNavbarOpen={setNavbarOpen}
-                  />
-                ) : (
-                  <NavigationMenuItem key={key}>
-                    <Link
-                      href={
-                        item?.path
-                          ? item?.path.includes("#") && !item?.newTab
-                            ? `/${item?.path}`
-                            : item?.path
-                          : ""
-                      }
-                      target={item?.newTab ? "_blank" : ""}
-                      rel={item?.newTab ? "noopener noreferrer" : ""}
-                      legacyBehavior
-                      passHref
-                    >
-                      <NavigationMenuLink
-                        className={cn(
-                          navigationMenuTriggerStyle(),
-                          "px-2 xl:px-2.5 2xl:px-3 py-1.5 h-8 text-xs whitespace-nowrap",
-                          pathUrl === item?.path &&
-                          "bg-primary/10 text-primary dark:bg-primary/20",
-                          item?.path?.startsWith("#") && "menu-scroll"
-                        )}
+          {/* Center Nav - scales down at smaller widths */}
+          <div className="hidden xl:flex justify-center min-w-0">
+            <NavigationMenu>
+              <NavigationMenuList className="gap-0.5 xl:gap-1 2xl:gap-2">
+                {currentMenuData?.map((item: MenuType, key) =>
+                  !item?.path && item?.submenu ? (
+                    <Dropdown
+                      key={key}
+                      stickyMenu={stickyMenu}
+                      item={item}
+                      setNavbarOpen={setNavbarOpen}
+                    />
+                  ) : (
+                    <NavigationMenuItem key={key}>
+                      <Link
+                        href={
+                          item?.path
+                            ? item?.path.includes("#") && !item?.newTab
+                              ? `/${item?.path}`
+                              : item?.path
+                            : ""
+                        }
+                        target={item?.newTab ? "_blank" : ""}
+                        rel={item?.newTab ? "noopener noreferrer" : ""}
+                        legacyBehavior
+                        passHref
                       >
-                        <span className="flex items-center gap-1">
-                          {item?.icon && (
-                            <span className="h-3.5 w-3.5 flex items-center justify-center flex-shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5">
-                              {item.icon}
-                            </span>
+                        <NavigationMenuLink
+                          className={cn(
+                            navigationMenuTriggerStyle(),
+                            // Progressive padding and height that grows with screen size
+                            "px-2 xl:px-2.5 2xl:px-4",
+                            "py-1 xl:py-1.5",
+                            "h-7 xl:h-8",
+                            // Text scales from tiny to small
+                            "text-[10px] xl:text-[11px] 2xl:text-xs",
+                            "whitespace-nowrap",
+                            pathUrl === item?.path &&
+                              "bg-primary/10 text-primary dark:bg-primary/20",
+                            item?.path?.startsWith("#") && "menu-scroll"
                           )}
-                          {item?.title}
-                        </span>
-                      </NavigationMenuLink>
-                    </Link>
-                  </NavigationMenuItem>
-                )
-              )}
-            </NavigationMenuList>
-          </NavigationMenu>
+                        >
+                          <span className="flex items-center gap-1">
+                            {item?.icon && (
+                              <span className="h-3 w-3 xl:h-3.5 xl:w-3.5 flex items-center justify-center flex-shrink-0 [&>svg]:h-3 [&>svg]:w-3 xl:[&>svg]:h-3.5 xl:[&>svg]:w-3.5">
+                                {item.icon}
+                              </span>
+                            )}
+                            {item?.title}
+                          </span>
+                        </NavigationMenuLink>
+                      </Link>
+                    </NavigationMenuItem>
+                  )
+                )}
+              </NavigationMenuList>
+            </NavigationMenu>
+          </div>
 
-
-
-          {/* Right Side Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* AI Assistant Button - Desktop */}
+          {/* Right Side Actions - evenly spaced */}
+          <div className="flex items-center justify-end gap-2 xl:gap-2.5 2xl:gap-3 flex-shrink-0">
+            {/* AI Assistant Button - shifted left with negative margin */}
             <Button
               asChild
-              className="hidden xl:flex h-9 bg-gradient-to-r from-[#33a3ff] to-[#008CFF] dark:from-[#33a3ff] dark:to-[#008CFF] hover:from-[#1a8fff] hover:to-[#0077d9] text-white font-medium gap-1.5 px-4 shadow-sm hover:shadow-md transition-all duration-200"
+              className="hidden xl:flex h-8 xl:h-9 bg-gradient-to-r from-[#33a3ff] to-[#008CFF] hover:from-[#1a8fff] hover:to-[#0077d9] text-white font-medium gap-1 xl:gap-1.5 px-2 xl:px-3 2xl:px-4 shadow-sm hover:shadow-md transition-all duration-200 text-[10px] xl:text-[11px] 2xl:text-xs -ml-4 xl:-ml-6 2xl:-ml-8"
             >
               <Link href="/chat">
-                <Sparkles className="w-4 h-4" />
-                <span>AI Assistant</span>
+                <Sparkles className="w-3 h-3 xl:w-3.5 xl:h-3.5 2xl:w-4 2xl:h-4" />
+                <span className="inline 2xl:hidden">AI</span>
+                <span className="hidden 2xl:inline">AI Assistant</span>
               </Link>
             </Button>
 
             <Notifications role={session?.user?.role as string} />
+            
             <ThemeToggler />
 
-            {/* Auth Buttons / Account */}
+            {/* Account */}
             {session?.user ? (
               <div className="hidden xl:block">
                 <Account navbarOpen={navbarOpen} />
               </div>
             ) : (
               <div className="hidden items-center gap-2 xl:flex">
-                <Button variant="ghost" asChild className="h-9">
+                <Button variant="ghost" asChild className="h-8 xl:h-9 text-[10px] xl:text-[11px] 2xl:text-xs px-2 xl:px-3">
                   <Link href="/auth/signin">Sign In</Link>
                 </Button>
-                <Button asChild className="h-9 bg-[#008CFF] dark:bg-[#008CFF] hover:bg-[#0077d9] hover:dark:bg-[#0077d9] text-white">
+                <Button
+                  asChild
+                  className="h-8 xl:h-9 bg-[#008CFF] hover:bg-[#0077d9] text-white text-[10px] xl:text-[11px] 2xl:text-xs px-2 xl:px-3"
+                >
                   <Link href="/auth/signup">Sign Up</Link>
                 </Button>
               </div>
             )}
 
-            {/* Separator with more gap */}
-            <div className="hidden xl:block w-px h-6 bg-border mx-3" />
+            {/* Separator */}
+            <div className="hidden xl:block w-px h-5 xl:h-6 bg-border" />
 
-            {/* Zip Code Input - Desktop */}
-            <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 bg-background/50 dark:bg-gray-900/50 border border-border rounded-full flex-shrink-0 backdrop-blur">
-              <MapPin className="w-3.5 h-3.5 text-[#008CFF] flex-shrink-0" />
+            {/* Zip Code Input */}
+            <div className="hidden xl:flex items-center gap-1 xl:gap-1.5 border border-border rounded-full flex-shrink-0 backdrop-blur bg-background/50 dark:bg-gray-900/50 px-1.5 xl:px-2 2xl:px-2.5 py-1 xl:py-1.5">
+              <MapPin className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-[#008CFF] flex-shrink-0" />
               <input
                 type="text"
                 value={zipCode}
-                onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                onChange={(e) =>
+                  setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))
+                }
                 placeholder="Zip"
-                className="w-14 bg-transparent border-0 focus:outline-none font-medium text-xs text-foreground placeholder:text-muted-foreground"
+                className="bg-transparent border-0 focus:outline-none font-medium text-[10px] xl:text-xs text-foreground placeholder:text-muted-foreground w-9 xl:w-12 2xl:w-14"
               />
             </div>
 
@@ -225,6 +228,7 @@ const Header = (style: object) => {
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
+
               <SheetContent
                 side="right"
                 className="w-[85vw] sm:w-[350px] md:w-[400px] overflow-y-auto"
@@ -261,7 +265,9 @@ const Header = (style: object) => {
                   <input
                     type="text"
                     value={zipCode}
-                    onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                    onChange={(e) =>
+                      setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))
+                    }
                     placeholder="Enter Zip Code"
                     className="flex-1 bg-transparent border-0 focus:outline-none font-medium text-sm text-foreground placeholder:text-muted-foreground"
                   />
@@ -292,7 +298,7 @@ const Header = (style: object) => {
                         className={cn(
                           "flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] sm:text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
                           pathUrl === item?.path &&
-                          "bg-primary/10 text-primary dark:bg-primary/20"
+                            "bg-primary/10 text-primary dark:bg-primary/20"
                         )}
                       >
                         {item?.icon && (
