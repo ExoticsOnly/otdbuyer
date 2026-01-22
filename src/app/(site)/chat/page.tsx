@@ -285,11 +285,11 @@ function ChatPageInner() {
             specs.push({
                 label: "Distance",
                 value: `${(v as any).distance} miles away`,
-                icon: "/assets/recommendations/distance.svg" // Add your distance icon
+                icon: "/assets/recommendations/distance.svg"
             });
         }
 
-        const handleViewListing = () => {
+        const handleCardClick = () => {
             if (!v.id) return;
             window.open(`/find-your-car/${v.id}`, "_blank");
         };
@@ -297,7 +297,8 @@ function ChatPageInner() {
         return (
             <div
                 key={v.id ?? index}
-                className="box-border flex flex-col items-start p-4 sm:p-6 gap-3 sm:gap-4 w-full bg-white dark:bg-background border border-[#E8E8E8] dark:border-border rounded-[16px] sm:rounded-[24px]"
+                onClick={handleCardClick}
+                className="box-border flex flex-col items-start p-4 sm:p-6 gap-3 sm:gap-4 w-full bg-white dark:bg-background border border-[#E8E8E8] dark:border-border rounded-[16px] sm:rounded-[24px] cursor-pointer transition-all hover:shadow-lg hover:border-[#008CFF] dark:hover:border-[#008CFF] active:scale-[0.99]"
             >
                 <div className="flex flex-col items-start gap-3 sm:gap-4 w-full">
                     <h3 className="w-full font-satoshi font-bold text-[14px] sm:text-[16px] leading-[20px] sm:leading-[24px] tracking-[-0.2px] text-[#424242] dark:text-foreground">
@@ -309,7 +310,7 @@ function ChatPageInner() {
                             <img
                                 src={v.thumbnail}
                                 alt={v.displayName}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-cover transition-transform hover:scale-105"
                             />
                         ) : (
                             <div className="w-full h-full" />
@@ -339,17 +340,17 @@ function ChatPageInner() {
                         ))}
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={handleViewListing}
-                        className="font-satoshi font-bold text-[12px] sm:text-[14px] leading-[20px] sm:leading-[22px] tracking-[-0.2px] text-[#008CFF] hover:underline"
-                    >
-                        [View Full Listing]
-                    </button>
+                    <div className="font-satoshi font-bold text-[12px] sm:text-[14px] leading-[20px] sm:leading-[22px] tracking-[-0.2px] text-[#008CFF] flex items-center gap-1">
+                        Click to view full listing
+                        <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                    </div>
                 </div>
             </div>
         );
     };
+
 
     const time = formatTime();
     return (
