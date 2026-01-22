@@ -79,7 +79,7 @@ export default function AuthModal({
           <button
             type="button"
             onClick={handleCut}
-            className="absolute right-4 top-4 w-8 h-8 rounded-full bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 z-50 pointer-events-auto"
+            className="absolute right-4 top-4 w-8 h-8 rounded-full bg-transparent flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 z-50 pointer-events-auto"
             aria-label="Close"
           >
             <X className="h-4 w-4 text-gray-500 dark:text-gray-400" />
