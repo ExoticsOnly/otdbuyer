@@ -37,47 +37,46 @@ const MessagesContent = () => {
   const fetchCountRef = useRef(0);
   const lastFetchTime = useRef<number>(0); // 🆕 Track last fetch time
 
-  const fetchConversations = useCallback(async (source: string = 'unknown') => {
-    const fetchId = ++fetchCountRef.current;
-    const now = Date.now();
+const fetchConversations = useCallback(async (source: string = 'unknown') => {
+  const fetchId = ++fetchCountRef.current;
+  const now = Date.now();
+  
+  // 🆕 Prevent duplicate fetches within 500ms
+  if (now - lastFetchTime.current < 500) {
+    console.log(`[Messages #${fetchId}] ⏭️ Skipping fetch (too soon, source: ${source})`);
+    return;
+  }
+  
+  lastFetchTime.current = now;
+  
+  try {
+    console.log(`[Messages #${fetchId}] 🔄 Fetching conversations (source: ${source})...`);
     
-    // 🆕 Prevent duplicate fetches within 500ms
-    if (now - lastFetchTime.current < 500) {
-      console.log(`[Messages #${fetchId}] ⏭️ Skipping fetch (too soon, source: ${source})`);
-      return;
+    const startTime = Date.now();
+    const { data } = await getAllConversations();
+    const duration = Date.now() - startTime;
+    
+    console.log(`[Messages #${fetchId}] ✅ Fetched ${data?.length || 0} conversations in ${duration}ms`);
+    
+    if (data && data.length > 0) {
+      // Force new array reference
+      setConversations([...data]);
+      
+      // 🆕 REMOVED: Don't update selected conversation during background fetches
+      // This prevents the chat window from resetting
+      // The ChatWindowClient handles its own message polling
+      
+      // ❌ OLD CODE:
+      // setSelectedConversation((prev: any) => {
+      //   if (!prev) return null;
+      //   const updated = data.find((c: any) => c.id === prev.id);
+      //   return updated || prev;
+      // });
     }
-    
-    lastFetchTime.current = now;
-    
-    try {
-      console.log(`[Messages #${fetchId}] 🔄 Fetching conversations (source: ${source})...`);
-      
-      const startTime = Date.now();
-      const { data } = await getAllConversations();
-      const duration = Date.now() - startTime;
-      
-      console.log(`[Messages #${fetchId}] ✅ Fetched ${data?.length || 0} conversations in ${duration}ms`);
-      
-      if (data && data.length > 0) {
-        // Log first conversation's message for debugging
-        if (data[0]?.messages?.[0]) {
-          console.log(`[Messages #${fetchId}] 📨 Latest message:`, data[0].messages[0].content);
-        }
-        
-        // Force new array reference
-        setConversations([...data]);
-        
-        // Update selected conversation
-        setSelectedConversation((prev: any) => {
-          if (!prev) return null;
-          const updated = data.find((c: any) => c.id === prev.id);
-          return updated || prev;
-        });
-      }
-    } catch (error) {
-      console.error(`[Messages #${fetchId}] ❌ Failed:`, error);
-    }
-  }, []);
+  } catch (error) {
+    console.error(`[Messages #${fetchId}] ❌ Failed:`, error);
+  }
+}, []);
 
   // Initial fetch
   useEffect(() => {
@@ -111,7 +110,7 @@ const MessagesContent = () => {
 
     const interval = setInterval(() => {
       fetchConversations('polling');
-    }, 3000);
+    }, 10000); // 10 seconds
 
     return () => clearInterval(interval);
   }, [session?.user, fetchConversations]);

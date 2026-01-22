@@ -1,16 +1,19 @@
 'use client';
 
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
 
+
 interface ChatWindowClientProps {
   conversation: any;
   onMessageSent?: () => void;
   currentUserId?: string;
 }
+
 
 export default function ChatWindowClient({ 
   conversation, 
@@ -22,16 +25,22 @@ export default function ChatWindowClient({
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isPolling, setIsPolling] = useState(true);
+  const previousMessageCountRef = useRef(messages.length); // 🆕 Track previous count
 
-  // 🆕 Update messages when conversation changes
-  useEffect(() => {
-    console.log('[ChatWindow] Conversation changed, updating messages');
-    setMessages(conversation.messages || []);
-  }, [conversation.id, conversation.messages]);
+
+
+useEffect(() => {
+  console.log('[ChatWindow] Conversation ID changed, updating messages');
+  setMessages(conversation.messages || []);
+  previousMessageCountRef.current = conversation.messages?.length || 0;
+}, [conversation.id]); // 🆕 CHANGED: Only depend on conversation.id, not conversation.messages
+
+
 
   // 🆕 Poll for new messages every 5 seconds when chat is open
   useEffect(() => {
     if (!conversation?.id || !isPolling) return;
+
 
     const pollMessages = async () => {
       try {
@@ -40,11 +49,14 @@ export default function ChatWindowClient({
           cache: 'no-store'
         });
 
+
         if (response.ok) {
           const data = await response.json();
-          if (data.messages && data.messages.length > messages.length) {
+          // 🆕 Only update if there are actually NEW messages
+          if (data.messages && data.messages.length > previousMessageCountRef.current) {
             console.log('[ChatWindow] New messages detected:', data.messages.length);
             setMessages(data.messages);
+            previousMessageCountRef.current = data.messages.length; // 🆕 Update ref
             scrollToBottom();
           }
         }
@@ -53,57 +65,71 @@ export default function ChatWindowClient({
       }
     };
 
+
     // Poll immediately and then every 5 seconds
-    pollMessages();
-    const interval = setInterval(pollMessages, 5000);
+    const interval = setInterval(pollMessages, 5000); // 🆕 Removed initial call
+
 
     return () => clearInterval(interval);
-  }, [conversation?.id, messages.length, isPolling]);
+  }, [conversation?.id, isPolling]); // 🆕 Removed messages.length dependency
 
+
+  // 🆕 Only scroll on initial mount or when user sends a message
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    // Scroll to bottom only on initial load
+    if (messages.length > 0 && previousMessageCountRef.current === 0) {
+      scrollToBottom();
+      previousMessageCountRef.current = messages.length;
+    }
+  }, []); // 🆕 Empty dependency array - only run once on mount
+
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSend = async () => {
-    if (!newMessage.trim() || sending) return;
 
-    try {
-      setSending(true);
-      console.log('[ChatWindow] Sending message...');
+const handleSend = async () => {
+  if (!newMessage.trim() || sending) return;
+
+  try {
+    setSending(true);
+    console.log('[ChatWindow] Sending message...');
+    
+    const response = await fetch('/api/conversations/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        conversationId: conversation.id,
+        content: newMessage.trim()
+      })
+    });
+
+    if (response.ok) {
+      const sentMessage = await response.json();
+      console.log('[ChatWindow] Message sent successfully');
       
-      const response = await fetch('/api/conversations/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conversationId: conversation.id,
-          content: newMessage.trim()
-        })
+      // Add the new message optimistically
+      setMessages((prev: any) => {
+        const updated = [...prev, sentMessage];
+        previousMessageCountRef.current = updated.length;
+        return updated;
       });
-
-      if (response.ok) {
-        const sentMessage = await response.json();
-        console.log('[ChatWindow] Message sent successfully');
-        
-        // Add the new message optimistically
-        setMessages((prev: any) => [...prev, sentMessage]);
-        setNewMessage('');
-        
-        // Notify parent to refresh
-        onMessageSent?.();
-        
-        // Scroll to bottom
-        setTimeout(scrollToBottom, 100);
-      }
-    } catch (error) {
-      console.error('[ChatWindow] Error sending message:', error);
-    } finally {
-      setSending(false);
+      setNewMessage('');
+      
+      // 🆕 REMOVED: Don't notify parent to refresh - let polling handle it
+      // onMessageSent?.(); // ❌ Comment this out
+      
+      // Scroll to bottom after sending
+      setTimeout(scrollToBottom, 100);
     }
-  };
+  } catch (error) {
+    console.error('[ChatWindow] Error sending message:', error);
+  } finally {
+    setSending(false);
+  }
+};
+
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -112,9 +138,11 @@ export default function ChatWindowClient({
     }
   };
 
+
   const otherUser = conversation.buyerId === currentUserId 
     ? conversation.dealer 
     : conversation.buyer;
+
 
   return (
     <div className="flex flex-col h-full">
@@ -146,6 +174,7 @@ export default function ChatWindowClient({
           </div>
         </div>
       </div>
+
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-[#1a1a1a]">
@@ -189,6 +218,7 @@ export default function ChatWindowClient({
         )}
         <div ref={messagesEndRef} />
       </div>
+
 
       {/* Input */}
       <div className="p-4 border-t border-[#E5E7EB] dark:border-[#424242] bg-white dark:bg-[#282828]">
