@@ -10,20 +10,20 @@ export const metadata: Metadata = {
     title: `Buy & Sell Cars | Transparent Pricing through AI`,
     description: `Buy & Sell Cars | Transparent Pricing through AI`,
     icons: {
-        icon: '/assets/logo/otd.png',  // Add this
-        apple: '/assets/logo/otd.png', // Optional: for Apple devices
+        icon: '/assets/logo/otd-v2.png',  // Add this
+        apple: '/assets/logo/otd-v2.png', // Optional: for Apple devices
     },
     openGraph: {
         type: "website",
         title: `Buy & Sell Cars | Transparent Pricing through AI`,
         description: `Buy & Sell Cars | Transparent Pricing through AI`,
-        images: ["/assets/logo/otd.png"],
+        images: ["/assets/logo/otd-v2.png"],
     },
     twitter: {
         card: "summary_large_image",
         title: `Buy & Sell Cars | Transparent Pricing through AI`,
         description: `Buy & Sell Cars | Transparent Pricing through AI`,
-        images: ["/assets/logo/otd.png"],
+        images: ["/assets/logo/otd-v2.png"],
     },
 };
 
