@@ -77,7 +77,6 @@ const getUserDisplayText = (raw: string) => {
     }
     return raw;
 };
-
 function ChatPageInner() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -93,7 +92,6 @@ function ChatPageInner() {
     const [questionHistory, setQuestionHistory] = useState<string[]>([]);
 
     const isBusy = status === 'submitting';
-
     // Load zip code from localStorage on mount
     useEffect(() => {
         const savedZipCode = localStorage.getItem('userZipCode');
@@ -294,6 +292,8 @@ function ChatPageInner() {
             window.open(`/find-your-car/${v.id}`, "_blank");
         };
 
+        const time = formatTime();
+
         return (
             <div
                 key={v.id ?? index}
@@ -388,13 +388,37 @@ function ChatPageInner() {
                 </div>
             </header>
 
-
             {/* Messages - Mobile Responsive */}
             <div
                 ref={messagesContainerRef}
                 className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8"
             >
                 <div className="max-w-[1360px] mx-auto space-y-4 sm:space-y-6">
+                    {messages.length === 0 && status === 'idle' && (
+                        <div className="flex justify-start">
+                            <div className="flex items-start gap-1.5 sm:gap-2 max-w-fit">
+
+                                <Image
+                                    className="rounded-full"
+                                    src={"/assets/logo/otd_square_logo.png"}
+                                    alt="OTD Logo"
+                                    width={44}
+                                    height={44}
+                                />
+                                <div className="flex flex-col gap-[2px] sm:gap-[4px] flex-1 min-w-0">
+                                    <div className="flex flex-col justify-center items-start px-3 py-2 sm:px-4 sm:py-3 bg-white dark:bg-secondary rounded-[14px] sm:rounded-[16px] rounded-tl-none">
+                                        <p className="w-full font-satoshi font-medium text-[12px] sm:text-[14px] leading-[18px] sm:leading-[20px] tracking-[-0.1px] text-[#737373] dark:text-foreground break-words">
+                                            Hi! I'll help you find the perfect car for your needs. What are you looking for?
+                                        </p>
+                                    </div>
+                                    <span className="w-full font-satoshi font-normal text-[10px] sm:text-[12px] leading-[16px] sm:leading-[18px] tracking-[-0.1px] text-[#B1B1B1] px-1">
+                                        {time}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {messages.map((m) => {
                         if (m.role === 'user') {
                             const textContent = getUserDisplayText(m.text);
@@ -543,7 +567,6 @@ function ChatPageInner() {
 
                         return null;
                     })}
-
                     {status === 'submitting' && (
                         <div className="flex justify-start mt-20">
                             <div className="flex items-start gap-2">
@@ -584,13 +607,9 @@ function ChatPageInner() {
                                 <span className="hidden sm:inline">Send</span>
                             </Button>
                         </div>
-
                     </form>
-
                 </div>
             </div>
-
-
         </div>
     );
 }
