@@ -1,5 +1,6 @@
 "use client";
 
+
 import { Suspense, useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SortAsc, Bell, ArrowLeft } from "lucide-react";
@@ -15,10 +16,12 @@ import { useSession } from "next-auth/react";
 import { useMessageNotifications } from "@/hooks/useMessageNotifications";
 import { NotificationBadge } from "@/components/Messages/NotificationBadge";
 
+
 const sortOptions = [
   { type: { updatedAt: 'desc' }, value: 'Most Recent' },
   { type: { updatedAt: 'asc' }, value: 'Oldest First' },
 ];
+
 
 // Main Messages Content Component
 const MessagesContent = () => {
@@ -36,6 +39,7 @@ const MessagesContent = () => {
   const isInitialMount = useRef(true);
   const fetchCountRef = useRef(0);
   const lastFetchTime = useRef<number>(0);
+
 
   const fetchConversations = useCallback(async (source: string = 'unknown') => {
     const fetchId = ++fetchCountRef.current;
@@ -67,17 +71,15 @@ const MessagesContent = () => {
         // Force new array reference
         setConversations([...data]);
         
-        // Update selected conversation
-        setSelectedConversation((prev: any) => {
-          if (!prev) return null;
-          const updated = data.find((c: any) => c.id === prev.id);
-          return updated || prev;
-        });
+        // 🆕 REMOVED: Don't update selected conversation during background fetches
+        // This prevents the chat window from resetting
+        // The ChatWindowClient handles its own message polling
       }
     } catch (error) {
       console.error(`[UserMessages #${fetchId}] ❌ Failed:`, error);
     }
   }, []);
+
 
   // Initial fetch
   useEffect(() => {
@@ -86,6 +88,7 @@ const MessagesContent = () => {
     isInitialMount.current = false;
   }, [fetchConversations]);
 
+
   // Watch unread count with detailed logging
   useEffect(() => {
     if (isInitialMount.current) {
@@ -93,10 +96,12 @@ const MessagesContent = () => {
       return;
     }
 
+
     console.log('[UserMessages] 👀 Unread count changed:', {
       total: unreadCount.total,
       byConversation: unreadCount.byConversation
     });
+
 
     // Always fetch when unread count changes
     if (unreadCount.total > 0 || Object.keys(unreadCount.byConversation).length > 0) {
@@ -105,16 +110,20 @@ const MessagesContent = () => {
     }
   }, [unreadCount.total, unreadCount.byConversation, fetchConversations]);
 
-  // Regular polling - every 3 seconds
+
+  // 🆕 Regular polling - increased to every 10 seconds (from 3)
   useEffect(() => {
     if (!session?.user) return;
 
+
     const interval = setInterval(() => {
       fetchConversations('polling');
-    }, 3000);
+    }, 10000); // 🆕 Changed from 3000 to 10000
+
 
     return () => clearInterval(interval);
   }, [session?.user, fetchConversations]);
+
 
   useEffect(() => {
     const conversationId = searchParams?.get('conversation');
@@ -128,6 +137,7 @@ const MessagesContent = () => {
     }
   }, [searchParams, conversations, markAsRead]);
 
+
   const handleSelectConversation = (conv: any) => {
     setSelectedConversation(conv);
     setShowMobileChat(true);
@@ -136,22 +146,21 @@ const MessagesContent = () => {
     }
   };
 
+
   const handleBackToList = () => {
     setShowMobileChat(false);
   };
 
-  const handleMessageSent = async () => {
-    console.log('[UserMessages] 📤 Message sent');
-    await Promise.all([
-      fetchConversations('message-sent'),
-      refresh()
-    ]);
-  };
+
+  // 🆕 REMOVED: handleMessageSent callback - no longer needed
+  // ChatWindowClient's polling handles message updates
+
 
   const filteredConversations = conversations
     .filter((conv) => {
       if (filter === 'buying' && conv.buyerId !== session?.user?.id) return false;
       if (filter === 'selling' && conv.dealerId !== session?.user?.id) return false;
+
 
       const searchLower = search.toLowerCase();
       const listingText = `${conv.listing.year} ${conv.listing.make} ${conv.listing.model}`.toLowerCase();
@@ -178,8 +187,10 @@ const MessagesContent = () => {
       return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
     });
 
+
   const buyingCount = conversations.filter(c => c.buyerId === session?.user?.id).length;
   const sellingCount = conversations.filter(c => c.dealerId === session?.user?.id).length;
+
 
   return (
     <div className="space-y-4 mt-6">
@@ -195,6 +206,7 @@ const MessagesContent = () => {
             />
           </div>
 
+
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2">
             {unreadCount.total > 0 && (
               <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
@@ -204,6 +216,7 @@ const MessagesContent = () => {
                 </span>
               </div>
             )}
+
 
             <div className="flex gap-1 bg-[#F9FAFB] dark:bg-[#333333] p-1 rounded-lg flex-1 sm:flex-initial">
               <Button
@@ -250,6 +263,7 @@ const MessagesContent = () => {
               </Button>
             </div>
 
+
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -291,6 +305,7 @@ const MessagesContent = () => {
         </CardContent>
       </Card>
 
+
       <Card className="border border-[#E5E7EB] shadow-sm rounded-2xl overflow-hidden dark:bg-[#282828] dark:border-[#424242]">
         <CardContent className="p-0">
           <div className="flex h-[calc(100vh-200px)] md:h-[calc(100vh-250px)]">
@@ -311,6 +326,7 @@ const MessagesContent = () => {
                 </p>
               </div>
 
+
               <ConversationListClient
                 key={fetchCountRef.current}
                 conversations={filteredConversations}
@@ -320,6 +336,7 @@ const MessagesContent = () => {
                 unreadCount={unreadCount.byConversation}
               />
             </div>
+
 
             <div className={`
               ${showMobileChat ? 'flex' : 'hidden'} 
@@ -351,9 +368,9 @@ const MessagesContent = () => {
                     </div>
                   </div>
                   
+                  {/* 🆕 REMOVED onMessageSent prop */}
                   <ChatWindowClient
                     conversation={selectedConversation}
-                    onMessageSent={handleMessageSent}
                     currentUserId={session?.user?.id}
                   />
                 </>
@@ -383,6 +400,7 @@ const MessagesContent = () => {
   );
 };
 
+
 const MessagesLoading = () => {
   return (
     <div className="space-y-4 mt-6">
@@ -398,6 +416,7 @@ const MessagesLoading = () => {
   );
 };
 
+
 const Messages = () => {
   return (
     <Suspense fallback={<MessagesLoading />}>
@@ -405,5 +424,6 @@ const Messages = () => {
     </Suspense>
   );
 };
+
 
 export default Messages;
