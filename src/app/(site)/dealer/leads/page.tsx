@@ -417,7 +417,7 @@ const Leads = () => {
                       variant="outline"
                       className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0"
                     >
-                      <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
+                      <SortAsc className="h-4 w-4 text-[#9CA3AF] dark:text-[#9CA3AF]" />
                       <span className="hidden sm:inline">Sort By</span>
                     </Button>
                   </PopoverTrigger>
@@ -429,16 +429,10 @@ const Leads = () => {
                           <div key={value} className="flex items-center space-x-2">
                             <CircularCheckbox
                               id={value}
-                              checked={
-                                sortBy[Object.keys(type)[0]] === Object.values(type)[0]
-                              }
+                              checked={sortBy[Object.keys(type)[0]] === Object.values(type)[0]}
                               onCheckedChange={(checked: any) => {
                                 if (checked) {
-                                  setSortBy({ ...sortBy, ...type });
-                                } else {
-                                  const sortByCopy = { ...sortBy };
-                                  delete sortByCopy[Object.keys(type)[0]];
-                                  setSortBy(sortByCopy);
+                                  setSortBy(type);
                                 }
                               }}
                             />
@@ -454,6 +448,7 @@ const Leads = () => {
                     </div>
                   </PopoverContent>
                 </Popover>
+
               </div>
             </div>
           </div>

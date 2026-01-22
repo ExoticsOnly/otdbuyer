@@ -5,9 +5,9 @@
 @tailwind utilities;
 
 
-html {
+/* html {
   scrollbar-gutter: stable;
-}
+} */
 
 
 @layer base {

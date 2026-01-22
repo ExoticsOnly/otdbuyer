@@ -343,34 +343,35 @@ const Listings = () => {
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className="rounded-none dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0 h-11"
+                    className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0"
                   >
-                    <SortAsc className="sm:mr-2 h-4 w-4" />
+                    <SortAsc className="h-4 w-4 text-[#9CA3AF] dark:text-[#9CA3AF]" />
                     <span className="hidden sm:inline">Sort By</span>
                   </Button>
                 </PopoverTrigger>
-
-                <PopoverContent className="w-64 dark:bg-[#282828] dark:border-[#424242] rounded-none">
-                  <div className="space-y-3">
-                    <h4 className="font-medium text-sm dark:text-white">Sort by:</h4>
-                    <div className="space-y-1">
-                      {sortByOptions.map(({ type, value }) => {
-                        const isSelected =
-                          sortBy[Object.keys(type)[0]] === Object.values(type)[0];
-
-                        return (
-                          <div
-                            key={value}
-                            className="flex items-center justify-between cursor-pointer hover:bg-neutral-200 dark:hover:bg-[#3a3a3a] p-2 rounded-none"
-                            onClick={() => setSortBy(type)}
+                <PopoverContent className="w-64 rounded-none border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
+                  <div className="space-y-4">
+                    <h4 className="font-medium text-sm text-[#111827] dark:text-white">Sort by</h4>
+                    <div className="space-y-2">
+                      {sortByOptions.map(({ type, value }) => (
+                        <div key={value} className="flex items-center space-x-2">
+                          <CircularCheckbox
+                            id={value}
+                            checked={sortBy[Object.keys(type)[0]] === Object.values(type)[0]}
+                            onCheckedChange={(checked: any) => {
+                              if (checked) {
+                                setSortBy(type);
+                              }
+                            }}
+                          />
+                          <label
+                            htmlFor={value}
+                            className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
                           >
-                            <span className="text-sm font-normal dark:text-[#B1B1B1]">
-                              {value}
-                            </span>
-                            {isSelected && <Check className="h-4 w-4 text-blue-500" />}
-                          </div>
-                        );
-                      })}
+                            {value}
+                          </label>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </PopoverContent>

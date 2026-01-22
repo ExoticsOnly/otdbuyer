@@ -30,9 +30,9 @@ const MessagesContent = () => {
   const [showMobileChat, setShowMobileChat] = useState(false);
   const searchParams = useSearchParams();
   const { data: session } = useSession();
-  
+
   const { unreadCount, markAsRead, refresh } = useMessageNotifications();
-  
+
   const isInitialMount = useRef(true);
   const fetchCountRef = useRef(0);
   const lastFetchTime = useRef<number>(0); // 🆕 Track last fetch time
@@ -40,33 +40,33 @@ const MessagesContent = () => {
   const fetchConversations = useCallback(async (source: string = 'unknown') => {
     const fetchId = ++fetchCountRef.current;
     const now = Date.now();
-    
+
     // 🆕 Prevent duplicate fetches within 500ms
     if (now - lastFetchTime.current < 500) {
       console.log(`[Messages #${fetchId}] ⏭️ Skipping fetch (too soon, source: ${source})`);
       return;
     }
-    
+
     lastFetchTime.current = now;
-    
+
     try {
       console.log(`[Messages #${fetchId}] 🔄 Fetching conversations (source: ${source})...`);
-      
+
       const startTime = Date.now();
       const { data } = await getAllConversations();
       const duration = Date.now() - startTime;
-      
+
       console.log(`[Messages #${fetchId}] ✅ Fetched ${data?.length || 0} conversations in ${duration}ms`);
-      
+
       if (data && data.length > 0) {
         // Log first conversation's message for debugging
         if (data[0]?.messages?.[0]) {
           console.log(`[Messages #${fetchId}] 📨 Latest message:`, data[0].messages[0].content);
         }
-        
+
         // Force new array reference
         setConversations([...data]);
-        
+
         // Update selected conversation
         setSelectedConversation((prev: any) => {
           if (!prev) return null;
@@ -155,21 +155,21 @@ const MessagesContent = () => {
 
       const searchLower = search.toLowerCase();
       const listingText = `${conv.listing.year} ${conv.listing.make} ${conv.listing.model}`.toLowerCase();
-      
-      const isAnonymous = 
-        conv.buyer.status === 'anonymous_temp' || 
+
+      const isAnonymous =
+        conv.buyer.status === 'anonymous_temp' ||
         conv.buyer.email?.includes('@anonymous.temp') ||
         conv.buyer.name?.startsWith('Anonymous_');
-      
-      const buyerName = isAnonymous 
-        ? 'anonymous buyer' 
+
+      const buyerName = isAnonymous
+        ? 'anonymous buyer'
         : (conv.buyer.name || conv.buyer.email || '').toLowerCase();
-      
+
       const dealerName = (conv.dealer.name || conv.dealer.email || '').toLowerCase();
-      
-      return listingText.includes(searchLower) || 
-             buyerName.includes(searchLower) || 
-             dealerName.includes(searchLower);
+
+      return listingText.includes(searchLower) ||
+        buyerName.includes(searchLower) ||
+        dealerName.includes(searchLower);
     })
     .sort((a, b) => {
       if (sortBy.updatedAt === 'desc') {
@@ -210,16 +210,15 @@ const MessagesContent = () => {
                 variant={filter === 'all' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilter('all')}
-                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium text-black dark:text-white relative ${
-                  filter === 'all' 
-                    ? 'bg-white dark:bg-[#424242] shadow-sm' 
+                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium text-black dark:text-white relative ${filter === 'all'
+                    ? 'bg-white dark:bg-[#424242] shadow-sm'
                     : 'hover:bg-white/50 dark:hover:bg-[#424242]/50'
-                }`}
+                  }`}
               >
                 All ({conversations.length})
                 {filter === 'all' && unreadCount.total > 0 && (
-                  <NotificationBadge 
-                    count={unreadCount.total} 
+                  <NotificationBadge
+                    count={unreadCount.total}
                     className="absolute -top-2 -right-2"
                   />
                 )}
@@ -228,11 +227,10 @@ const MessagesContent = () => {
                 variant={filter === 'buying' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilter('buying')}
-                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium ${
-                  filter === 'buying' 
-                    ? 'bg-white dark:bg-[#424242] shadow-sm' 
+                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium ${filter === 'buying'
+                    ? 'bg-white dark:bg-[#424242] shadow-sm'
                     : 'hover:bg-white/50 dark:hover:bg-[#424242]/50'
-                }`}
+                  }`}
               >
                 Buying ({buyingCount})
               </Button>
@@ -240,11 +238,10 @@ const MessagesContent = () => {
                 variant={filter === 'selling' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilter('selling')}
-                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium ${
-                  filter === 'selling' 
-                    ? 'bg-white dark:bg-[#424242] shadow-sm' 
+                className={`flex-1 sm:flex-initial h-9 px-3 sm:px-4 text-xs font-medium ${filter === 'selling'
+                    ? 'bg-white dark:bg-[#424242] shadow-sm'
                     : 'hover:bg-white/50 dark:hover:bg-[#424242]/50'
-                }`}
+                  }`}
               >
                 Selling ({sellingCount})
               </Button>
@@ -254,13 +251,13 @@ const MessagesContent = () => {
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-4 flex items-center justify-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a]"
+                  className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0"
                 >
-                  <SortAsc className="h-4 w-4 text-[#9CA3AF]" />
-                  <span>Sort By</span>
+                  <SortAsc className="h-4 w-4 text-[#9CA3AF] dark:text-[#9CA3AF]" />
+                  <span className="hidden sm:inline">Sort By</span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-64 rounded-xl border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
+              <PopoverContent className="w-64 rounded-none border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
                 <div className="space-y-4">
                   <h4 className="font-medium text-sm text-[#111827] dark:text-white">Sort by</h4>
                   <div className="space-y-2">
@@ -287,6 +284,7 @@ const MessagesContent = () => {
                 </div>
               </PopoverContent>
             </Popover>
+
           </div>
         </CardContent>
       </Card>
@@ -340,7 +338,7 @@ const MessagesContent = () => {
                     </Button>
                     <div className="flex-1">
                       <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-                        {selectedConversation.buyerId === session?.user?.id 
+                        {selectedConversation.buyerId === session?.user?.id
                           ? selectedConversation.dealer.name || selectedConversation.dealer.email
                           : selectedConversation.buyer.name || selectedConversation.buyer.email
                         }
@@ -350,7 +348,7 @@ const MessagesContent = () => {
                       </p>
                     </div>
                   </div>
-                  
+
                   <ChatWindowClient
                     conversation={selectedConversation}
                     onMessageSent={handleMessageSent}

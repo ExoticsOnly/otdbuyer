@@ -8,8 +8,8 @@ import { PaginationComponent } from "./Pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Filter, Heart } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Filter, Heart, SortAsc } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -783,25 +783,52 @@ export default function FindYouCarClient({ searchParams }: FindYouCarProps) {
                   </div>
                 )}
 
-                <span className="text-sm text-gray-600 dark:text-[#B1B1B1] font-medium hidden sm:block">
-                  Sort by:
-                </span>
-
-                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                  <SelectTrigger className="w-[200px] bg-white dark:bg-[#282828] border-gray-200 dark:border-[#424242] dark:text-white">
-                    <SelectValue placeholder="Default" />
-                  </SelectTrigger>
-
-                  <SelectContent className="bg-white dark:bg-[#282828] border border-gray-200 dark:border-[#424242] text-[#2E2E2E] dark:text-white">
-                    <SelectItem value="default">Default</SelectItem>
-                    <SelectItem value="price-low">Price: Low to High</SelectItem>
-                    <SelectItem value="price-high">Price: High to Low</SelectItem>
-                    <SelectItem value="mileage-low">Mileage: Low to High</SelectItem>
-                    <SelectItem value="mileage-high">Mileage: High to Low</SelectItem>
-                    <SelectItem value="distance-closest">Distance: Closest First</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="h-11 rounded-none border border-[#E5E7EB] bg-white text-sm font-medium text-[#4B5563] px-3 sm:px-4 flex items-center gap-2 dark:bg-[#424242] dark:border-[#424242] dark:text-white dark:hover:bg-[#4a4a4a] flex-shrink-0"
+                    >
+                      <SortAsc className="h-4 w-4 text-[#9CA3AF] dark:text-[#9CA3AF]" />
+                      <span className="hidden sm:inline">Sort By</span>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64 rounded-none border border-[#E5E7EB] shadow-md dark:bg-[#282828] dark:border-[#424242]">
+                    <div className="space-y-4">
+                      <h4 className="font-medium text-sm text-[#111827] dark:text-white">Sort by</h4>
+                      <div className="space-y-2">
+                        {[
+                          { type: 'default', value: 'Default' },
+                          { type: 'price-low', value: 'Price: Low to High' },
+                          { type: 'price-high', value: 'Price: High to Low' },
+                          { type: 'mileage-low', value: 'Mileage: Low to High' },
+                          { type: 'mileage-high', value: 'Mileage: High to Low' },
+                          { type: 'distance-closest', value: 'Distance: Closest First' },
+                        ].map(({ type, value }) => (
+                          <div key={type} className="flex items-center space-x-2">
+                            <CircularCheckbox
+                              id={type}
+                              checked={sortBy === type}
+                              onCheckedChange={(checked: any) => {
+                                if (checked) {
+                                  setSortBy(type as SortOption);
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor={type}
+                              className="text-sm font-normal cursor-pointer text-[#4B5563] dark:text-[#B1B1B1]"
+                            >
+                              {value}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
+
             </div>
 
             <Separator className="bg-[#E8E8E8] dark:bg-[#424242]" />
