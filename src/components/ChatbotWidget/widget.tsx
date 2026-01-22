@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import DirectChatModal from "./DirectChatModal";
+import { X } from "lucide-react";
 
 type ChatMessage = {
     text: string;
@@ -11,10 +12,19 @@ type ChatMessage = {
 
 type ChatbotWidgetProps = {
     listing: any;
+    calculatedPricing?: {
+        listingPrice: number;
+        salesTax: number;
+        registrationFee: number;
+        dealerFees: number;
+        otdPrice: number;
+    };
+    zipCode?: string;
     onConnectClick: () => void;
 };
 
-export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidgetProps) {
+
+export default function ChatbotWidget({ listing, onConnectClick, calculatedPricing, zipCode }: ChatbotWidgetProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>([
         { text: "Hi there 👋", sender: "bot", time: "4:02 PM" },
@@ -75,10 +85,20 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                 })
             );
 
+            const listingForChat = {
+                ...listing,
+                zipCode,
+                // override/augment with latest computed numbers
+                taxes: calculatedPricing?.salesTax ?? listing?.taxes,
+                registrationFees: calculatedPricing?.registrationFee ?? listing?.registrationFees,
+                dealerFees: calculatedPricing?.dealerFees ?? listing?.dealerFees,
+                otdPrice: calculatedPricing?.otdPrice ?? listing?.otdPrice,
+            };
+
             const res = await fetch("/api/car-chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ messages: history, listing }),
+                body: JSON.stringify({ messages: history, listing: listingForChat }),
             });
 
             const data: { text: string; showConnectCTA?: boolean } = await res.json();
@@ -179,13 +199,13 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                         <div className="flex items-center gap-3">
                             <div className="relative">
                                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-pink-400 text-white font-semibold">
-                                    MC
+                                    AI
                                 </div>
                                 <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-green-500" />
                             </div>
                             <div>
                                 <h3 className="mt-2 -mb-3 font-semibold text-gray-900 dark:text-white">
-                                    Mireya Conner
+                                    AI Assistant
                                 </h3>
                                 <p className="text-xs text-green-600">Online</p>
                             </div>
@@ -195,19 +215,7 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                             className="text-gray-500 hover:text-gray-700 focus:outline-none dark:text-gray-400"
                             aria-label="Close chat"
                         >
-                            <svg
-                                className="h-6 w-6"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <X size={18} />
                         </button>
                     </div>
 
@@ -228,8 +236,8 @@ export default function ChatbotWidget({ listing, onConnectClick }: ChatbotWidget
                                     >
                                         <div
                                             className={`rounded-2xl px-4 py-2 ${message.sender === "user"
-                                                    ? "bg-[#008CFF] text-white rounded-br-sm"
-                                                    : "bg-white text-gray-900 rounded-bl-sm dark:bg-[#191919] dark:text-white"
+                                                ? "bg-[#008CFF] text-white rounded-br-sm"
+                                                : "bg-white text-gray-900 rounded-bl-sm dark:bg-[#191919] dark:text-white"
                                                 }`}
                                         >
                                             <p className="text-sm whitespace-pre-line">{message.text}</p>

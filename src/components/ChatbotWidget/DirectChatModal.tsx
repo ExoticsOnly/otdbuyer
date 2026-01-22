@@ -223,7 +223,7 @@ export default function DirectChatModal({
   const dealer = conversation.dealer;
 
   return (
-    <div className="fixed bottom-24 right-[430px] z-40 flex h-[600px] w-[380px] flex-col rounded-3xl border border-gray-200 bg-white shadow-2xl transition-all duration-300 dark:border-gray-700 dark:bg-background">
+    <div className="fixed bottom-24 right-[430px] z-50 flex h-[600px] w-[380px] flex-col rounded-3xl border border-gray-200 bg-white shadow-2xl transition-all duration-300 dark:border-gray-700 dark:bg-background">
       {/* Header */}
       <div className="flex items-center justify-between rounded-t-3xl bg-white p-4 border-b dark:bg-background dark:border-gray-700">
         <div className="flex items-center gap-3">
@@ -262,7 +262,7 @@ export default function DirectChatModal({
           className="text-gray-500 hover:text-gray-700 focus:outline-none dark:text-gray-400"
           aria-label="Close chat"
         >
-          <X className="h-5 w-5" />
+          <X size={18} />
         </button>
       </div>
 

@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { getIndividualListing } from "./actions";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -26,80 +25,108 @@ import ContactSellerModal from "@/components/FindCar/ContactSellerModal";
 import FastPassModalManager from "@/components/FastPass/FastPassModalManager";
 import AuthModal from "@/components/Common/Modals/AuthModal";
 import { useSession } from "next-auth/react";
+import { getIndividualListing } from "./actions";
 
+// declare function FinanceSection(props: {
+//   listingPrice: number;
+//   otdPrice: number;
+//   data: any;
+// }): JSX.Element;
 
-export default function IndividualListingWrapper({ params }: { params: { id: string } }) {
+export type CalculatedPricing = {
+  listingPrice: number;
+  salesTax: number;
+  registrationFee: number;
+  dealerFees: number;
+  otdPrice: number;
+};
+
+export default function IndividualListingWrapper({
+  params,
+}: {
+  params: { id: string };
+}) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // NEW: Tax data state
+  const [zipCode, setZipCode] = useState<string>("");
   const [taxData, setTaxData] = useState<any>(null);
   const [taxLoading, setTaxLoading] = useState(false);
 
+  // Read + react to ZIP changes
+  useEffect(() => {
+    const readZip = () => setZipCode(localStorage.getItem("userZipCode") || "");
+
+    readZip();
+
+    // same-tab updates (you must dispatch this event after saving ZIP)
+    const onZipUpdated = () => readZip();
+    window.addEventListener("zipcode:updated", onZipUpdated);
+
+    // cross-tab updates
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "userZipCode") readZip();
+    };
+    window.addEventListener("storage", onStorage);
+
+    return () => {
+      window.removeEventListener("zipcode:updated", onZipUpdated);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  // Fetch listing
   useEffect(() => {
     const fetchListing = async () => {
       setLoading(true);
       const response = await getIndividualListing({ id: params?.id });
+
       if (response?.data) {
-        console.log('Fetched listing data:', response.data);
         setData(response.data);
       }
       setLoading(false);
     };
+
     fetchListing();
   }, [params?.id]);
 
-  // NEW: Fetch tax data based on user's zip code
+  // Fetch tax data for current ZIP (single source of truth)
   useEffect(() => {
     const fetchTaxData = async () => {
       if (!data?.listingPrice) return;
+      if (!zipCode || !/^\d{5}$/.test(zipCode)) return;
 
-      // Get user zip code from localStorage
-      const userZip = localStorage.getItem("userZipCode");
+      const cacheKey = `taxData_${zipCode}`;
+      const cachedTaxData = localStorage.getItem(cacheKey);
 
-      if (!userZip || !/^\d{5}$/.test(userZip)) {
-        console.log("No valid user zip code found");
-        return;
-      }
-
-      // Check localStorage cache first
-      const cachedTaxData = localStorage.getItem(`taxData_${userZip}`);
       if (cachedTaxData) {
         try {
-          const parsed = JSON.parse(cachedTaxData);
-          setTaxData(parsed);
-          console.log("Using cached tax data");
+          setTaxData(JSON.parse(cachedTaxData));
           return;
-        } catch (e) {
-          console.error("Error parsing cached tax data:", e);
+        } catch {
+          // ignore cache parse failure and refetch
         }
       }
 
-      // Fetch from API
       setTaxLoading(true);
       try {
-        const response = await fetch(`/api/taxes/by-zip?zipCode=${userZip}`);
+        const response = await fetch(`/api/taxes/by-zip?zipCode=${zipCode}`);
         const result = await response.json();
 
-        if (result.success) {
+        if (result?.success) {
           setTaxData(result.data);
-          localStorage.setItem(`taxData_${userZip}`, JSON.stringify(result.data));
-          console.log("Fetched tax data:", result.data);
+          localStorage.setItem(cacheKey, JSON.stringify(result.data));
         }
-      } catch (error) {
-        console.error("Error fetching tax data:", error);
       } finally {
         setTaxLoading(false);
       }
     };
 
-    if (data) {
-      fetchTaxData();
-    }
-  }, [data]);
+    fetchTaxData();
+  }, [data?.listingPrice, zipCode]);
 
-  // NEW: Calculate pricing based on tax data
-  const calculatedPricing = React.useMemo(() => {
+  // Calculate pricing (always based on latest taxData if present)
+  const calculatedPricing: CalculatedPricing = useMemo(() => {
     if (!data?.listingPrice) {
       return {
         listingPrice: 0,
@@ -118,7 +145,7 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
       salesTax = Math.round(listingPrice * taxData.combinedTaxRate);
       registrationFee = taxData.registrationFee;
     } else if (data.taxes !== undefined && data.registrationFees !== undefined) {
-      // Fallback to existing data if available
+      // fallback (older listing payload)
       salesTax = data.taxes;
       registrationFee = data.registrationFees;
     }
@@ -126,20 +153,14 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
     const dealerFees = data.dealerFees || 0;
     const otdPrice = Math.round(listingPrice + salesTax + registrationFee + dealerFees);
 
-    return {
-      listingPrice,
-      salesTax,
-      registrationFee,
-      dealerFees,
-      otdPrice,
-    };
+    return { listingPrice, salesTax, registrationFee, dealerFees, otdPrice };
   }, [data, taxData]);
 
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center mt-20 py-20">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
           <p className="text-gray-600 dark:text-slate-400">Loading vehicle details...</p>
         </div>
       </div>
@@ -151,34 +172,35 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
       <div className="flex h-screen items-center justify-center mt-20 py-20">
         <div className="text-center">
           <h2 className="text-2xl font-bold dark:text-white">Listing not found</h2>
-          <Link href="/find-your-car" className="text-[#008CFF] hover:underline mt-4 inline-block dark:text-blue-400">
-            Back to listings
-          </Link>
         </div>
       </div>
     );
   }
 
-  return <IndividualListing data={data} calculatedPricing={calculatedPricing} taxData={taxData} />;
+  return (
+    <IndividualListing
+      data={data}
+      zipCode={zipCode}
+      taxData={taxData}
+      taxLoading={taxLoading}
+      calculatedPricing={calculatedPricing}
+    />
+  );
 }
-
-
 
 
 function IndividualListing({
   data,
   calculatedPricing,
-  taxData
+  taxData,
+  taxLoading,
+  zipCode,
 }: {
   data: any;
-  calculatedPricing: {
-    listingPrice: number;
-    salesTax: number;
-    registrationFee: number;
-    dealerFees: number;
-    otdPrice: number;
-  };
+  calculatedPricing: CalculatedPricing;
   taxData: any;
+  zipCode: string;
+  taxLoading: boolean;
 }) {
   const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -203,7 +225,9 @@ function IndividualListing({
   const isDisabled = !dealerPhone;
 
   const getPlatform = () => {
-    const uaPlatform = (navigator as any)?.userAgentData?.platform as string | undefined;
+    const uaPlatform = (navigator as any)?.userAgentData?.platform as
+      | string
+      | undefined;
     return (uaPlatform || navigator.platform).toLowerCase();
   };
 
@@ -214,7 +238,10 @@ function IndividualListing({
       e.preventDefault();
       return;
     }
+    // On macOS let the tel: link do its thing
     if (isMacOS) return;
+
+    // On other platforms show your modal instead
     e.preventDefault();
     setShowCallModal(true);
   };
@@ -250,19 +277,22 @@ function IndividualListing({
 
   useEffect(() => {
     const idx = currentImageIndex;
+
     const scrollThumbIntoView = (
       refs: React.MutableRefObject<Array<HTMLButtonElement | null>>,
       index: number
     ) => {
       const el = refs.current[index];
       if (!el) return;
-      el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      el.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
     };
 
     scrollThumbIntoView(thumbBtnRefs, idx);
-    if (showGalleryModal) {
-      scrollThumbIntoView(modalThumbBtnRefs, idx);
-    }
+    if (showGalleryModal) scrollThumbIntoView(modalThumbBtnRefs, idx);
   }, [currentImageIndex, showGalleryModal]);
 
   const handleContactClick = () => {
@@ -302,9 +332,7 @@ function IndividualListing({
     try {
       const method = isLiked ? "DELETE" : "POST";
       const response = await fetch(`/api/listings/${data.id}/like`, { method });
-      if (response.ok) {
-        setIsLiked(!isLiked);
-      }
+      if (response.ok) setIsLiked(!isLiked);
     } catch (error) {
       console.error("Error toggling like:", error);
     } finally {
@@ -316,11 +344,12 @@ function IndividualListing({
     if (session?.user && data?.id) {
       fetch(`/api/listings/${data.id}/like`)
         .then((res) => res.json())
-        .then((data) => setIsLiked(data.liked))
-        .catch((err) => console.error("Error checking like status:", err));
+        .then((payload) => setIsLiked(payload.liked))
+        .catch((err) =>
+          console.error("Error checking like status:", err)
+        );
     }
   }, [session, data?.id]);
-
 
   return (
     <>
@@ -399,10 +428,11 @@ function IndividualListing({
                         className={`relative flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24
 overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
 border-0 bg-transparent
-${idx === currentImageIndex
-                            ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-                            : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
-                          }`}
+${
+  idx === currentImageIndex
+    ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+    : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
+}`}
                         aria-label={`View image ${idx + 1}`}
                       >
                         <Image
@@ -447,7 +477,7 @@ ${idx === currentImageIndex
                   </div>
                 )}
 
-                {/* Updated Like Button */}
+                {/* Like Button */}
                 <button
                   onClick={handleLikeClick}
                   disabled={isLikeLoading}
@@ -455,10 +485,11 @@ ${idx === currentImageIndex
                   aria-label={isLiked ? "Unlike listing" : "Like listing"}
                 >
                   <Heart
-                    className={`w-5 h-5 transition-colors ${isLiked
-                      ? "fill-red-500 text-red-500"
-                      : "text-gray-600 dark:text-[#D1D1D1]"
-                      }`}
+                    className={`w-5 h-5 transition-colors ${
+                      isLiked
+                        ? "fill-red-500 text-red-500"
+                        : "text-gray-600 dark:text-[#D1D1D1]"
+                    }`}
                   />
                 </button>
               </div>
@@ -601,23 +632,29 @@ ${idx === currentImageIndex
                   <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-[#FFFFFF] mb-6">
                     OutTheDoor Price Breakdown
                   </h3>
+
                   <div className="space-y-4">
                     {/* Listing Price */}
                     <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4">
-                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">Listing Price</span>
+                      <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
+                        Listing Price
+                      </span>
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
                         ${calculatedPricing.listingPrice.toLocaleString()}
                       </span>
                     </div>
 
-                    {/* Taxes - NOW DYNAMIC */}
+                    {/* Taxes */}
                     <div className="p-3 flex justify-between gap-4">
                       <div className="flex flex-col">
-                        <span className="text-gray-900 dark:text-[#D1D1D1]">Taxes</span>
+                        <span className="text-gray-900 dark:text-[#D1D1D1]">
+                          Taxes
+                        </span>
                         {taxData && (
                           <span className="text-xs text-gray-500 dark:text-[#7A7A7A] mt-0.5">
                             {taxData.city && `${taxData.city}, `}
-                            {taxData.state} ({(taxData.combinedTaxRate * 100).toFixed(2)}%)
+                            {taxData.state} (
+                            {(taxData.combinedTaxRate * 100).toFixed(2)}%)
                           </span>
                         )}
                       </div>
@@ -626,7 +663,7 @@ ${idx === currentImageIndex
                       </span>
                     </div>
 
-                    {/* Registration and Title Fees - NOW DYNAMIC */}
+                    {/* Registration */}
                     <div className="p-3 flex justify-between gap-4 border-b border-[#E8E8E8] dark:border-[#424242]">
                       <span className="text-gray-900 dark:text-[#D1D1D1]">
                         Registration and Title Fees
@@ -639,14 +676,16 @@ ${idx === currentImageIndex
                     {/* Dealer Fees */}
                     {calculatedPricing.dealerFees > 0 && (
                       <div className="p-3 flex justify-between gap-4">
-                        <span className="text-gray-900 dark:text-[#D1D1D1]">Dealer Fees</span>
+                        <span className="text-gray-900 dark:text-[#D1D1D1]">
+                          Dealer Fees
+                        </span>
                         <span className="text-gray-900 dark:text-[#D1D1D1]">
                           ${calculatedPricing.dealerFees.toLocaleString()}
                         </span>
                       </div>
                     )}
 
-                    {/* OutTheDoor Price - NOW DYNAMIC */}
+                    {/* OTD */}
                     <div className="bg-[#F4F4F5] dark:bg-background rounded p-3 flex justify-between gap-4 mt-6">
                       <span className="font-bold text-gray-900 dark:text-[#FFFFFF]">
                         OutTheDoor Price
@@ -718,11 +757,13 @@ ${idx === currentImageIndex
                       <a
                         href={dealerPhone ? `tel:${dealerPhone}` : "#"}
                         onClick={onCallClick}
-                        aria-disabled={isDisabled ? true : undefined}   // important: omit when enabled
+                        aria-disabled={isDisabled ? true : undefined} // important: omit when enabled
                         tabIndex={isDisabled ? -1 : 0}
                         className={`w-11 h-11 rounded-[11px] flex items-center justify-center hover:opacity-80 transition-opacity
     ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
-                        title={dealerPhone ? `Call ${dealerPhone}` : "No phone available"}
+                        title={
+                          dealerPhone ? `Call ${dealerPhone}` : "No phone available"
+                        }
                       >
                         <Image
                           src="/images/individual_listings/phone.svg"
@@ -732,7 +773,6 @@ ${idx === currentImageIndex
                           className="block w-[33px] h-[33px]"
                         />
                       </a>
-
 
                       {data?.facebookPageId && (
                         <a
@@ -901,11 +941,11 @@ ${idx === currentImageIndex
             </div>
           </div>
 
-          {/* Finance Section */}
+          {/* Finance Section (FIXED) */}
           <div className="mt-10 sm:mt-12 max-w-8xl mx-auto">
             <FinanceSection
               listingPrice={data?.listingPrice}
-              otdPrice={data?.otdPrice}
+              otdPrice={calculatedPricing.otdPrice}
               data={data}
             />
           </div>
@@ -948,10 +988,7 @@ ${idx === currentImageIndex
             </div>
 
             <div className="bg-white dark:bg-[#282828] border-t border-[#E8E8E8] dark:border-[#424242] p-3 sm:p-4 overflow-x-auto scroll-smooth">
-              <div
-                ref={modalThumbsStripRef}
-                className="flex gap-2 sm:gap-3"
-              >
+              <div ref={modalThumbsStripRef} className="flex gap-2 sm:gap-3">
                 {images?.map((src: string, idx: number) => (
                   <button
                     key={idx}
@@ -959,10 +996,11 @@ ${idx === currentImageIndex
                       modalThumbBtnRefs.current[idx] = node;
                     }}
                     onClick={() => setCurrentImageIndex(idx)}
-                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${idx === currentImageIndex
-                      ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-                      : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
-                      }`}
+                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${
+                      idx === currentImageIndex
+                        ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                        : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
+                    }`}
                     aria-label={`Select image ${idx + 1}`}
                   >
                     <Image
@@ -980,7 +1018,12 @@ ${idx === currentImageIndex
         </Dialog>
       )}
 
-      <ChatbotWidget listing={data} onConnectClick={handleContactClick} />
+      <ChatbotWidget
+        listing={data}
+        calculatedPricing={calculatedPricing}
+        zipCode={zipCode}
+        onConnectClick={handleContactClick}
+      />
 
       {/* Auth Modal */}
       {showAuthModal && (
@@ -1058,12 +1101,9 @@ ${idx === currentImageIndex
           </div>
         </DialogContent>
       </Dialog>
-
     </>
   );
 }
-
-
 
 
 
