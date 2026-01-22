@@ -57,8 +57,8 @@ export default function PasswordChange() {
 	};
 
 	return (
-		<div className='w-full max-w-[525px]'>
-			<Card>
+	   <div className='flex-1 w-full max-w-[525px] h-full'> 
+ <Card className="h-full">
 				<h3 className='mb-9 font-satoshi text-custom-2xl font-bold tracking-[-.5px] text-dark dark:text-white'>
 					Password
 				</h3>

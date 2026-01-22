@@ -111,7 +111,7 @@ const MessagesContent = () => {
 
     const interval = setInterval(() => {
       fetchConversations('polling');
-    }, 3000);
+    }, 10000); // 10 seconds
 
     return () => clearInterval(interval);
   }, [session?.user, fetchConversations]);

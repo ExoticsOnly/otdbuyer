@@ -41,6 +41,7 @@ export default function IndividualListingWrapper({ params }: { params: { id: str
       setLoading(true);
       const response = await getIndividualListing({ id: params?.id });
       if (response?.data) {
+        console.log('Fetched listing data:', response.data);
         setData(response.data);
       }
       setLoading(false);
@@ -235,6 +236,7 @@ function IndividualListing({
     { label: "Engine", value: data?.engine || "N/A" },
     { label: "Cylinders", value: data?.cylinders || "N/A" },
     { label: "Seats", value: data?.seats || "N/A" },
+    { label: "MPG", value: data?.mpg || "N/A" },
     { label: "Condition", value: data?.condition || "N/A" },
   ];
 

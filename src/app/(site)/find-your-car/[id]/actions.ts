@@ -1,8 +1,6 @@
 "use server";
 
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { prisma } from "@/libs/prismaDb";
 
 export async function getIndividualListing({ id }: { id: string }) {
   try {
@@ -73,6 +71,8 @@ export async function getIndividualListing({ id }: { id: string }) {
       whatsappBusinessNumber = listing.Company.whatsappBusinessNumber || listing.Company.Users?.[0]?.whatsappBusinessNumber;
     }
 
+    console.log("MPG value:", listing.mpg);
+
     // Transform the data to match the expected format
     const transformedListing = {
       id: listing.id,
@@ -80,6 +80,7 @@ export async function getIndividualListing({ id }: { id: string }) {
       otdPrice: listing.otdPrice,
       mileage: listing.mileage,
       year: listing.year,
+      mpg: listing.mpg,
 
       // Vehicle details
       make: listing.make,
@@ -181,7 +182,5 @@ export async function getIndividualListing({ id }: { id: string }) {
       success: false,
       data: null,
     };
-  } finally {
-    await prisma.$disconnect();
   }
 }
