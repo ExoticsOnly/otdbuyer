@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -26,6 +25,7 @@ import FastPassModalManager from "@/components/FastPass/FastPassModalManager";
 import AuthModal from "@/components/Common/Modals/AuthModal";
 import { useSession } from "next-auth/react";
 import { getIndividualListing } from "./actions";
+import CarAnalyticsSection from "@/components/FindCar/CarAnalyticsSection";
 
 // declare function FinanceSection(props: {
 //   listingPrice: number;
@@ -428,11 +428,10 @@ function IndividualListing({
                         className={`relative flex-shrink-0 w-20 h-16 sm:w-28 sm:h-20 md:w-32 md:h-24
 overflow-hidden rounded-none p-0 m-0 leading-none text-[0px]
 border-0 bg-transparent
-${
-  idx === currentImageIndex
-    ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
-    : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
-}`}
+${idx === currentImageIndex
+                            ? "ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
+                            : "ring-2 ring-[#E8E8E8] dark:ring-[#424242] hover:ring-[#008CFF] dark:hover:ring-[#008CFF]"
+                          }`}
                         aria-label={`View image ${idx + 1}`}
                       >
                         <Image
@@ -485,11 +484,10 @@ ${
                   aria-label={isLiked ? "Unlike listing" : "Like listing"}
                 >
                   <Heart
-                    className={`w-5 h-5 transition-colors ${
-                      isLiked
+                    className={`w-5 h-5 transition-colors ${isLiked
                         ? "fill-red-500 text-red-500"
                         : "text-gray-600 dark:text-[#D1D1D1]"
-                    }`}
+                      }`}
                   />
                 </button>
               </div>
@@ -949,6 +947,20 @@ ${
               data={data}
             />
           </div>
+
+          <div className="mt-6 sm:mt-8 max-w-8xl mx-auto">
+            <CarAnalyticsSection
+              listingId={data?.id}
+              listingPrice={data?.listingPrice || 0}
+              otdPrice={calculatedPricing.otdPrice || 0}
+              zipCode={zipCode}
+              make={data?.make}
+              model={data?.model}
+              year={data?.year}
+              trim={data?.trim}
+              mileage={data?.mileage}
+            />
+          </div>
         </div>
       </div>
 
@@ -996,11 +1008,10 @@ ${
                       modalThumbBtnRefs.current[idx] = node;
                     }}
                     onClick={() => setCurrentImageIndex(idx)}
-                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${
-                      idx === currentImageIndex
+                    className={`flex-shrink-0 w-20 h-16 sm:w-24 sm:h-20 rounded-none border-2 overflow-hidden transition-all ${idx === currentImageIndex
                         ? "border-[#008CFF] dark:border-[#008CFF] ring-2 ring-[#008CFF] dark:ring-[#008CFF]"
                         : "border-[#E8E8E8] dark:border-[#424242] hover:border-[#008CFF] dark:hover:border-[#008CFF]"
-                    }`}
+                      }`}
                     aria-label={`Select image ${idx + 1}`}
                   >
                     <Image
