@@ -28,7 +28,7 @@ const DealersPage = () => {
       {/* 1. HERO SECTION */}
       <section className="bg-[#E9E9E9] dark:bg-background px-8 py-10 sm:px-6.5 sm:py-13 lg:px-42 lg:py-22">
         <div className="max-w-7xl mx-auto flex flex-col-reverse lg:flex-row items-center justify-between mt-10 gap-5">
-          <div className="w-full lg:w-[40%] sm:ml-15 flex flex-col items-center lg:items-start text-center lg:text-left justify-center">
+          <div className="w-full lg:w-[40%]  flex flex-col items-center lg:items-start text-center lg:text-left justify-center">
             <h1 className="text-2xl sm:text-4xl lg:text-4xl text-[#070708] dark:text-[#FFFFFF] font-bold">
               The Most Transparent Way to Sell Cars Online
             </h1>
