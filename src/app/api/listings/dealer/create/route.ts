@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
         taxes: taxes,
         registrationFees: registrationFees,
 
-        daysListed: 0,
+        // daysListed: 0,
         inquiries: 0,
         images: [],
       },

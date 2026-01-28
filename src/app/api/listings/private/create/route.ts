@@ -234,7 +234,7 @@ export async function POST(req: NextRequest) {
 
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
 
-        daysListed: 0,
+        // daysListed: 0,
         inquiries: 0,
         images: [],
       },

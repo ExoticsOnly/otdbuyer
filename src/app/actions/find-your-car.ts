@@ -311,7 +311,6 @@ export async function getListings({
 
       // Listing metadata
       dateAdded: listing.dateAdded,
-      daysListed: listing.daysListed,
       status: listing.status,
       inquiries: listing.inquiries,
 

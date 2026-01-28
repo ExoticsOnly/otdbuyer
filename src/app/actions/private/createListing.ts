@@ -107,7 +107,7 @@ export async function createListingAction(formData: FormData) {
             (r: any) => r.Variable === "Fuel Type - Primary",
           )?.Value || null,
         seats: vehicleData.doors ? parseInt(vehicleData.doors) : null,
-        daysListed: 0,
+        // daysListed: 0,
         inquiries: 0,
         images: [],
       },
