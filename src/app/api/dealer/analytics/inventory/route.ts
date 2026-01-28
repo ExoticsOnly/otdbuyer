@@ -7,9 +7,20 @@ export async function GET(req: NextRequest) {
   try {
     const { id, role } = await getAuthContext(req);
     
-    if (!id || role !== "DEALER") {
+    if (!id || (role !== "DEALER" && role !== "USER")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    // ✅ Get user's company
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: { companyId: true },
+    });
+
+    // ✅ Build where clause - use companyId if available, otherwise userId
+    const baseWhere = user?.companyId 
+      ? { companyId: user.companyId }
+      : { userId: id };
 
     const { searchParams } = new URL(req.url);
     const period = parseInt(searchParams.get("period") || "30");
@@ -19,20 +30,23 @@ export async function GET(req: NextRequest) {
 
     const startDate = subDays(new Date(), period);
 
-    // Build filter
-    const where: any = { userId: id };
+    // ✅ Build filter with flexible where clause and timeline
+    const where: any = { 
+      ...baseWhere,  // ✅ Use flexible where clause
+      dateAdded: { gte: startDate }
+    };
     if (make) where.make = make;
     if (model) where.model = model;
     if (year) where.year = parseInt(year);
 
-    // Inventory breakdown
+    // ✅ Inventory breakdown (within timeline)
     const inventoryByStatus = await prisma.carListing.groupBy({
       by: ["status"],
       where,
       _count: { id: true },
     });
 
-    // Get detailed inventory with calculated daysListed
+    // ✅ Get detailed inventory (within timeline)
     const inventory = await prisma.carListing.findMany({
       where,
       select: {
@@ -41,7 +55,7 @@ export async function GET(req: NextRequest) {
         model: true,
         year: true,
         status: true,
-        dateAdded: true, // Changed: get dateAdded instead of daysListed
+        dateAdded: true,
         listingPrice: true,
         viewCount: true,
         leadCount: true,
@@ -53,7 +67,7 @@ export async function GET(req: NextRequest) {
     });
 
     // Calculate daysListed for each item
-    const inventoryWithDays = inventory.map(item => {
+    const inventoryWithDays = inventory.map((item: any) => {
       const daysListed = Math.floor(
         (Date.now() - item.dateAdded.getTime()) / (1000 * 60 * 60 * 24)
       );
@@ -65,10 +79,10 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // Fastest and slowest selling - need to calculate daysListed
+    // ✅ Fastest and slowest selling (within timeline)
     const soldVehicles = await prisma.carListing.findMany({
       where: {
-        userId: id,
+        ...baseWhere,  // ✅ Use flexible where clause
         status: "sold",
         sale: { soldAt: { gte: startDate } },
       },
@@ -78,22 +92,23 @@ export async function GET(req: NextRequest) {
     });
 
     // Calculate daysListed and sort
-    const soldWithDays = soldVehicles.map(vehicle => {
+    const soldWithDays = soldVehicles.map((vehicle: any) => {
       const daysListed = Math.floor(
         (new Date(vehicle.sale!.soldAt).getTime() - vehicle.dateAdded.getTime()) / 
         (1000 * 60 * 60 * 24)
       );
       return { ...vehicle, daysListed };
-    }).sort((a, b) => a.daysListed - b.daysListed);
+    }).sort((a: any, b: any) => a.daysListed - b.daysListed);
 
     const fastestSelling = soldWithDays.slice(0, 5);
     const slowestSelling = soldWithDays.slice(-5).reverse();
 
-    // Vehicles at risk - calculate daysListed on-the-fly
+    // ✅ Vehicles at risk (from listings in timeline)
     const allActiveListings = await prisma.carListing.findMany({
       where: {
-        userId: id,
+        ...baseWhere,  // ✅ Use flexible where clause
         status: "published",
+        dateAdded: { gte: startDate },
       },
       select: {
         id: true,
@@ -107,27 +122,50 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // Filter for at-risk vehicles (45+ days, low engagement)
+    // Filter for at-risk vehicles (45+ days OR low engagement)
     const atRiskVehicles = allActiveListings
-      .map(listing => {
+      .map((listing: any) => {
         const daysListed = Math.floor(
           (Date.now() - listing.dateAdded.getTime()) / (1000 * 60 * 60 * 24)
         );
         return { ...listing, daysListed };
       })
-      .filter(listing => 
-        listing.daysListed >= 45 && 
-        (listing.viewCount <= 10 || listing.leadCount <= 1)
-      )
-      .sort((a, b) => b.daysListed - a.daysListed);
+      .filter((listing: any) => {
+        // At risk if: 45+ days OR (30+ days AND low engagement)
+        if (listing.daysListed >= 45) return true;
+        if (listing.daysListed >= 30 && (listing.viewCount <= 10 || listing.leadCount <= 1)) return true;
+        return false;
+      })
+      .sort((a: any, b: any) => b.daysListed - a.daysListed);
 
-    // Inventory by make/model
+    // ✅ Inventory by make (within timeline)
     const inventoryByMake = await prisma.carListing.groupBy({
       by: ["make"],
-      where: { userId: id, status: "published" },
+      where: { 
+        ...baseWhere,  // ✅ Use flexible where clause
+        status: "published",
+        dateAdded: { gte: startDate }
+      },
       _count: { id: true },
       orderBy: { _count: { id: "desc" } },
       take: 10,
+    });
+
+    // ✅ Calculate average days on market for sold vehicles
+    const avgDaysToSell = soldWithDays.length > 0
+      ? Math.round(soldWithDays.reduce((sum: any, v: any) => sum + v.daysListed, 0) / soldWithDays.length)
+      : 0;
+
+    // ✅ Group by body type
+    const inventoryByBodyType = await prisma.carListing.groupBy({
+      by: ["bodyType"],
+      where: {
+        ...baseWhere,  // ✅ Use flexible where clause
+        status: "published",
+        dateAdded: { gte: startDate }
+      },
+      _count: { id: true },
+      orderBy: { _count: { id: "desc" } },
     });
 
     return NextResponse.json({
@@ -137,6 +175,15 @@ export async function GET(req: NextRequest) {
       slowestSelling,
       atRiskVehicles,
       inventoryByMake,
+      inventoryByBodyType: inventoryByBodyType.map((item: any) => ({
+        bodyType: item.bodyType || "Unknown",
+        count: item._count.id,
+      })),
+      metrics: {
+        totalInventory: inventory.length,
+        avgDaysToSell,
+        atRiskCount: atRiskVehicles.length,
+      },
     });
   } catch (error: any) {
     console.error("Inventory analytics error:", error);

@@ -378,7 +378,6 @@ export const getFullListing = async (id: number) => {
         // Basic fields
         id: true,
         dateAdded: true,
-        daysListed: true,
         inquiries: true,
         listingPrice: true,
         make: true,

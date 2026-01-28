@@ -537,6 +537,7 @@ model PriceChange {
   listing        CarListing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
   oldPrice       Float
   newPrice       Float
+  reason         String?     
   changedAt      DateTime    @default(now())
   changedBy      String?
   user           User?       @relation(fields: [changedBy], references: [id])

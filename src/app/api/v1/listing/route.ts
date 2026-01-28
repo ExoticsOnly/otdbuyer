@@ -122,9 +122,7 @@ export async function PUT(req: NextRequest) {
         mpg: formData.get("mpg")
           ? parseFloat(formData.get("mpg") as string)
           : undefined,
-
         condition: (formData.get("condition") as string) || undefined,
-
         mileage: formData.get("mileage")
           ? parseInt(formData.get("mileage") as string)
           : undefined,
@@ -162,13 +160,11 @@ export async function PUT(req: NextRequest) {
         id: rawData.id ? parseInt(rawData.id) : undefined,
         mpg:
           rawData.mpg !== undefined &&
-          rawData.mpg !== null &&
-          rawData.mpg !== ""
+            rawData.mpg !== null &&
+            rawData.mpg !== ""
             ? parseFloat(String(rawData.mpg))
             : undefined,
-
         condition: rawData.condition || undefined,
-
         listingPrice: rawData.listingPrice
           ? parseFloat(rawData.listingPrice)
           : undefined,
@@ -193,24 +189,35 @@ export async function PUT(req: NextRequest) {
     if (!carListingData || !carListingData.id) {
       return NextResponse.json(
         { message: "Missing required data for CarListing (id is required)" },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
-    // Verify the listing exists
+    // Verify the listing exists and get current data
     const existingListing = await prisma.carListing.findUnique({
       where: { id: parseInt(carListingData.id) },
-      select: { companyId: true },
+      select: {
+        companyId: true,
+        status: true,
+        listingPrice: true,
+        otdPrice: true,
+        userId: true,
+      },
     });
 
     if (!existingListing) {
       return NextResponse.json(
         { message: "Listing not found" },
-        { status: 404 },
+        { status: 404 }
       );
     }
 
-    // ✅ Remove fields that shouldn't be updated directly
+    // ✅ Check if status is changing to "sold"
+    const isBecomingSold =
+      carListingData.status === "sold" &&
+      existingListing.status !== "sold";
+
+    // Remove fields that shouldn't be updated directly
     const {
       id,
       features,
@@ -219,16 +226,16 @@ export async function PUT(req: NextRequest) {
       thumbnailFile,
       dateAdded,
       daysListed,
-      Company, // ✅ Remove Company relation
-      user, // ✅ Remove user relation
-      carDetails, // ✅ Remove carDetails relation
-      Leads, // ✅ Remove Leads relation
-      stripeSessionId, // ✅ IMPORTANT: Don't update this
-      stripePriceId, // ✅ IMPORTANT: Don't update this
-      subscriptionId, // ✅ IMPORTANT: Don't update this
-      subscriptionStatus, // ✅ IMPORTANT: Don't update this
-      subscriptionEndsAt, // ✅ IMPORTANT: Don't update this
-      paymentStatus, // ✅ Only update if explicitly changed
+      Company,
+      user,
+      carDetails,
+      Leads,
+      stripeSessionId,
+      stripePriceId,
+      subscriptionId,
+      subscriptionStatus,
+      subscriptionEndsAt,
+      paymentStatus,
       ...updateData
     } = carListingData;
 
@@ -236,46 +243,22 @@ export async function PUT(req: NextRequest) {
     const cleanedData: any = {};
 
     Object.entries(updateData).forEach(([key, value]) => {
-      // Skip undefined values
       if (value === undefined || value === "undefined") {
         return;
       }
 
-      // Convert empty strings to null for nullable fields
       if (value === "" || value === null) {
-        // Fields that should remain as empty strings
         const stringFields = [
-          "make",
-          "model",
-          "vin",
-          "status",
-          "bodyType",
-          "fuelType",
-          "transmission",
-          "driveType",
-          "cylinders",
-          "sellerType",
-          "contactName",
-          "contactPhone",
-          "contactEmail",
-          "trim",
-          "style",
-          "engine",
-          "licensePlate",
-          "zipcode",
-          "exteriorColor",
-          "interiorColor",
-          "titleType",
-          "ownershipType",
-          "tiresCondition",
+          "make", "model", "vin", "status", "bodyType", "fuelType",
+          "transmission", "driveType", "cylinders", "sellerType",
+          "contactName", "contactPhone", "contactEmail", "trim",
+          "style", "engine", "licensePlate", "zipcode",
+          "exteriorColor", "interiorColor", "titleType",
+          "ownershipType", "tiresCondition",
         ];
 
-        // Fields that should be null
         const nullableFields = [
-          "thumbnail",
-          "numberOfKeys",
-          "taxes",
-          "registrationFees",
+          "thumbnail", "numberOfKeys", "taxes", "registrationFees",
         ];
 
         if (stringFields.includes(key)) {
@@ -291,12 +274,9 @@ export async function PUT(req: NextRequest) {
     if (Object.keys(cleanedData).length === 0) {
       return NextResponse.json(
         { message: "No valid fields to update" },
-        { status: 400 },
+        { status: 400 }
       );
     }
-
-    console.log("Data to update:", cleanedData);
-    console.log("ID:", parseInt(id));
 
     // Handle file upload if present
     if (uploadedFile && uploadedFile.size > 0) {
@@ -317,30 +297,77 @@ export async function PUT(req: NextRequest) {
         console.error("Error uploading file to S3:", uploadError);
         return NextResponse.json(
           { message: "Failed to upload thumbnail" },
-          { status: 500 },
+          { status: 500 }
         );
       }
     }
 
-    // ✅ Normalize condition to match Prisma enum values exactly ("New" | "Used")
+    // Normalize condition to match Prisma enum values exactly ("New" | "Used")
     if (typeof cleanedData.condition === "string") {
       const c = cleanedData.condition.trim().toLowerCase();
       if (c === "new") cleanedData.condition = "New";
       else if (c === "used") cleanedData.condition = "Used";
-      else delete cleanedData.condition; // invalid value -> don't update
+      else delete cleanedData.condition;
     }
 
-    // ✅ Ensure mpg is a number (or remove if invalid)
+    // Ensure mpg is a number (or remove if invalid)
     if (cleanedData.mpg !== undefined && cleanedData.mpg !== null) {
       const n = Number(cleanedData.mpg);
       if (Number.isFinite(n)) cleanedData.mpg = n;
       else delete cleanedData.mpg;
     }
 
-    // Update the listing
-    const updatedCarListing = await prisma.carListing.update({
+    // ✅ NEW: Use transaction if marking as sold
+    let updatedCarListing;
+
+    if (isBecomingSold) {
+      // Check if sale record already exists
+      const existingSale = await prisma.listingSale.findUnique({
+        where: { listingId: parseInt(id) },
+      });
+
+      if (!existingSale) {
+        // Use transaction to update listing and create sale record
+        const result = await prisma.$transaction(async (tx) => {
+          // Update listing
+          const listing = await tx.carListing.update({
+            where: { id: parseInt(id) },
+            data: cleanedData,
+          });
+
+          // Create sale record
+          await tx.listingSale.create({
+            data: {
+              listingId: parseInt(id),
+              salePrice: existingListing.listingPrice || 0,
+              finalOtdPrice: existingListing.otdPrice || 0,
+              discount: 0,
+              soldAt: new Date(),
+            },
+          });
+
+          return listing;
+        });
+
+        updatedCarListing = result;
+      } else {
+        // Sale record already exists, just update listing
+        updatedCarListing = await prisma.carListing.update({
+          where: { id: parseInt(id) },
+          data: cleanedData,
+        });
+      }
+    } else {
+      // Normal update (not marking as sold)
+      updatedCarListing = await prisma.carListing.update({
+        where: { id: parseInt(id) },
+        data: cleanedData,
+      });
+    }
+
+    // Fetch complete listing with all fields
+    const completeListingData = await prisma.carListing.findUnique({
       where: { id: parseInt(id) },
-      data: cleanedData,
       select: {
         id: true,
         mpg: true,
@@ -388,20 +415,19 @@ export async function PUT(req: NextRequest) {
         registrationFees: true,
         userId: true,
         companyId: true,
-        daysListed: true,
         trim: true,
         licensePlate: true,
       },
     });
 
     const transformedListing = {
-      ...updatedCarListing,
+      ...completeListingData,
       features: [
-        ...updatedCarListing.exteriorFeatures,
-        ...updatedCarListing.interiorFeatures,
-        ...updatedCarListing.technologyFeatures,
-        ...updatedCarListing.safetyFeatures,
-        ...updatedCarListing.otherFeatures,
+        ...(completeListingData?.exteriorFeatures || []),
+        ...(completeListingData?.interiorFeatures || []),
+        ...(completeListingData?.technologyFeatures || []),
+        ...(completeListingData?.safetyFeatures || []),
+        ...(completeListingData?.otherFeatures || []),
       ],
     };
 
@@ -416,16 +442,17 @@ export async function PUT(req: NextRequest) {
           error: err,
           stack: err instanceof Error ? err.stack : undefined,
         },
-        { status: 500 },
+        { status: 500 }
       );
     }
 
     return NextResponse.json(
       { message: "Internal server error" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }
+
 
 export async function DELETE(req: NextRequest) {
   try {

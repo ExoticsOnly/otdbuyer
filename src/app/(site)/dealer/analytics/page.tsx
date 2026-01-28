@@ -23,7 +23,7 @@ export default function DealerAnalytics() {
   const [period, setPeriod] = useState("30");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   const [overview, setOverview] = useState<any>(null);
   const [inventory, setInventory] = useState<any>(null);
   const [sales, setSales] = useState<any>(null);
@@ -37,7 +37,7 @@ export default function DealerAnalytics() {
   const fetchAnalytics = async () => {
     setLoading(true);
     setError(null);
-    
+
     try {
       const [overviewRes, inventoryRes, salesRes, pricingRes, leadsRes] = await Promise.all([
         fetch(`/api/dealer/analytics/overview?period=${period}`),
@@ -130,16 +130,16 @@ export default function DealerAnalytics() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold">Dealer Analytics Dashboard</h1>
+            <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Dealer Analytics Dashboard</h1>
             <p className="text-gray-600 dark:text-gray-400 mt-1">
               Track your dealership performance and insights
             </p>
           </div>
-          
+
           <div className="flex items-center gap-3">
             <Select value={period} onValueChange={setPeriod}>
               <SelectTrigger className="w-32">
-                <SelectValue />
+                <SelectValue placeholder="Last 30d" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="7">Last 7d</SelectItem>
@@ -148,7 +148,8 @@ export default function DealerAnalytics() {
                 <SelectItem value="90">Last 90d</SelectItem>
               </SelectContent>
             </Select>
-            
+
+
             <Button onClick={exportReport} variant="outline">
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -223,7 +224,7 @@ export default function DealerAnalytics() {
                 yKeys={[{ key: "count", color: "#3b82f6", name: "Vehicles" }]}
                 height={250}
               />
-              
+
               <Card className="p-6">
                 <h3 className="text-lg font-semibold mb-4">Quick Stats</h3>
                 <div className="space-y-3">
@@ -264,11 +265,10 @@ export default function DealerAnalytics() {
                           {item.year} {item.make} {item.model}
                         </td>
                         <td className="py-3 px-4">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            item.status === "published" 
-                              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200" 
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${item.status === "published"
+                              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
                               : "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200"
-                          }`}>
+                            }`}>
                             {item.status}
                           </span>
                         </td>
@@ -428,14 +428,14 @@ export default function DealerAnalytics() {
                         <div className="flex-1">
                           <p className="font-medium">{suggestion.vehicle}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                            Current: ${suggestion.yourPrice.toLocaleString()} • 
-                            Market Avg: ${Math.round(suggestion.marketAvg).toLocaleString()} • 
+                            Current: ${suggestion.yourPrice.toLocaleString()} •
+                            Market Avg: ${Math.round(suggestion.marketAvg).toLocaleString()} •
                             {suggestion.priceDiffPercent > 0 ? "+" : ""}{suggestion.priceDiffPercent.toFixed(1)}%
                           </p>
                           <div className="mt-2 flex items-center gap-2">
                             <TrendingDown className="w-4 h-4 text-blue-600" />
                             <span className="text-sm font-medium text-blue-600">
-                              Lower by ${Math.round(suggestion.suggestedReduction).toLocaleString()} 
+                              Lower by ${Math.round(suggestion.suggestedReduction).toLocaleString()}
                               to ${Math.round(suggestion.suggestedPrice).toLocaleString()}
                             </span>
                           </div>
@@ -502,7 +502,7 @@ export default function DealerAnalytics() {
                 </p>
               </div>
             )}
-            
+
             {inventory.fastestSelling.length > 0 && (
               <div className="flex items-start gap-3">
                 <TrendingUp className="w-5 h-5 text-green-600 mt-0.5" />
@@ -511,7 +511,7 @@ export default function DealerAnalytics() {
                 </p>
               </div>
             )}
-            
+
             {pricing.suggestions.length > 0 && (
               <div className="flex items-start gap-3">
                 <TrendingDown className="w-5 h-5 text-blue-600 mt-0.5" />

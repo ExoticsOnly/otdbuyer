@@ -1,41 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth";
-import { startOfDay, subDays, subMonths } from "date-fns";
+import { subDays } from "date-fns";
 
 export async function GET(req: NextRequest) {
   try {
     const { id, role } = await getAuthContext(req);
     
-    if (!id || role !== "DEALER") {
+    if (!id || (role !== "DEALER" && role !== "USER")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // ✅ Get user info
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: { companyId: true },
+    });
+
+    // ✅ Build where clause - use companyId if available, otherwise userId
+    const listingWhere = user?.companyId 
+      ? { companyId: user.companyId }
+      : { userId: id };
+
+    const leadsWhere = user?.companyId
+      ? { companyId: user.companyId }
+      : { userId: id };
+
     const { searchParams } = new URL(req.url);
     const period = searchParams.get("period") || "30";
-    const companyId = searchParams.get("companyId");
 
     const periodDays = parseInt(period);
     const startDate = subDays(new Date(), periodDays);
     const previousStartDate = subDays(startDate, periodDays);
 
-    // Build where clause
-    const whereClause: any = {
-      userId: id,
-      dateAdded: { gte: startDate },
-    };
-    
-    const previousWhereClause: any = {
-      userId: id,
-      dateAdded: { gte: previousStartDate, lt: startDate },
-    };
-
-    if (companyId) {
-      whereClause.companyId = parseInt(companyId);
-      previousWhereClause.companyId = parseInt(companyId);
-    }
-
-    // Current period metrics
+    // ✅ CURRENT PERIOD - All metrics filtered by timeline
     const [
       totalListings,
       activeListings,
@@ -43,67 +41,112 @@ export async function GET(req: NextRequest) {
       pendingListings,
       totalLeads,
       totalRevenue,
+      allListingsInPeriod,
       previousTotalListings,
+      previousActiveListings,
       previousSoldListings,
       previousTotalLeads,
       previousRevenue,
     ] = await Promise.all([
-      // Current period
-      prisma.carListing.count({ where: { userId: id } }),
-      prisma.carListing.count({ where: { userId: id, status: "published" } }),
+      // Current Period Counts
       prisma.carListing.count({ 
         where: { 
-          userId: id, 
+          ...listingWhere,  // ✅ Use flexible where clause
+          dateAdded: { gte: startDate }
+        } 
+      }),
+      
+      prisma.carListing.count({ 
+        where: { 
+          ...listingWhere,  // ✅ Use flexible where clause
+          status: "published",
+          dateAdded: { gte: startDate }
+        } 
+      }),
+      
+      prisma.carListing.count({ 
+        where: { 
+          ...listingWhere,  // ✅ Use flexible where clause
           status: "sold",
           sale: { soldAt: { gte: startDate } }
         } 
       }),
-      prisma.carListing.count({ where: { userId: id, status: "pending" } }),
-      prisma.leads.count({ where: { userId: id, createdAt: { gte: startDate } } }),
+      
+      prisma.carListing.count({ 
+        where: { 
+          ...listingWhere,  // ✅ Use flexible where clause
+          status: "pending",
+          dateAdded: { gte: startDate }
+        } 
+      }),
+      
+      prisma.leads.count({ 
+        where: { 
+          ...leadsWhere,  // ✅ Use flexible where clause
+          createdAt: { gte: startDate } 
+        } 
+      }),
+      
       prisma.listingSale.aggregate({
         where: { 
-          listing: { userId: id },
+          listing: listingWhere,  // ✅ Use flexible where clause
           soldAt: { gte: startDate }
         },
         _sum: { salePrice: true }
       }),
       
-      // Previous period
+      // Get listings for avg days calculation
+      prisma.carListing.findMany({
+        where: { 
+          ...listingWhere,  // ✅ Use flexible where clause
+          dateAdded: { gte: startDate },
+          status: { in: ["published", "sold", "pending"] } 
+        },
+        select: { dateAdded: true, status: true, sale: true },
+      }),
+      
+      // Previous Period Counts
       prisma.carListing.count({ 
         where: { 
-          userId: id,
+          ...listingWhere,  // ✅ Use flexible where clause
           dateAdded: { gte: previousStartDate, lt: startDate }
         } 
       }),
+      
+      prisma.carListing.count({ 
+        where: { 
+          ...listingWhere,  // ✅ Use flexible where clause
+          status: "published",
+          dateAdded: { gte: previousStartDate, lt: startDate }
+        } 
+      }),
+      
       prisma.carListing.count({
         where: {
-          userId: id,
+          ...listingWhere,  // ✅ Use flexible where clause
           status: "sold",
           sale: { soldAt: { gte: previousStartDate, lt: startDate } }
         }
       }),
+      
       prisma.leads.count({ 
         where: { 
-          userId: id, 
+          ...leadsWhere,  // ✅ Use flexible where clause
           createdAt: { gte: previousStartDate, lt: startDate } 
         } 
       }),
+      
       prisma.listingSale.aggregate({
         where: {
-          listing: { userId: id },
+          listing: listingWhere,  // ✅ Use flexible where clause
           soldAt: { gte: previousStartDate, lt: startDate }
         },
         _sum: { salePrice: true }
       }),
     ]);
 
-    // Calculate avg days on lot manually
-    const allListings = await prisma.carListing.findMany({
-      where: { userId: id, status: { in: ["published", "sold"] } },
-      select: { dateAdded: true, status: true, sale: true },
-    });
-
-    const totalDays = allListings.reduce((sum, listing) => {
+    // Calculate avg days on lot for listings in the period
+    const totalDays = allListingsInPeriod.reduce((sum: any, listing: any) => {
       const endDate = listing.status === "sold" && listing.sale 
         ? listing.sale.soldAt 
         : new Date();
@@ -113,8 +156,8 @@ export async function GET(req: NextRequest) {
       return sum + days;
     }, 0);
 
-    const avgDaysOnLot = allListings.length > 0 
-      ? Math.round(totalDays / allListings.length) 
+    const avgDaysOnLot = allListingsInPeriod.length > 0 
+      ? Math.round(totalDays / allListingsInPeriod.length) 
       : 0;
 
     // Calculate conversion rate
@@ -124,13 +167,13 @@ export async function GET(req: NextRequest) {
 
     // Calculate average revenue per vehicle
     const avgRevenuePerVehicle = soldListings > 0
-      ? (totalRevenue._sum.salePrice || 0) / soldListings
+      ? Math.round((totalRevenue._sum.salePrice || 0) / soldListings)
       : 0;
 
     // Calculate trends
     const calculateTrend = (current: number, previous: number) => {
       if (previous === 0) return current > 0 ? 100 : 0;
-      return ((current - previous) / previous) * 100;
+      return Number((((current - previous) / previous) * 100).toFixed(1));
     };
 
     return NextResponse.json({
@@ -141,7 +184,7 @@ export async function GET(req: NextRequest) {
         },
         activeListings: {
           value: activeListings,
-          trend: 0,
+          trend: calculateTrend(activeListings, previousActiveListings),
         },
         soldListings: {
           value: soldListings,
