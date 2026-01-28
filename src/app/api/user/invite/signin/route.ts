@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import formatPassword from "@/libs/formatPassword";
 
 export async function POST(request: Request) {

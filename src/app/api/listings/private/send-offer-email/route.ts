@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { getAuthContext } from "@/lib/auth";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_SERVER,

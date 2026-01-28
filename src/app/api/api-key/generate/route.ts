@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 // import crypto from "crypto";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import bcrypt from "bcrypt";
 
 export async function POST(request: Request) {

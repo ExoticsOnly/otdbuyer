@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { Groq } from "groq-sdk";
 

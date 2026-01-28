@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 
 export async function getIndividualListing({ id }: { id: string }) {
   try {

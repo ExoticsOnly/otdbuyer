@@ -1,4 +1,4 @@
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { sendEmail } from "@/libs/email";

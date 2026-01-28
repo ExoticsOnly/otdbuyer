@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import { authOptions } from "@/libs/auth";
 
 export async function POST(req: NextRequest) {

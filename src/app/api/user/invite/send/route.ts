@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import { sendEmail } from "@/libs/email";
 import { isAuthorized } from "@/libs/isAuthorized";
 import crypto from "crypto";

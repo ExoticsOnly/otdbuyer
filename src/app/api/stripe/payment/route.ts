@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/libs/utils";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import type Stripe from "stripe";
 
 export async function POST(request: Request) {

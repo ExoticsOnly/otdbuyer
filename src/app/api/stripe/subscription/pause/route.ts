@@ -1,7 +1,7 @@
 // app/api/stripe/subscription/pause/route.ts
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 
 export async function POST(request: Request) {
   try {

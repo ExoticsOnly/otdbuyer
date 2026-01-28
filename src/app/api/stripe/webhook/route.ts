@@ -1,5 +1,5 @@
 // app/api/stripe/webhook/route.ts
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";

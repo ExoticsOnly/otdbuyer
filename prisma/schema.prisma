@@ -128,6 +128,10 @@ model User {
   buyerConversations    Conversation[] @relation("BuyerConversations")
   dealerConversations   Conversation[] @relation("DealerConversations")
   sentMessages          Message[]
+
+  listingViews      ListingView[]
+  purchases         ListingSale[]
+  priceChanges      PriceChange[]
 }
 
 
@@ -174,7 +178,6 @@ model Company {
 model CarListing {
   id                 Int      @id @default(autoincrement())
   dateAdded          DateTime @default(now())
-  daysListed         Int      @default(0)
   inquiries          Int      @default(0)
   listingPrice       Float?   @default(0)
   make               String?
@@ -247,6 +250,14 @@ model CarListing {
   
   // NEW: Messaging relation
   conversations Conversation[]
+
+  views             ListingView[]
+  sale              ListingSale?
+  priceHistory      PriceChange[]
+
+  viewCount         Int      @default(0)
+  saveCount         Int      @default(0)
+  leadCount         Int      @default(0)
 }
 
 model CarDetails {
@@ -489,4 +500,47 @@ model ZipCodeTax {
 enum ListingCondition {
   New
   Used
+}
+
+model ListingView {
+  id         String      @id @default(cuid())
+  listingId  Int
+  listing    CarListing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  viewedAt   DateTime    @default(now())
+  viewerIp   String?
+  viewerId   String?     // If logged in
+  viewer     User?       @relation(fields: [viewerId], references: [id])
+  
+  @@index([listingId])
+  @@index([viewedAt])
+  @@index([viewerId])
+}
+
+model ListingSale {
+  id            String      @id @default(cuid())
+  listingId     Int         @unique
+  listing       CarListing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  soldAt        DateTime    @default(now())
+  salePrice     Float
+  finalOtdPrice Float
+  discount      Float?      @default(0)
+  buyerId       String?
+  buyer         User?       @relation(fields: [buyerId], references: [id])
+  
+  @@index([soldAt])
+  @@index([buyerId])
+}
+
+model PriceChange {
+  id             String      @id @default(cuid())
+  listingId      Int
+  listing        CarListing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  oldPrice       Float
+  newPrice       Float
+  changedAt      DateTime    @default(now())
+  changedBy      String?
+  user           User?       @relation(fields: [changedBy], references: [id])
+  
+  @@index([listingId])
+  @@index([changedAt])
 }

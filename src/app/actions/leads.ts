@@ -1,5 +1,5 @@
 "use server";
-import { prisma } from "@/libs/prismaDb";
+import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 
