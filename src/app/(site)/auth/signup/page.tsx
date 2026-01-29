@@ -69,7 +69,7 @@ const Layout = ({ children, plan, step, setStep }: any) => {
       <Header />
       <div
         className={cn(
-          "min-h-min p-4 sm:p-6 md:p-8 lg:px-60 lg:py-8 flex mb-40 sm:mb-48 md:mb-56 mt-16 sm:mt-20 rounded-sm",
+          "min-h-min p-4 sm:p-6 md:p-8 lg:px-20 lg:py-8 flex mb-40 sm:mb-48 md:mb-56 mt-16 sm:mt-20 rounded-sm",
           theme === "dark" ? "bg-background" : "bg-[#F7F7F7]"
         )}
       >

@@ -3,7 +3,7 @@ import { Price } from "@/types/priceItem";
 export const pricingData: Price[] = [
   {
     priceId: process.env.NEXT_PUBLIC_DEALER_BASIC_PRICE_ID || "",
-    unit_amount: 90,
+    unit_amount: 499,
     nickname: "Basic",
     description:
       "Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
@@ -19,7 +19,7 @@ export const pricingData: Price[] = [
   },
   {
     priceId: process.env.NEXT_PUBLIC_DEALER_STANDARD_PRICE_ID || "",
-    unit_amount: 299,
+    unit_amount: 999,
     nickname: "Standard",
     description:
       "Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",
@@ -38,7 +38,7 @@ export const pricingData: Price[] = [
   },
   {
     priceId: process.env.NEXT_PUBLIC_DEALER_PROFESSIONAL_PRICE_ID || "",
-    unit_amount: 599,
+    unit_amount: 1999,
     nickname: "Professional",
     description:
       "Lorem ipsum dolor sit amet dolorol met conse ctetur adipiscing elit.",

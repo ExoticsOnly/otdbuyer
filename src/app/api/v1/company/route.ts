@@ -168,6 +168,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// app/api/company/route.ts
 export async function PUT(req: NextRequest) {
   try {
     const context = await getAuthContext(req);
@@ -185,12 +186,16 @@ export async function PUT(req: NextRequest) {
       const body = await req.json();
 
       // Separate user-specific fields from company fields
-      const { dealerCenterId, ...companyData } = body;
+      const { dealerCenterId, dealerWebsiteUrl, marketCheckDealerId, ...companyData } = body;
 
       // Update company data
       const company = await prisma.company.update({
         where: { id: context.companyId },
-        data: companyData,
+        data: {
+          ...companyData,
+          dealerWebsiteUrl, // Save website URL to company
+          marketCheckDealerId, // Save MarketCheck dealer ID
+        },
       });
 
       // Update user data if dealerCenterId is provided
@@ -204,17 +209,27 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json(company);
     }
 
-    // Handle multipart form data
+    // Handle multipart form data (existing code)
     const formData = await req.formData();
     const file = formData.get("file") as File;
     const dealerCenterId = formData.get("dealerCenterId") as string | null;
+    const dealerWebsiteUrl = formData.get("dealerWebsiteUrl") as string | null;
+    const marketCheckDealerId = formData.get("marketCheckDealerId") as string | null;
 
     const updateData: any = {};
     formData.forEach((value, key) => {
-      if (key !== "file" && key !== "dealerCenterId") {
+      if (key !== "file" && key !== "dealerCenterId" && key !== "marketCheckDealerId") {
         updateData[key] = value;
       }
     });
+
+    if (dealerWebsiteUrl) {
+      updateData.dealerWebsiteUrl = dealerWebsiteUrl;
+    }
+
+    if (marketCheckDealerId) {
+      updateData.marketCheckDealerId = marketCheckDealerId;
+    }
 
     if (file) {
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -231,13 +246,11 @@ export async function PUT(req: NextRequest) {
       updateData.licenseS3 = uploadResponse.Location;
     }
 
-    // Update company
     const company = await prisma.company.update({
       where: { id: context.companyId },
       data: updateData,
     });
 
-    // Update user with dealerCenterId if provided
     if (dealerCenterId && context.id) {
       await prisma.user.update({
         where: { id: context.id },

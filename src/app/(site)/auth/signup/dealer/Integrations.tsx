@@ -661,7 +661,7 @@ const Integrations = ({ setStep }: any) => {
                 <p className="text-xs text-red-500">{errors.whatsappNumber}</p>
               ) : (
                 <p className="text-xs text-gray-500">
-                  Enter your US or Indian WhatsApp Business number
+                  Enter your US WhatsApp Business number
                 </p>
               )}
             </div>

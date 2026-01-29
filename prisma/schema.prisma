@@ -168,6 +168,12 @@ model Company {
   zipcode             Int?
   facebookPageId      String?     
   whatsappBusinessNumber String?  
+  
+  // NEW FIELDS
+  dealerWebsiteUrl    String?     // The website URL provided during signup
+  marketCheckDealerId String?     // MarketCheck dealer ID fetched from API
+  inventoryLastSyncedAt DateTime? // Last time inventory was synced
+  
   CarListings         CarListing[]
   Leads               Leads[]
   Users               User[]
@@ -210,9 +216,39 @@ model CarListing {
   technologyFeatures String[] @default([])
   safetyFeatures     String[] @default([])
   otherFeatures      String[] @default([])
-
   mpg                Float? 
   condition          ListingCondition?
+
+  // NEW FIELDS FROM MARKETCHECK
+  msrp               Float?
+  baseExtColor       String?
+  baseIntColor       String?
+  stockNo            String?
+  priceChangePercent Float?
+  dom                Int?     // Days on Market
+  domActive          Int?     // Days on Market Active
+  dosActive          Int?     // Days on Site Active
+  vdpUrl             String?  // Vehicle Detail Page URL
+  dataSource         String?  // e.g., "mc" for MarketCheck
+  marketCheckId      String?  // MarketCheck listing ID
+  lastSeenAt         DateTime?
+  firstSeenAt        DateTime?
+  refPrice           Float?   // Reference price for tracking
+  refMiles           Int?     // Reference mileage for tracking
+  inTransit          Boolean? @default(false)
+  financingOptions   Json?    // Store financing options as JSON
+  
+  // Vehicle specifications
+  version            String?
+  vehicleType        String?
+  engineSize         Float?
+  engineBlock        String?
+  doors              Int?
+  overallHeight      Float?
+  overallWidth       Float?
+  highwayMpg         Float?
+  cityMpg            Float?
+  powertrainType     String?
 
   contactName  String?
   contactPhone String?
@@ -247,10 +283,7 @@ model CarListing {
   carDetails    CarDetails?    @relation("CarListingToDetails")
   Leads         Leads[]
   likedBy       LikedListing[]
-  
-  // NEW: Messaging relation
   conversations Conversation[]
-
   views             ListingView[]
   sale              ListingSale?
   priceHistory      PriceChange[]
@@ -258,7 +291,12 @@ model CarListing {
   viewCount         Int      @default(0)
   saveCount         Int      @default(0)
   leadCount         Int      @default(0)
+  
+  @@index([marketCheckId])
+  @@index([stockNo])
+  @@index([companyId])
 }
+
 
 model CarDetails {
   id                            Int        @id @default(autoincrement())

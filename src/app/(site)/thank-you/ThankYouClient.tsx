@@ -11,6 +11,7 @@ export default function ThankYouClient() {
   const sessionId = sp.get("session_id");
 
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string>("Verifying payment...");
 
   useEffect(() => {
     if (!sessionId) {
@@ -22,7 +23,9 @@ export default function ThankYouClient() {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
     (async () => {
-      // Retry because the webhook that creates/updates the user can lag behind the redirect.
+      // Step 1: Sign in with Stripe session
+      setStatus("Verifying payment...");
+      
       for (let attempt = 0; attempt < 8; attempt++) {
         const res = await signIn("stripe-session", {
           session_id: sessionId,
@@ -32,11 +35,53 @@ export default function ThankYouClient() {
         if (cancelled) return;
 
         if (res?.ok) {
-          router.replace("/dealer/listings");
+          // Step 2: Trigger inventory sync
+          setStatus("Syncing your inventory...");
+          
+          try {
+            const syncResponse = await fetch('/api/marketcheck/sync-inventory', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+            });
+
+            if (syncResponse.ok) {
+              const syncData = await syncResponse.json();
+              console.log('Inventory sync completed:', syncData);
+              
+              // Clear localStorage after successful sync
+              localStorage.removeItem('integrationDealer');
+              localStorage.removeItem('dealerCenterId');
+              localStorage.removeItem('dealerWebsiteUrl');
+              
+              setStatus("Setup complete! Redirecting...");
+              await sleep(1000);
+              router.replace("/dealer/listings");
+            } else {
+              const errorData = await syncResponse.json();
+              console.error('Inventory sync failed:', errorData);
+              
+              // Still redirect even if sync fails - they can manually sync later
+              setError(
+                "Payment verified, but inventory sync encountered an issue. You can manually sync from your dashboard."
+              );
+              await sleep(3000);
+              router.replace("/dealer/listings");
+            }
+          } catch (syncError) {
+            console.error('Inventory sync error:', syncError);
+            setError(
+              "Payment verified, but inventory sync encountered an issue. You can manually sync from your dashboard."
+            );
+            await sleep(3000);
+            router.replace("/dealer/listings");
+          }
+          
           return;
         }
 
-        await sleep(400 * (attempt + 1)); // simple backoff
+        await sleep(400 * (attempt + 1));
       }
 
       setError(
@@ -58,28 +103,23 @@ export default function ThankYouClient() {
   }
 
   return (
-  <div className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-4 text-center">
-  {/* Spinner wrapper with subtle bg + ring */}
-  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-900">
-  <div className="flex space-x-1.5" role="status" aria-label="Loading">
-    <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 dark:bg-slate-400 [animation-delay:-0.3s]"></span>
-    <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 dark:bg-slate-400 [animation-delay:-0.15s]"></span>
-    <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 dark:bg-slate-400"></span>
-    <span className="sr-only">Loading...</span>
-  </div>
-</div>
+    <div className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-4 text-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-900">
+        <div className="flex space-x-1.5" role="status" aria-label="Loading">
+          <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 dark:bg-slate-400 [animation-delay:-0.3s]"></span>
+          <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 dark:bg-slate-400 [animation-delay:-0.15s]"></span>
+          <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 dark:bg-slate-400"></span>
+          <span className="sr-only">Loading...</span>
+        </div>
+      </div>
 
+      <p className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-50">
+        {status}
+      </p>
 
-  {/* Title */}
-  <p className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-50">
-    Setting up your dashboard
-  </p>
-
-  {/* Subtitle */}
-  <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-    This will only take a moment. You’ll be able to manage your listings and leads as soon as it’s ready.
-  </p>
-</div>
-
+      <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+        This will only take a moment. You'll be able to manage your listings and leads as soon as it's ready.
+      </p>
+    </div>
   );
 }

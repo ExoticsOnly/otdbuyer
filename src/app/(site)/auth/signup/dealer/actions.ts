@@ -97,15 +97,25 @@ const postSignUpCreateUser = async ({ email, password }: ILogin) => {
   }
 };
 
+// app/(fullpage)/signup/actions.ts
 const putCompany = async ({
   integrationDealer,
   dealerCenterId,
+  dealerWebsiteUrl,
+  marketCheckDealerId,
 }: {
   integrationDealer: unknown;
   dealerCenterId?: string;
+  dealerWebsiteUrl?: string;
+  marketCheckDealerId?: string;
 }) => {
   try {
-    const res = await put("company", { integrationDealer, dealerCenterId });
+    const res = await put("company", {
+      integrationDealer,
+      dealerCenterId,
+      dealerWebsiteUrl,
+      marketCheckDealerId
+    });
     dispatchNotification({
       message: `Dealer Management Software Updated`,
       type: "SUCCESS",
