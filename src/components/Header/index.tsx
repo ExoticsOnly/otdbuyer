@@ -140,7 +140,7 @@ const handleZipChange = (raw: string) => {
           </Link>
 
           {/* Center Nav - scales down at smaller widths */}
-          <div className="hidden xl:flex justify-center min-w-0">
+          <div className="hidden xl:flex justify-center min-w-0"> 
             <NavigationMenu>
               <NavigationMenuList className="gap-0.5 xl:gap-1 2xl:gap-2">
                 {currentMenuData?.map((item: MenuType, key) =>
@@ -174,7 +174,7 @@ const handleZipChange = (raw: string) => {
                             "py-1 xl:py-1.5",
                             "h-7 xl:h-8",
                             // Text scales from tiny to small
-                            "text-[10px] xl:text-[11px] 2xl:text-xs",
+                            "text-[10px] xl:text-[11px] 2xl:text-[9px]",
                             "whitespace-nowrap",
                             pathUrl === item?.path &&
                               "bg-primary/10 text-primary dark:bg-primary/20",
