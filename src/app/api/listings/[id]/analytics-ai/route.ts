@@ -1,7 +1,17 @@
+// app/api/listings/[id]/analytics-ai/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
 import { Groq } from "groq-sdk";
+import {
+  getVINHistory,
+  getHistoricalPriceTrends,
+  getPricePrediction,
+  getSalesData,
+  getMarketCheckPrice,
+  calculateDepreciationCurve,
+  calculateMaintenanceCurve,
+  getMarketDaysSupply,
+} from "@/lib/marketcheck/service";
 
 const groq = new Groq();
 
@@ -11,21 +21,6 @@ function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }
 
-function percentile(sorted: number[], p: number) {
-  if (sorted.length === 0) return 0;
-  const idx = (sorted.length - 1) * p;
-  const lo = Math.floor(idx);
-  const hi = Math.ceil(idx);
-  if (lo === hi) return sorted[lo];
-  const w = idx - lo;
-  return sorted[lo] * (1 - w) + sorted[hi] * w;
-}
-
-function avg(nums: number[]) {
-  if (!nums.length) return 0;
-  return nums.reduce((a, b) => a + b, 0) / nums.length;
-}
-
 function isValidZip(zip?: string | null) {
   return !!zip && /^\d{5}$/.test(zip);
 }
@@ -33,31 +28,10 @@ function isValidZip(zip?: string | null) {
 function makeIsLuxury(make?: string | null) {
   const m = (make || "").toLowerCase();
   const luxuryBrands = [
-    "mercedes",
-    "bmw",
-    "audi",
-    "porsche",
-    "lexus",
-    "acura",
-    "infiniti",
-    "genesis",
-    "jaguar",
-    "rolls-royce",
-    "bentley",
-    "aston martin",
-    "mclaren",
-    "rolls royce",
-    "ferrari",
-    "lamborghini",
-    "maserati",
-    "cadillac",
-    "lincoln",
-    "volvo",
-    "polestar",
-    "land rover",
-    "lotus",
-    "pagani",
-    "koenigsegg",
+    "mercedes", "bmw", "audi", "porsche", "lexus", "acura", "infiniti",
+    "genesis", "jaguar", "rolls-royce", "bentley", "aston martin",
+    "mclaren", "ferrari", "lamborghini", "maserati", "cadillac",
+    "lincoln", "volvo", "land rover",
   ];
   return luxuryBrands.some((x) => m.includes(x));
 }
@@ -78,19 +52,7 @@ function annualMaintenanceCostUS(
   if (m.includes("mercedes")) return 1294;
   if (m.includes("audi")) return 1150;
   if (m.includes("porsche")) return 1400;
-  if (m.includes("maserati")) return 2100;
-  if (m.includes("ferrari")) return 2500;
-  if (m.includes("lamborghini")) return 2400;
-  if (m.includes("rolls-royce") || m.includes("rolls royce")) return 3000;
-  if (m.includes("mclaren")) return 2200;
   if (m.includes("lexus")) return 713;
-  if (m.includes("genesis")) return 763;
-  if (m.includes("acura")) return 1000;
-  if (m.includes("infiniti")) return 1050;
-  if (m.includes("cadillac")) return 950;
-  if (m.includes("lincoln")) return 1000;
-  if (m.includes("volvo")) return 1100;
-  if (m.includes("aston martin")) return 1800;
 
   const isLux = makeIsLuxury(make);
   if (isLux && isSuv) return 1200;
@@ -115,113 +77,11 @@ function annualMilesMultiplier(annualMiles: number) {
   return 1.55;
 }
 
-function depreciationRateBaseByAge(vehicleAge: number, isLuxury: boolean) {
-  if (vehicleAge <= 1) return isLuxury ? 0.2 : 0.15;
-  if (vehicleAge <= 3) return isLuxury ? 0.12 : 0.09;
-  if (vehicleAge <= 5) return isLuxury ? 0.095 : 0.07;
-  return isLuxury ? 0.08 : 0.06;
-}
-
 function annualFuelCostUS(mpg?: number | null, annualMiles: number = 12000): number {
   const usAvgGasPrice2026 = 2.92;
   const effectiveMpg = Math.max(10, mpg || 20);
   const gallonsNeeded = annualMiles / effectiveMpg;
   return Math.round(gallonsNeeded * usAvgGasPrice2026);
-}
-
-async function getAIEnhancedInsights(params: {
-  listing: any;
-  marketAverage: number;
-  compCount: number;
-  ownershipYears: number;
-  annualMiles: number;
-  condition: Condition;
-  baseMaintenanceCost: number;
-  baseDepreciationRate: number;
-}) {
-  try {
-    const prompt = `You are an expert automotive market analyst specializing in vehicle valuation, depreciation trends, and total cost of ownership for the US market.
-
-Vehicle Details:
-- ${params.listing.year || "Unknown"} ${params.listing.make || "Unknown"} ${params.listing.model || "Unknown"} ${params.listing.trim || "Unknown"}
-- Current Mileage: ${params.listing.mileage?.toLocaleString() || "Unknown"} miles
-- Body Type: ${params.listing.bodyType || "Unknown"}
-- MPG: ${params.listing.mpg || "Unknown"}
-- ZIP Code: ${params.listing.zipcode || "Unknown"}
-
-Market Context:
-- Our calculated market average: $${Math.round(params.marketAverage).toLocaleString()}
-- Comparable vehicles in database: ${params.compCount}
-- Planned ownership: ${params.ownershipYears} years
-- Annual mileage: ${params.annualMiles.toLocaleString()} miles
-- Vehicle condition: ${params.condition}
-
-Mathematical Model Baselines (for your reference):
-- Base annual maintenance estimate: $${Math.round(params.baseMaintenanceCost).toLocaleString()}
-- Base depreciation rate: ${(params.baseDepreciationRate * 100).toFixed(1)}% per year
-
-Please provide AI-enhanced insights for this vehicle analysis:
-
-1. Market Average Adjustment: Is our calculated market average realistic for this specific vehicle in 2026? Should we adjust it up/down based on current US market trends, regional demand, or model-specific factors? Provide adjustment multiplier (0.85-1.15).
-
-2. Maintenance Cost Adjustment: Based on known reliability issues, common problems, or exceptional reliability for this specific make/model/year, should we adjust the baseline maintenance cost? Provide adjustment multiplier (0.7-1.5).
-
-3. Depreciation Rate Adjustment: Does this specific vehicle (trim/features/model year) have better or worse than average resale value retention in the US market? Consider factors like demand trends, reliability reputation, and model popularity. Provide adjustment multiplier (0.8-1.2).
-
-4. Key Insight: One specific factor buyers should know about this vehicle's total cost of ownership (e.g., "2017 BMWs from this generation have known issues with X" or "This trim holds value exceptionally well due to Y").
-
-Return your response in the following JSON format:
-{
-  "marketAverageMultiplier": <number between 0.85 and 1.15>,
-  "maintenanceMultiplier": <number between 0.7 and 1.5>,
-  "depreciationMultiplier": <number between 0.8 and 1.2>,
-  "keyInsight": "<2-3 sentence insight>",
-  "confidence": "<high|medium|low>"
-}`;
-
-    const chatCompletion = await groq.chat.completions.create({
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are an expert automotive market analyst with deep knowledge of US vehicle markets, depreciation trends, brand reliability, and regional pricing. Your insights enhance mathematical models with real-world market intelligence.",
-        },
-        { role: "user", content: prompt },
-      ],
-      model: "openai/gpt-oss-120b",
-      temperature: 0.3,
-      max_completion_tokens: 2048,
-      top_p: 1,
-      stream: false,
-      reasoning_effort: "medium",
-      stop: null,
-    });
-
-    const responseContent = chatCompletion.choices[0]?.message?.content;
-
-    if (!responseContent) {
-      throw new Error("No response from Groq");
-    }
-
-    const aiInsights = JSON.parse(responseContent);
-
-    return {
-      marketAverageMultiplier: clamp(aiInsights.marketAverageMultiplier || 1.0, 0.85, 1.15),
-      maintenanceMultiplier: clamp(aiInsights.maintenanceMultiplier || 1.0, 0.7, 1.5),
-      depreciationMultiplier: clamp(aiInsights.depreciationMultiplier || 1.0, 0.8, 1.2),
-      keyInsight: aiInsights.keyInsight || "",
-      confidence: aiInsights.confidence || "medium",
-    };
-  } catch (error) {
-    console.error("AI insights failed, using baseline math:", error);
-    return {
-      marketAverageMultiplier: 1.0,
-      maintenanceMultiplier: 1.0,
-      depreciationMultiplier: 1.0,
-      keyInsight: "",
-      confidence: "math-only",
-    };
-  }
 }
 
 export async function GET(
@@ -230,19 +90,10 @@ export async function GET(
 ) {
   const { searchParams } = new URL(req.url);
 
-  const annualMiles = clamp(
-    Number(searchParams.get("annualMiles") || 12000),
-    5000,
-    25000
-  );
-  const ownershipYears = clamp(
-    Number(searchParams.get("ownershipYears") || 5),
-    1,
-    10
-  );
+  const annualMiles = clamp(Number(searchParams.get("annualMiles") || 12000), 5000, 25000);
+  const ownershipYears = clamp(Number(searchParams.get("ownershipYears") || 5), 1, 10);
   const condition = (searchParams.get("condition") || "good") as Condition;
   const zipCode = searchParams.get("zipCode") || undefined;
-  const useAI = searchParams.get("useAI") !== "false";
 
   const listingId = Number(params.id);
   if (!Number.isFinite(listingId)) {
@@ -253,6 +104,7 @@ export async function GET(
     where: { id: listingId },
     select: {
       id: true,
+      vin: true,
       listingPrice: true,
       otdPrice: true,
       make: true,
@@ -272,162 +124,123 @@ export async function GET(
   }
 
   const listingPrice = Number(listing.listingPrice || 0);
-  const otdPrice = Number(listing.otdPrice || 0);
-
-  const effectiveZip =
-    (isValidZip(zipCode) && zipCode) ||
-    (isValidZip(listing.zipcode) && listing.zipcode) ||
-    null;
-
-  const zipPrefix3 = effectiveZip ? effectiveZip.slice(0, 3) : null;
-
-  const targetMileage = listing.mileage ?? null;
-  const mileageMin = targetMileage ? Math.round(targetMileage * 0.75) : null;
-  const mileageMax = targetMileage ? Math.round(targetMileage * 1.25) : null;
-
-  async function fetchComps(level: 1 | 2 | 3) {
-    const where: Prisma.CarListingWhereInput = {
-      status: "published",
-      listingPrice: { gt: 0 },
-      id: { not: listing?.id },
-      ...(listing?.make ? { make: listing.make } : {}),
-      ...(listing?.model ? { model: listing.model } : {}),
-      ...(typeof listing?.year === "number" ? { year: listing.year } : {}),
-    };
-
-    if (level === 1 && listing?.trim) {
-      where.trim = listing.trim;
-    }
-
-    if (level >= 1 && zipPrefix3) {
-      where.zipcode = { startsWith: zipPrefix3 };
-    }
-
-    if (
-      typeof targetMileage === "number" &&
-      typeof mileageMin === "number" &&
-      typeof mileageMax === "number"
-    ) {
-      where.mileage = { gte: mileageMin, lte: mileageMax };
-    }
-
-    if (level === 3) {
-      delete where.zipcode;
-    }
-    if (level >= 2) {
-      delete where.trim;
-    }
-
-    return prisma.carListing.findMany({
-      where,
-      select: {
-        listingPrice: true,
-        otdPrice: true,
-        mileage: true,
-        dateAdded: true,
-      },
-      orderBy: { dateAdded: "desc" },
-      take: 400,
-    });
-  }
-
-  let comps = await fetchComps(1);
-  if (comps.length < 12) comps = await fetchComps(2);
-  if (comps.length < 12) comps = await fetchComps(3);
-
-  const compPrices = comps
-    .map((c) => Number(c.listingPrice || 0))
-    .filter((n) => Number.isFinite(n) && n > 0)
-    .sort((a, b) => a - b);
-
-  let marketAverage = compPrices.length ? avg(compPrices) : listingPrice;
-  const p25 = compPrices.length
-    ? percentile(compPrices, 0.25)
-    : listingPrice * 0.95;
-  const p75 = compPrices.length
-    ? percentile(compPrices, 0.75)
-    : listingPrice * 1.05;
-
+  const effectiveZip = (isValidZip(zipCode) && zipCode) || (isValidZip(listing.zipcode) && listing.zipcode) || null;
   const nowYear = new Date().getFullYear();
-  const vehicleAge = listing.year
-    ? clamp(nowYear - listing.year, 0, 30)
-    : 5;
+  const vehicleAge = listing.year ? clamp(nowYear - listing.year, 0, 30) : 5;
 
-  const isLux = makeIsLuxury(listing.make);
-  const baseDepRate = depreciationRateBaseByAge(vehicleAge, isLux);
-  const baseMaintCost = annualMaintenanceCostUS(listing.make, listing.bodyType);
+  // Fetch comprehensive MarketCheck data
+  const [
+    vinHistory,
+    historicalTrends,
+    pricePrediction,
+    salesData,
+    marketCheckPrice,
+    daysSupply,
+  ] = await Promise.all([
+    listing.vin ? getVINHistory(listing.vin) : null,
+    listing.year && listing.make && listing.model
+      ? getHistoricalPriceTrends({
+          year: listing.year,
+          make: listing.make,
+          model: listing.model,
+          trim: listing.trim || undefined,
+        })
+      : null,
+    listing.vin || (listing.year && listing.make && listing.model)
+      ? getPricePrediction({
+          vin: listing.vin || undefined,
+          year: listing.year || undefined,
+          make: listing.make || undefined,
+          model: listing.model || undefined,
+          trim: listing.trim || undefined,
+          miles: listing.mileage || undefined,
+        })
+      : null,
+    listing.year && listing.make && listing.model
+      ? getSalesData({
+          year: listing.year,
+          make: listing.make,
+          model: listing.model,
+          trim: listing.trim || undefined,
+        })
+      : null,
+    listing.vin || (listing.year && listing.make && listing.model)
+      ? getMarketCheckPrice({
+          vin: listing.vin || undefined,
+          year: listing.year || undefined,
+          make: listing.make || undefined,
+          model: listing.model || undefined,
+          trim: listing.trim || undefined,
+          miles: listing.mileage || undefined,
+          zip: effectiveZip || undefined,
+        })
+      : null,
+    listing.year && listing.make && listing.model
+      ? getMarketDaysSupply({
+          year: listing.year,
+          make: listing.make,
+          model: listing.model,
+        })
+      : null,
+  ]);
 
-  let aiInsights = {
-    marketAverageMultiplier: 1.0,
-    maintenanceMultiplier: 1.0,
-    depreciationMultiplier: 1.0,
-    keyInsight: "",
-    confidence: "math-only" as string,
-  };
-
-  if (useAI) {
-    aiInsights = await getAIEnhancedInsights({
-      listing,
-      marketAverage,
-      compCount: comps.length,
-      ownershipYears,
-      annualMiles,
-      condition,
-      baseMaintenanceCost: baseMaintCost,
-      baseDepreciationRate: baseDepRate,
-    });
+  // Determine best market average from available data
+  let marketAverage = listingPrice;
+  let dataSource = "Internal";
+  
+  if (marketCheckPrice && marketCheckPrice.price) {
+    marketAverage = marketCheckPrice.price;
+    dataSource = "MarketCheck Price API";
+  } else if (pricePrediction) {
+    marketAverage = pricePrediction.predictedPrice;
+    dataSource = "MarketCheck Prediction";
+  } else if (historicalTrends && historicalTrends.avgPrices.length > 0) {
+    marketAverage = historicalTrends.avgPrices[historicalTrends.avgPrices.length - 1];
+    dataSource = "MarketCheck Historical";
   }
 
-  marketAverage = Math.round(marketAverage * aiInsights.marketAverageMultiplier);
+  const p25 = marketCheckPrice?.price_p25 || marketAverage * 0.92;
+  const p75 = marketCheckPrice?.price_p75 || marketAverage * 1.08;
+  const percentDiff = ((listingPrice - marketAverage) / marketAverage) * 100;
+  const rating: "Great Deal" | "Fair Price" | "Above Market" =
+    percentDiff <= -5 ? "Great Deal" : percentDiff >= 5 ? "Above Market" : "Fair Price";
 
-  const depRate =
-    baseDepRate *
-    aiInsights.depreciationMultiplier *
-    annualMilesMultiplier(annualMiles) *
-    conditionMultiplier(condition);
+  // Calculate realistic depreciation curve from market data
+  const depreciationCurve = calculateDepreciationCurve(
+    historicalTrends,
+    marketAverage,
+    ownershipYears
+  );
 
-  const maintRate =
-    baseMaintCost *
-    aiInsights.maintenanceMultiplier *
-    annualMilesMultiplier(annualMiles) *
-    conditionMultiplier(condition);
+  // Calculate realistic maintenance curve
+  const baseMaintCost = annualMaintenanceCostUS(listing.make, listing.bodyType);
+  const adjustedMaintCost = baseMaintCost * annualMilesMultiplier(annualMiles) * conditionMultiplier(condition);
+  const maintenanceCurve = calculateMaintenanceCurve(
+    adjustedMaintCost,
+    ownershipYears,
+    vehicleAge,
+    salesData
+  );
 
+  // Calculate fuel costs
   const fuelCostPerYear = annualFuelCostUS(listing.mpg, annualMiles);
 
-  const startValue = marketAverage > 0 ? marketAverage : listingPrice;
-
-  const points = Array.from({ length: 11 }, (_, yearIdx) => {
-    const depreciation = Math.round(
-      startValue * Math.pow(1 - depRate, yearIdx)
-    );
-
-    const maintenance = Math.round(
-      Array.from({ length: yearIdx }, (_, i) =>
-        maintRate * (1 + i * 0.08)
-      ).reduce((a, b) => a + b, 0)
-    );
-
+  // Build chart data points
+  const points = Array.from({ length: ownershipYears + 1 }, (_, yearIdx) => {
+    const depreciation = Math.round(depreciationCurve[yearIdx] || 0);
+    const maintenance = maintenanceCurve[yearIdx] || 0;
     const fuel = Math.round(fuelCostPerYear * yearIdx);
-
-    const totalCost = Math.round(
-      startValue - depreciation + maintenance + fuel
-    );
-
-    const priceTrend = depreciation;
+    const totalCost = Math.round(marketAverage - depreciation + maintenance + fuel);
 
     return {
       year: yearIdx,
-      priceTrend,
+      priceTrend: depreciation,
       depreciation,
       maintenance,
       fuel,
       totalCost,
-      depreciationLow: Math.round(
-        depreciation * (1 - Math.min(0.35, 0.07 * yearIdx))
-      ),
-      depreciationHigh: Math.round(
-        depreciation * (1 + Math.min(0.35, 0.07 * yearIdx))
-      ),
+      depreciationLow: Math.round(depreciation * 0.88),
+      depreciationHigh: Math.round(depreciation * 1.12),
     };
   });
 
@@ -435,21 +248,8 @@ export async function GET(
   const totalMaintenance = points[ownershipYears]?.maintenance ?? 0;
   const totalFuel = points[ownershipYears]?.fuel ?? 0;
   const totalCostToOwn = points[ownershipYears]?.totalCost ?? 0;
-
   const milesDriven = Math.max(1, annualMiles * ownershipYears);
   const costPerMile = totalCostToOwn / milesDriven;
-
-  const percentDiff =
-    marketAverage > 0
-      ? ((listingPrice - marketAverage) / marketAverage) * 100
-      : 0;
-
-  const rating =
-    percentDiff <= -5
-      ? "Great Deal"
-      : percentDiff >= 5
-        ? "Above Market"
-        : "Fair Price";
 
   return NextResponse.json({
     priceOverview: {
@@ -459,13 +259,11 @@ export async function GET(
       p75: Math.round(p75),
       rating,
       percentDiff,
-      sampleCount: comps.length,
-      region: zipPrefix3 ? `${zipPrefix3}xx` : null,
-      mileageBand: targetMileage
-        ? { min: mileageMin, max: mileageMax }
-        : null,
-      aiAdjusted: useAI,
-      aiConfidence: aiInsights.confidence,
+      dataSource,
+      marketDaysSupply: daysSupply || null,
+      hasVINHistory: !!vinHistory,
+      hasHistoricalTrends: !!historicalTrends,
+      hasSalesData: !!salesData,
     },
     summary: {
       resaleValueAtEnd: Math.round(resaleValueAtEnd),
@@ -475,14 +273,34 @@ export async function GET(
       costPerMile: Number(costPerMile.toFixed(2)),
     },
     chart: { points },
-    aiInsights: {
-      keyInsight: aiInsights.keyInsight,
-      adjustments: {
-        marketAverage: `${aiInsights.marketAverageMultiplier !== 1.0 ? ((aiInsights.marketAverageMultiplier - 1) * 100).toFixed(1) + "%" : "none"}`,
-        maintenance: `${aiInsights.maintenanceMultiplier !== 1.0 ? ((aiInsights.maintenanceMultiplier - 1) * 100).toFixed(1) + "%" : "none"}`,
-        depreciation: `${aiInsights.depreciationMultiplier !== 1.0 ? ((aiInsights.depreciationMultiplier - 1) * 100).toFixed(1) + "%" : "none"}`,
-      },
-      confidence: aiInsights.confidence,
+    marketData: {
+      vinHistory: vinHistory
+        ? {
+            recordCount: vinHistory.history.length,
+            priceRange: {
+              min: Math.min(...vinHistory.history.map(h => h.price)),
+              max: Math.max(...vinHistory.history.map(h => h.price)),
+            },
+          }
+        : null,
+      historicalTrends: historicalTrends
+        ? {
+            dataPoints: historicalTrends.dates.length,
+            avgDepreciationRate:
+              historicalTrends.avgPrices.length > 1
+                ? ((historicalTrends.avgPrices[0] - historicalTrends.avgPrices[historicalTrends.avgPrices.length - 1]) /
+                    historicalTrends.avgPrices[0]) *
+                  100
+                : 0,
+          }
+        : null,
+      salesData: salesData
+        ? {
+            avgDaysToSell: salesData.avg_dom || null,
+            avgSalePrice: salesData.avg_price || null,
+            salesVolume: salesData.count || 0,
+          }
+        : null,
     },
     meta: {
       annualMiles,
@@ -491,15 +309,13 @@ export async function GET(
       zipCode: effectiveZip || undefined,
       updatedAt: new Date().toISOString(),
       listingId: listing.id,
+      vin: listing.vin,
       make: listing.make,
       model: listing.model,
       year: listing.year,
       trim: listing.trim,
       mileage: listing.mileage,
-      otdPrice,
-      country: "US",
-      gasPrice2026: "$2.92/gal (EIA avg)",
-      aiEnhanced: useAI,
+      vehicleAge,
     },
   });
 }

@@ -1,8 +1,9 @@
+// components/CarAnalyticsSection.tsx
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-
+import { Badge } from "@/components/ui/badge";
 import {
     ResponsiveContainer,
     ComposedChart,
@@ -17,13 +18,11 @@ import {
 type Condition = "excellent" | "good" | "fair";
 
 type AnalyticsSeriesPoint = {
-    year: number; // 0..10
+    year: number;
     priceTrend?: number;
     depreciation?: number;
     maintenance?: number;
     totalCost?: number;
-
-    // optional confidence band (v2)
     depreciationLow?: number;
     depreciationHigh?: number;
 };
@@ -35,16 +34,31 @@ type AnalyticsResponse = {
         p25: number;
         p75: number;
         rating: "Great Deal" | "Fair Price" | "Above Market";
-        percentDiff: number; // e.g. -3.2 means 3.2% below market
+        percentDiff: number;
+        dataSource: string;
+        marketDaysSupply?: number;
+        hasVINHistory?: boolean;
+        hasHistoricalTrends?: boolean;
+        hasSalesData?: boolean;
     };
     summary: {
         resaleValueAtEnd: number;
         totalMaintenance: number;
+        totalFuel: number;
         totalCostToOwn: number;
         costPerMile: number;
     };
     chart: {
         points: AnalyticsSeriesPoint[];
+    };
+    aiInsights?: {
+        keyInsight: string;
+        adjustments: {
+            marketAverage: string;
+            maintenance: string;
+            depreciation: string;
+        };
+        confidence: string;
     };
     meta: {
         annualMiles: number;
@@ -70,24 +84,12 @@ export default function CarAnalyticsSection(props: {
     trim?: string;
     mileage?: number;
 }) {
-    const {
-        listingId,
-        listingPrice,
-        otdPrice,
-        zipCode,
-        make,
-        model,
-        year,
-        trim,
-        mileage,
-    } = props;
+    const { listingId, listingPrice, otdPrice, zipCode, make, model, year, trim, mileage } = props;
 
-    // Controls (MVP)
     const [annualMiles, setAnnualMiles] = useState<number>(12000);
     const [ownershipYears, setOwnershipYears] = useState<number>(5);
     const [condition, setCondition] = useState<Condition>("good");
 
-    // Series toggles
     const [showPriceTrend, setShowPriceTrend] = useState(true);
     const [showDepreciation, setShowDepreciation] = useState(true);
     const [showMaintenance, setShowMaintenance] = useState(true);
@@ -112,7 +114,6 @@ export default function CarAnalyticsSection(props: {
                     ...(zipCode ? { zipCode } : {}),
                 });
 
-                // const res = await fetch(`/api/listings/${listingId}/analytics?${qs.toString()}`);
                 const res = await fetch(`/api/listings/${listingId}/analytics-ai?${qs.toString()}`);
                 const json = (await res.json()) as AnalyticsResponse;
 
@@ -141,9 +142,7 @@ export default function CarAnalyticsSection(props: {
         return Array.from({ length: ownershipYears + 1 }, (_, i) => i);
     }, [ownershipYears]);
 
-
     const yDomain = useMemo(() => {
-        // Keep the chart readable even if some series are hidden.
         const values: number[] = [];
         for (const p of visiblePoints) {
             if (showPriceTrend && typeof p.priceTrend === "number") values.push(p.priceTrend);
@@ -158,18 +157,27 @@ export default function CarAnalyticsSection(props: {
         return [Math.max(0, min - pad), max + pad];
     }, [visiblePoints, showPriceTrend, showDepreciation, showMaintenance, showTotalCost]);
 
-
     const po = payload?.priceOverview;
     const summary = payload?.summary;
+    const aiInsights = payload?.aiInsights;
 
     return (
         <div className="w-full">
             <Card className="border border-[#E8E8E8] dark:border-[#424242] bg-white dark:bg-[#282828] rounded-xl">
                 <CardContent className="p-4 sm:p-6 lg:p-8 space-y-6">
                     <div className="flex flex-col gap-1">
-                        <h3 className="text-xl sm:text-2xl font-semibold text-[#292929] dark:text-white">
-                            Car analytics
-                        </h3>
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-xl sm:text-2xl font-semibold text-[#292929] dark:text-white">
+                                Car analytics
+                            </h3>
+                            {po && (
+                                <div className="flex items-center gap-2">
+                                    <Badge variant={po.dataSource.includes("MarketCheck") ? "default" : "secondary"}>
+                                        {po.dataSource}
+                                    </Badge>
+                                </div>
+                            )}
+                        </div>
                         <p className="text-sm text-[#64748B] dark:text-[#B1B1B1]">
                             {year ? `${year} ` : ""}
                             {make ? `${make} ` : ""}
@@ -186,7 +194,8 @@ export default function CarAnalyticsSection(props: {
                         ) : error ? (
                             <div className="text-sm text-red-600 dark:text-red-400">{error}</div>
                         ) : po ? (
-                            <div className="space-y-2">
+                            <div className="space-y-3">
+                                {/* Price comparison */}
                                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                                     <div className="text-lg font-semibold text-[#111827] dark:text-white">
                                         {formatMoney(po.listingPrice)}{" "}
@@ -209,24 +218,39 @@ export default function CarAnalyticsSection(props: {
                                     </div>
                                 </div>
 
-                                {/* Range bar (p25..p75) */}
+                                {/* Market insights */}
+                                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+                                    <span className="font-medium">{po.dataSource}</span>
+                                    {po.hasVINHistory && <span>· VIN history</span>}
+                                    {po.hasHistoricalTrends && <span>· Historical trends</span>}
+                                    {po.hasSalesData && <span>· Sales data</span>}
+                                    {po.marketDaysSupply && <span>· {po.marketDaysSupply}d supply</span>}
+                                </div>
+
+                                {/* Range bar */}
                                 <div className="space-y-1">
                                     <div className="flex justify-between text-xs text-[#6B7280] dark:text-[#9CA3AF]">
                                         <span>P25 {formatMoney(po.p25)}</span>
                                         <span>P75 {formatMoney(po.p75)}</span>
                                     </div>
                                     <div className="relative h-2 rounded-full bg-[#E5E7EB] dark:bg-[#3F3F3F] overflow-hidden">
-                                        {/* Fill represents p25..p75 span */}
                                         <div className="absolute inset-y-0 left-[15%] right-[15%] bg-[#93C5FD] dark:bg-[#1D4ED8]/40" />
-                                        {/* Marker for listing price (simple heuristic for now) */}
                                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-4 w-1.5 rounded bg-[#008CFF]" />
                                     </div>
                                 </div>
                             </div>
-                        ) : (
-                            <div className="text-sm text-[#64748B] dark:text-[#B1B1B1]">No price overview.</div>
-                        )}
+                        ) : null}
                     </div>
+
+                    {/* AI Insights */}
+                    {aiInsights && aiInsights.keyInsight && (
+                        <div className="rounded-xl border border-blue-200 dark:border-blue-900 p-4 bg-blue-50 dark:bg-blue-950/20">
+                            <div className="flex items-start gap-2">
+                                <span className="text-blue-600 dark:text-blue-400 font-medium text-sm">AI Insight:</span>
+                            </div>
+                            <p className="text-sm text-[#111827] dark:text-white mt-1">{aiInsights.keyInsight}</p>
+                        </div>
+                    )}
 
                     {/* Controls */}
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -336,7 +360,6 @@ export default function CarAnalyticsSection(props: {
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <ComposedChart data={visiblePoints} margin={{ top: 10, right: 20, bottom: 0, left: 0 }}>
-
                                     <XAxis
                                         dataKey="year"
                                         type="number"
@@ -344,7 +367,6 @@ export default function CarAnalyticsSection(props: {
                                         ticks={xTicks}
                                         tickFormatter={(v: any) => `Yr${v}`}
                                     />
-
                                     <YAxis domain={yDomain as any} tickFormatter={(v: any) => `$${Math.round(v / 1000)}k`} />
                                     <Tooltip
                                         formatter={(value: any) => formatMoney(Number(value))}
@@ -352,7 +374,6 @@ export default function CarAnalyticsSection(props: {
                                     />
                                     <Legend />
 
-                                    {/* Optional band for depreciation confidence (v2) */}
                                     {showDepreciation && (
                                         <Area
                                             type="monotone"
@@ -443,14 +464,6 @@ export default function CarAnalyticsSection(props: {
                             </div>
                         </div>
                     </div>
-
-                    {/* Dev note */}
-                    {/* <div className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
-                        Using stub data from the analytics API for now. Replace the API math when ready.
-                        <div className="mt-1">
-                            listingPrice={formatMoney(listingPrice)} · otdPrice={formatMoney(otdPrice)}
-                        </div>
-                    </div> */}
                 </CardContent>
             </Card>
         </div>
