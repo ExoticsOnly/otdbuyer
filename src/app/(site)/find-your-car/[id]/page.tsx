@@ -125,6 +125,49 @@ export default function IndividualListingWrapper({
     fetchTaxData();
   }, [data?.listingPrice, zipCode]);
 
+
+// Add this useEffect after the listing fetch effect
+useEffect(() => {
+  console.log('View tracking effect triggered', { dataId: data?.id });
+  
+  const recordView = async () => {
+    if (!data?.id) {
+      console.log('No data.id, skipping view tracking');
+      return;
+    }
+    
+    // Check if we've already recorded a view for this listing in this session
+    const viewKey = `viewed_listing_${data.id}`;
+    const hasViewed = sessionStorage.getItem(viewKey);
+    
+    if (hasViewed) {
+      console.log('Already viewed in this session');
+      return;
+    }
+    
+    console.log('Recording view for listing:', data.id);
+    
+    try {
+      const response = await fetch(`/api/listings/${data.id}/view`, {
+        method: "POST",
+      });
+      
+      console.log('View API response:', response.status);
+      
+      if (response.ok) {
+        // Mark as viewed in this session
+        sessionStorage.setItem(viewKey, "true");
+        console.log('View recorded successfully');
+      }
+    } catch (error) {
+      console.error("Failed to record view:", error);
+    }
+  };
+
+  recordView();
+}, [data?.id]);
+
+
   // Calculate pricing (always based on latest taxData if present)
   const calculatedPricing: CalculatedPricing = useMemo(() => {
     if (!data?.listingPrice) {

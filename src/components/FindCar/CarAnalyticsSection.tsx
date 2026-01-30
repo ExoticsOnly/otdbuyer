@@ -170,13 +170,13 @@ export default function CarAnalyticsSection(props: {
                             <h3 className="text-xl sm:text-2xl font-semibold text-[#292929] dark:text-white">
                                 Car analytics
                             </h3>
-                            {po && (
+                            {/* {po && (
                                 <div className="flex items-center gap-2">
                                     <Badge variant={po.dataSource.includes("MarketCheck") ? "default" : "secondary"}>
                                         {po.dataSource}
                                     </Badge>
                                 </div>
-                            )}
+                            )} */}
                         </div>
                         <p className="text-sm text-[#64748B] dark:text-[#B1B1B1]">
                             {year ? `${year} ` : ""}

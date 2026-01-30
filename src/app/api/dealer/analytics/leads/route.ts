@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
         // ✅ Get all leads (using flexible where clause and timeline)
         const leads = await prisma.leads.findMany({
             where: {
-                ...leadsWhere,  // ✅ Use flexible where clause
+                ...leadsWhere,
                 createdAt: { gte: startDate },
             },
             include: {
@@ -55,24 +55,24 @@ export async function GET(req: NextRequest) {
         // ✅ Calculate funnel metrics (using flexible where clause and timeline)
         const totalViews = await prisma.listingView.count({
             where: {
-                listing: listingWhere,  // ✅ Use flexible where clause
+                listing: listingWhere,
                 viewedAt: { gte: startDate },
             },
         });
 
-        const totalSaves = await prisma.carListing.aggregate({
+        // ✅ FIXED: Get actual saves/likes from LikedListing table
+        const totalSaves = await prisma.likedListing.count({
             where: {
-                ...listingWhere,  // ✅ Use flexible where clause
-                dateAdded: { gte: startDate },
+                listing: listingWhere,
+                createdAt: { gte: startDate },
             },
-            _sum: { saveCount: true },
         });
 
         const totalLeads = leads.length;
 
         const totalSales = await prisma.listingSale.count({
             where: {
-                listing: listingWhere,  // ✅ Use flexible where clause
+                listing: listingWhere,
                 soldAt: { gte: startDate },
             },
         });
@@ -81,8 +81,8 @@ export async function GET(req: NextRequest) {
             { stage: "Views", count: totalViews, conversion: 100 },
             {
                 stage: "Saves",
-                count: totalSaves._sum.saveCount || 0,
-                conversion: totalViews > 0 ? Number((((totalSaves._sum.saveCount || 0) / totalViews) * 100).toFixed(1)) : 0
+                count: totalSaves,  // ✅ Now using actual likes count
+                conversion: totalViews > 0 ? Number(((totalSaves / totalViews) * 100).toFixed(1)) : 0
             },
             {
                 stage: "Leads",
@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
         const leadsByVehicle = await prisma.leads.groupBy({
             by: ["listingId"],
             where: {
-                ...leadsWhere,  // ✅ Use flexible where clause
+                ...leadsWhere,
                 createdAt: { gte: startDate },
                 listingId: { not: null },
             },
@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
         const vehicleDetails = await prisma.carListing.findMany({
             where: { 
                 id: { in: leadsByVehicle.map(l => l.listingId!).filter(Boolean) },
-                ...listingWhere,  // ✅ Use flexible where clause for security
+                ...listingWhere,
             },
             select: { id: true, make: true, model: true, year: true },
         });
@@ -129,7 +129,7 @@ export async function GET(req: NextRequest) {
         // ✅ Calculate average response time (using timeline)
         const conversations = await prisma.conversation.findMany({
             where: {
-                dealerId: id,  // Keep as userId since this is dealer-specific
+                dealerId: id,
                 createdAt: { gte: startDate },
             },
             include: {
@@ -173,7 +173,7 @@ export async function GET(req: NextRequest) {
         const leadsByStatus = await prisma.leads.groupBy({
             by: ["status"],
             where: {
-                ...leadsWhere,  // ✅ Use flexible where clause
+                ...leadsWhere,
                 createdAt: { gte: startDate },
             },
             _count: { id: true },
@@ -183,7 +183,7 @@ export async function GET(req: NextRequest) {
         const leadsByType = await prisma.leads.groupBy({
             by: ["type"],
             where: {
-                ...leadsWhere,  // ✅ Use flexible where clause
+                ...leadsWhere,
                 createdAt: { gte: startDate },
             },
             _count: { id: true },

@@ -14,12 +14,20 @@ interface FunnelChartProps {
 }
 
 export function FunnelChart({ title, data }: FunnelChartProps) {
+  // Find the max conversion value to normalize the bar widths
+  const maxConversion = Math.max(...data.map(stage => stage.conversion));
+  
+  // If all conversions are <= 100, use 100 as base, otherwise use the max
+  const baseWidth = maxConversion <= 100 ? 100 : maxConversion;
+
   return (
     <Card className="p-6">
       <h3 className="text-lg font-semibold mb-4">{title}</h3>
       <div className="space-y-4">
         {data.map((stage, index) => {
-          const width = stage.conversion;
+          // Normalize width to never exceed 100%
+          const width = Math.min((stage.conversion / baseWidth) * 100, 100);
+          
           return (
             <div key={stage.stage} className="space-y-2">
               <div className="flex justify-between text-sm">
