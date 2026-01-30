@@ -15,45 +15,506 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { Search, Sparkles } from "lucide-react";
+import { Search, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 
-// Helper function to normalize strings for comparison
 const normalize = (s?: string | null) => s?.toLowerCase().trim() ?? "";
 
 function formatMakeLabel(raw: string) {
   const s = raw.trim();
   if (!s) return s;
-
-  const parts = s.split(/([ -])/g); // keep spaces/hyphens
+  const parts = s.split(/([ -])/g);
   return parts
     .map((p) => {
       if (p === " " || p === "-") return p;
       const token = p.trim();
       if (!token) return p;
-
       if (/^[a-z0-9]+$/i.test(token) && token.length <= 3) return token.toUpperCase();
       return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
     })
     .join("");
 }
 
-// Helper function to extract model name from full string
 const extractModelName = (fullModelString: string, makeName?: string): string => {
   if (!fullModelString) return fullModelString;
-
   let cleaned = fullModelString.trim();
-
-  // Remove leading year (4 digits at the start)
   cleaned = cleaned.replace(/^\d{4}\s+/i, '');
-
-  // Remove make name if provided
   if (makeName) {
     const makePattern = new RegExp(`^${makeName}\\s+`, 'i');
     cleaned = cleaned.replace(makePattern, '');
   }
-
   return cleaned.trim();
 };
+
+const getCreditScoreAPR = (scoreId: string): number => {
+  const aprMap: Record<string, number> = {
+    "rebuilding": 12.99,
+    "fair": 9.49,
+    "good": 7.49,
+    "excellent": 5.99,
+  };
+  return aprMap[scoreId] || 7.49;
+};
+
+// Affordability Calculator Component
+function AffordabilityCalculator() {
+  const router = useRouter();
+
+  const [monthlyPayment, setMonthlyPayment] = useState(500);
+  const [downPayment, setDownPayment] = useState(5000);
+  const [tradeInValue, setTradeInValue] = useState(0);
+  const [loanTerm, setLoanTerm] = useState(60);
+  const [creditScore, setCreditScore] = useState("good");
+  const [zipCode, setZipCode] = useState("");
+  const [taxData, setTaxData] = useState<any>(null);
+  const [taxLoading, setTaxLoading] = useState(false);
+
+  const [monthlyInput, setMonthlyInput] = useState("500");
+  const [downPaymentInput, setDownPaymentInput] = useState("5000");
+  const [tradeInInput, setTradeInInput] = useState("0");
+
+  const loanTerms = [48, 60, 72];
+  const creditScores = [
+    { id: "excellent", label: "Excellent", range: "750+" },
+    { id: "good", label: "Good", range: "680-719" },
+    { id: "fair", label: "Fair", range: "620-679" },
+    { id: "rebuilding", label: "Needs Work", range: "<620" }
+  ];
+
+  // Read ZIP code from localStorage on mount
+  useEffect(() => {
+    const storedZip = localStorage.getItem("userZipCode") || "";
+    setZipCode(storedZip);
+  }, []);
+
+  // Fetch tax data when zipCode changes
+  useEffect(() => {
+    const fetchTaxData = async () => {
+      if (!zipCode || !/^\d{5}$/.test(zipCode)) {
+        setTaxData({
+          combinedTaxRate: 0.08,
+          registrationFee: 400,
+          state: "Unknown",
+          city: null,
+        });
+        return;
+      }
+
+      const cacheKey = `taxData_${zipCode}`;
+      const cachedTaxData = localStorage.getItem(cacheKey);
+
+      if (cachedTaxData) {
+        try {
+          setTaxData(JSON.parse(cachedTaxData));
+          return;
+        } catch {
+          // ignore cache parse failure and refetch
+        }
+      }
+
+      setTaxLoading(true);
+      try {
+        const response = await fetch(`/api/taxes/by-zip?zipCode=${zipCode}`);
+        const result = await response.json();
+
+        if (result?.success) {
+          setTaxData(result.data);
+          localStorage.setItem(cacheKey, JSON.stringify(result.data));
+        } else {
+          setTaxData({
+            combinedTaxRate: 0.08,
+            registrationFee: 400,
+            state: "Unknown",
+            city: null,
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching tax data:", error);
+        setTaxData({
+          combinedTaxRate: 0.08,
+          registrationFee: 400,
+          state: "Unknown",
+          city: null,
+        });
+      } finally {
+        setTaxLoading(false);
+      }
+    };
+
+    fetchTaxData();
+  }, [zipCode]);
+
+  const apr = getCreditScoreAPR(creditScore);
+  const monthlyRate = apr / 100 / 12;
+
+  const maxLoanAmount = monthlyRate === 0
+    ? monthlyPayment * loanTerm
+    : (monthlyPayment * (Math.pow(1 + monthlyRate, loanTerm) - 1)) /
+    (monthlyRate * Math.pow(1 + monthlyRate, loanTerm));
+
+  const affordableListingPrice = maxLoanAmount + downPayment + tradeInValue;
+  const salesTax = taxData ? Math.round(affordableListingPrice * taxData.combinedTaxRate) : Math.round(affordableListingPrice * 0.08);
+  const registrationFee = taxData?.registrationFee || 400;
+  const affordableOTDPrice = Math.round(affordableListingPrice + salesTax + registrationFee);
+  const conservativeListingPrice = affordableListingPrice * 0.90;
+  const stretchListingPrice = affordableListingPrice * 1.10;
+
+  useEffect(() => {
+    setMonthlyInput(monthlyPayment.toFixed(0));
+  }, [monthlyPayment]);
+
+  useEffect(() => {
+    setDownPaymentInput(downPayment.toFixed(0));
+  }, [downPayment]);
+
+  useEffect(() => {
+    setTradeInInput(tradeInValue.toFixed(0));
+  }, [tradeInValue]);
+
+  const handleMonthlyPaymentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/[^0-9]/g, "");
+    setMonthlyInput(value);
+    const numValue = parseFloat(value) || 0;
+    setMonthlyPayment(numValue);
+  };
+
+  const handleDownPaymentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/[^0-9]/g, "");
+    setDownPaymentInput(value);
+    const numValue = parseFloat(value) || 0;
+    setDownPayment(numValue);
+  };
+
+  const handleTradeInChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/[^0-9]/g, "");
+    setTradeInInput(value);
+    const numValue = parseFloat(value) || 0;
+    setTradeInValue(numValue);
+  };
+
+  const handlePrevTerm = () => {
+    const currentIndex = loanTerms.indexOf(loanTerm);
+    if (currentIndex > 0) {
+      setLoanTerm(loanTerms[currentIndex - 1]);
+    }
+  };
+
+  const handleNextTerm = () => {
+    const currentIndex = loanTerms.indexOf(loanTerm);
+    if (currentIndex < loanTerms.length - 1) {
+      setLoanTerm(loanTerms[currentIndex + 1]);
+    }
+  };
+
+  const handleFindVehicles = () => {
+    const filters = [{
+      price: {
+        min: Math.floor(conservativeListingPrice),
+        max: Math.ceil(stretchListingPrice)
+      }
+    }];
+
+    const searchKeys = encodeURIComponent(JSON.stringify(filters));
+    router.push(`/find-your-car?searchKeys=${searchKeys}`, { scroll: false });
+  };
+
+  const currentTermIndex = loanTerms.indexOf(loanTerm);
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full max-w-5xl mx-auto">
+      {/* Left Side - Budget Input */}
+      <div className="flex flex-col items-start gap-4 w-full bg-white dark:bg-[#282828] border border-[#E9E9E9] dark:border-[#424242] rounded-lg p-4 sm:p-5">
+        <h3
+          className="text-lg sm:text-xl font-semibold text-[#070708] dark:text-[#FFFFFF]"
+          style={{
+            fontFamily: "Satoshi, sans-serif",
+            letterSpacing: "-0.5px",
+          }}
+        >
+          Your Budget Details
+        </h3>
+
+        {/* Monthly Payment Target */}
+        <div className="flex flex-col items-start gap-1.5 w-full">
+          <label
+            className="text-xs font-medium text-[#424242] dark:text-[#D1D1D1]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+            }}
+          >
+            Monthly Payment Target
+          </label>
+
+          <div className="relative w-full">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737373] dark:text-[#B1B1B1] text-sm">
+              $
+            </span>
+            <input
+              type="text"
+              value={monthlyInput}
+              onChange={handleMonthlyPaymentChange}
+              className="w-full pl-7 pr-3 py-2 bg-[#F7F7F7] dark:bg-[#1F1F1F] border border-[#E9E9E9] dark:border-[#424242] rounded-lg text-[#070708] dark:text-[#FFFFFF] text-sm focus:outline-none focus:ring-2 focus:ring-[#008CFF] focus:border-transparent"
+              style={{
+                fontFamily: "Satoshi, sans-serif",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Down Payment */}
+        <div className="flex flex-col items-start gap-1.5 w-full">
+          <label
+            className="text-xs font-medium text-[#424242] dark:text-[#D1D1D1]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+            }}
+          >
+            Down Payment
+          </label>
+
+          <div className="relative w-full">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737373] dark:text-[#B1B1B1] text-sm">
+              $
+            </span>
+            <input
+              type="text"
+              value={downPaymentInput}
+              onChange={handleDownPaymentChange}
+              className="w-full pl-7 pr-3 py-2 bg-[#F7F7F7] dark:bg-[#1F1F1F] border border-[#E9E9E9] dark:border-[#424242] rounded-lg text-[#070708] dark:text-[#FFFFFF] text-sm focus:outline-none focus:ring-2 focus:ring-[#008CFF] focus:border-transparent"
+              style={{
+                fontFamily: "Satoshi, sans-serif",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Trade-in Value */}
+        <div className="flex flex-col items-start gap-1.5 w-full">
+          <label
+            className="text-xs font-medium text-[#424242] dark:text-[#D1D1D1]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+            }}
+          >
+            Trade-in Value
+          </label>
+
+          <div className="relative w-full">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737373] dark:text-[#B1B1B1] text-sm">
+              $
+            </span>
+            <input
+              type="text"
+              value={tradeInInput}
+              onChange={handleTradeInChange}
+              placeholder="0"
+              className="w-full pl-7 pr-3 py-2 bg-[#F7F7F7] dark:bg-[#1F1F1F] border border-[#E9E9E9] dark:border-[#424242] rounded-lg text-[#070708] dark:text-[#FFFFFF] text-sm focus:outline-none focus:ring-2 focus:ring-[#008CFF] focus:border-transparent placeholder:text-[#737373] dark:placeholder:text-[#7A7A7A]"
+              style={{
+                fontFamily: "Satoshi, sans-serif",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Loan Term */}
+        <div className="flex flex-col items-start gap-2 w-full">
+          <div className="flex justify-between items-center w-full">
+            <label
+              className="text-xs font-medium text-[#424242] dark:text-[#D1D1D1]"
+              style={{
+                fontFamily: "Satoshi, sans-serif",
+              }}
+            >
+              Loan Term
+            </label>
+            <div className="flex gap-1.5">
+              <button
+                onClick={handlePrevTerm}
+                disabled={currentTermIndex === 0}
+                className="p-0.5 text-[#737373] dark:text-[#B1B1B1] hover:text-[#424242] dark:hover:text-[#D1D1D1] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                aria-label="Previous loan term"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={handleNextTerm}
+                disabled={currentTermIndex === loanTerms.length - 1}
+                className="p-0.5 text-[#737373] dark:text-[#B1B1B1] hover:text-[#424242] dark:hover:text-[#D1D1D1] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                aria-label="Next loan term"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5 w-full">
+            {loanTerms.map((term) => (
+              <button
+                key={term}
+                onClick={() => setLoanTerm(term)}
+                className={`py-2.5 rounded-lg text-xs font-medium transition-all ${loanTerm === term
+                    ? "bg-[#008CFF] text-white shadow-md"
+                    : "bg-[#F7F7F7] dark:bg-[#1F1F1F] text-[#424242] dark:text-[#D1D1D1] border border-[#E9E9E9] dark:border-[#424242] hover:bg-[#E9E9E9] dark:hover:bg-[#282828]"
+                  }`}
+                style={{
+                  fontFamily: "Satoshi, sans-serif",
+                }}
+              >
+                <div className="font-bold text-sm">{term}</div>
+                <div className={`text-[10px] mt-0.5 ${loanTerm === term ? "text-white/80" : "text-[#737373] dark:text-[#7A7A7A]"
+                  }`}>
+                  months ({Math.round(term / 12)}y)
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Credit Score Range */}
+        <div className="flex flex-col items-start gap-2 w-full">
+          <label
+            className="text-xs font-medium text-[#424242] dark:text-[#D1D1D1]"
+            style={{
+              fontFamily: "Satoshi, sans-serif",
+            }}
+          >
+            Credit Score Range
+          </label>
+
+          <div className="grid grid-cols-2 gap-1.5 w-full">
+            {creditScores.map((score) => (
+              <button
+                key={score.id}
+                onClick={() => setCreditScore(score.id)}
+                className={`relative py-2 px-2 rounded-lg text-[10px] font-medium transition-all ${creditScore === score.id
+                    ? "bg-[#008CFF] text-white shadow-md"
+                    : "bg-[#F7F7F7] dark:bg-[#1F1F1F] text-[#424242] dark:text-[#D1D1D1] border border-[#E9E9E9] dark:border-[#424242] hover:bg-[#E9E9E9] dark:hover:bg-[#282828]"
+                  }`}
+                style={{
+                  fontFamily: "Satoshi, sans-serif",
+                }}
+              >
+                <div className="font-semibold text-xs">{score.label}</div>
+                <div className={`text-[9px] mt-0.5 ${creditScore === score.id ? "text-white/80" : "text-[#737373] dark:text-[#7A7A7A]"
+                  }`}>
+                  {score.range}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side - Budget Estimate */}
+      <div className="flex flex-col items-start gap-4 w-full bg-[#008CFF]/5 dark:bg-[#008CFF]/10 border border-[#008CFF]/20 dark:border-[#008CFF]/30 rounded-lg p-4 sm:p-5">
+        <h3
+          className="text-lg sm:text-xl font-semibold text-[#070708] dark:text-[#FFFFFF] text-center w-full"
+          style={{
+            fontFamily: "Satoshi, sans-serif",
+            letterSpacing: "-0.5px",
+          }}
+        >
+          Your Estimated Budget
+        </h3>
+
+        {/* Vehicle Price You Can Afford */}
+        <div className="flex flex-col items-center justify-center w-full gap-1.5 py-3 bg-white dark:bg-[#282828] rounded-lg">
+          <p className="text-[14px] text-[#737373] dark:text-[#B1B1B1] uppercase tracking-wide font-medium">
+            Vehicle Price You Can Afford
+          </p>
+          <p className="text-3xl sm:text-4xl font-bold text-[#008CFF]">
+            ${Math.round(affordableListingPrice).toLocaleString()}
+          </p>
+          <p className="text-[10px] text-[#424242] dark:text-[#D1D1D1] mt-1">
+            at {apr}% APR for {loanTerm} months
+          </p>
+        </div>
+
+        {/* Price Range Estimates */}
+        <div className="grid grid-cols-3 gap-2 w-full">
+          <div className="flex flex-col items-center bg-white dark:bg-[#282828] rounded-lg p-2.5 border border-[#E9E9E9] dark:border-[#424242]">
+            <p className="text-[14px] text-[#737373] dark:text-[#B1B1B1] mb-1 font-medium">Conservative</p>
+            <p className="text-sm font-bold text-[#070708] dark:text-[#FFFFFF]">
+              ${Math.round(conservativeListingPrice).toLocaleString()}
+            </p>
+          </div>
+
+          <div className="flex flex-col items-center bg-[#008CFF] rounded-lg p-2.5 shadow-md">
+            <p className="text-[14px] text-white/80 mb-1 font-medium">Best Estimate</p>
+            <p className="text-sm font-bold text-white">
+              ${Math.round(affordableListingPrice).toLocaleString()}
+            </p>
+          </div>
+
+          <div className="flex flex-col items-center bg-white dark:bg-[#282828] rounded-lg p-2.5 border border-[#E9E9E9] dark:border-[#424242]">
+            <p className="text-[14px] text-[#737373] dark:text-[#B1B1B1] mb-1 font-medium">Stretch</p>
+            <p className="text-sm font-bold text-[#070708] dark:text-[#FFFFFF]">
+              ${Math.round(stretchListingPrice).toLocaleString()}
+            </p>
+          </div>
+        </div>
+
+        {/* Breakdown */}
+        <div className="flex flex-col gap-2 w-full bg-white dark:bg-[#282828] rounded-lg p-3 border border-[#E9E9E9] dark:border-[#424242]">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-[#424242] dark:text-[#D1D1D1]">Loan Amount</span>
+            <span className="text-sm font-semibold text-[#070708] dark:text-[#FFFFFF]">
+              ${Math.round(maxLoanAmount).toLocaleString()}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-[#424242] dark:text-[#D1D1D1]">+ Down Payment</span>
+            <span className="text-sm font-semibold text-[#070708] dark:text-[#FFFFFF]">
+              ${downPayment.toLocaleString()}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-[#424242] dark:text-[#D1D1D1]">+ Trade-in</span>
+            <span className="text-sm font-semibold text-[#070708] dark:text-[#FFFFFF]">
+              ${tradeInValue.toLocaleString()}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center pt-2 border-t border-[#E9E9E9] dark:border-[#424242]">
+            <div className="flex flex-col">
+              <span className="text-xs text-[#424242] dark:text-[#D1D1D1]">Est. Taxes & Fees</span>
+              {taxData && taxData.state !== "Unknown" && (
+                <span className="text-[9px] text-[#737373] dark:text-[#7A7A7A] mt-0.5">
+                  {taxData.city && `${taxData.city}, `}
+                  {taxData.state} ({(taxData.combinedTaxRate * 100).toFixed(2)}%)
+                </span>
+              )}
+            </div>
+            <span className="text-sm font-semibold text-[#070708] dark:text-[#FFFFFF]">
+              ~${(salesTax + registrationFee).toLocaleString()}
+            </span>
+          </div>
+        </div>
+
+        {/* Find Vehicles Button */}
+        <button
+          onClick={handleFindVehicles}
+          className="w-full py-2.5 bg-[#008CFF] hover:bg-[#0077d9] text-white font-semibold rounded-full transition-all shadow-md text-sm"
+          style={{
+            fontFamily: "Satoshi, sans-serif",
+          }}
+        >
+          Find Vehicles in My Budget
+        </button>
+
+        <p className="text-[9px] text-[#424242] dark:text-[#D1D1D1] text-center w-full">
+          Shows vehicles ${Math.round(conservativeListingPrice).toLocaleString()} – ${Math.round(stretchListingPrice).toLocaleString()}
+        </p>
+
+        <p className="text-[9px] text-[#737373] dark:text-[#7A7A7A] text-center w-full">
+          Estimates only. Subject to lender approval. Taxes & fees vary by state and deal.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 
 const Hero = () => {
   const [aiInput, setAiInput] = useState('');
@@ -65,7 +526,6 @@ const Hero = () => {
   const [isLoadingListings, setIsLoadingListings] = useState(false);
   const router = useRouter();
 
-  // Fetch all listings on mount
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -74,16 +534,9 @@ const Hero = () => {
     fetch('/api/listings', { signal: controller.signal, cache: 'no-store' })
       .then((r) => r.json())
       .then((all) => {
-        console.log('API Response:', all);
-        console.log('Is Array?', Array.isArray(all));
-
-        // Extract the actual array from the response
         const listingsArray = all.listings || all.data || all.results || [];
-
         if (!cancelled) setAllListings(listingsArray);
       })
-
-
       .catch((e) => {
         if (!cancelled && e.name !== 'AbortError') {
           console.error('Failed to load listings:', e);
@@ -99,7 +552,6 @@ const Hero = () => {
     };
   }, []);
 
-  // Compute dynamic makes (deduped case-insensitively)
   const availableMakes = useMemo(() => {
     const makeAgg = new Map<string, { label: string; count: number }>();
 
@@ -118,8 +570,8 @@ const Hero = () => {
     });
 
     const items = Array.from(makeAgg.entries()).map(([value, v]) => ({
-      value,          // normalized make, e.g. "mercedes-benz"
-      label: v.label, // display label, e.g. "Mercedes-Benz"
+      value,
+      label: v.label,
       count: v.count,
     }));
 
@@ -127,13 +579,11 @@ const Hero = () => {
     return items;
   }, [allListings]);
 
-  // Compute dynamic models based on selected make
   const availableModels = useMemo(() => {
     if (!make) return [];
 
     const modelMap = new Map<string, { cleanName: string; originalName: string }>();
 
-    // Find the display label for the selected make
     const selectedMake = availableMakes.find(m => m.value === normalize(make));
     const makeDisplayName = selectedMake?.label || make;
 
@@ -158,13 +608,11 @@ const Hero = () => {
       .map(m => m.cleanName)
       .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 
-    // Remove duplicates (case-insensitive)
     return Array.from(new Set(models.map(m => normalize(m))))
       .map(normalizedModel => models.find(m => normalize(m) === normalizedModel)!)
       .filter(Boolean);
   }, [allListings, make, availableMakes]);
 
-  // Reset model when make changes
   useEffect(() => {
     if (make) {
       const isModelValid = availableModels.length > 0 &&
@@ -178,12 +626,9 @@ const Hero = () => {
     }
   }, [make, availableModels]);
 
-
-
   const handleSearch = () => {
     const filters = [];
 
-    // Only add condition filter if a specific condition is selected (not "any-condition")
     if (condition && condition !== "any-condition") {
       filters.push({ condition });
     }
@@ -191,7 +636,6 @@ const Hero = () => {
     if (make) filters.push({ make });
     if (model) filters.push({ model });
 
-    // Only add price filter if a specific range is selected (not "any-price")
     if (price && price !== "any-price") {
       const [min, max] = price.split('-').map(Number);
       filters.push({
@@ -211,20 +655,13 @@ const Hero = () => {
     router.push(`/find-your-car?searchKeys=${searchKeys}`, { scroll: false });
   };
 
-
-
-  // In the component with the Sparkles input
   const handleAiSearch = () => {
     if (!aiInput.trim()) return;
 
-    // Clear any existing chat history
     localStorage.removeItem('chatMessages');
-
-    // Navigate to chat with initial message
     router.push(`/chat?initial=${encodeURIComponent(aiInput)}`);
   };
 
-  // Placeholder suggestions
   const PLACEHOLDER_SUGGESTIONS = [
     "I want a car with less than 50k miles",
     "I want a sports car under $40,000",
@@ -234,24 +671,20 @@ const Hero = () => {
     "Affordable trucks for towing under $30k",
   ];
 
-  // State variables
   const [activeIndex, setActiveIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Animation effect
   useEffect(() => {
-    // Start after 1 second
     const startDelay = setTimeout(() => {
       intervalRef.current = setInterval(() => {
         setIsAnimating(true);
 
-        // After animation completes, update index
         setTimeout(() => {
           setActiveIndex((prev) => (prev + 1) % PLACEHOLDER_SUGGESTIONS.length);
           setIsAnimating(false);
-        }, 300); // Animation duration
-      }, 3000); // Change every 3 seconds
+        }, 300);
+      }, 3000);
     }, 1000);
 
     return () => {
@@ -263,8 +696,9 @@ const Hero = () => {
   return (
     <>
       <Header />
-      <section className="relative overflow-hidden bg-white dark:bg-background pb-12 pt-20 sm:pt-10 sm:pb-16 lg:pb-10 lg:pt-5 xl:pb-30 xl:pt-5 flex items-center justify-center min-h-screen">
+      <section className="relative overflow-hidden bg-white dark:bg-background pb-12 pt-20 sm:pt-10 sm:pb-16 lg:pb-10 lg:pt-5 xl:pb-30 xl:pt-5 flex flex-col items-center justify-center min-h-screen gap-8 sm:gap-12">
         <div className="container relative z-10 flex items-center justify-center px-3 sm:px-4 md:px-6 lg:px-8">
+          {/* FIRST CARD - Main Search */}
           <div className="relative w-full max-w-[95vw] rounded-2xl sm:rounded-[24px] bg-[#F7F7F7] dark:bg-card px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 pb-12 sm:pb-16 md:pb-20 lg:pb-[80px] xl:pb-[120px] pt-6 sm:pt-8 shadow-xl overflow-hidden">
             {/* Background grid pattern */}
             <div className="absolute inset-0 pointer-events-none opacity-30">
@@ -303,7 +737,6 @@ const Hero = () => {
               <div className="mb-3 sm:mb-4 rounded-lg bg-white dark:bg-secondary p-3 sm:p-4 md:p-6">
                 <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {/* Condition */}
-                  {/* Condition */}
                   <Select
                     value={condition}
                     onValueChange={(value) => {
@@ -324,11 +757,10 @@ const Hero = () => {
                     </SelectContent>
                   </Select>
 
-                  {/* Make - Dynamic */}
+                  {/* Make */}
                   <Select
                     value={make}
                     onValueChange={(value) => {
-                      // If "all-makes" is selected, clear the make
                       if (value === "all-makes") {
                         setMake('');
                       } else {
@@ -342,7 +774,6 @@ const Hero = () => {
                     </SelectTrigger>
 
                     <SelectContent className="max-h-[300px]">
-                      {/* Add "All Makes" option at the top */}
                       <SelectItem value="all-makes">All Makes</SelectItem>
 
                       {availableMakes.length > 0 ? (
@@ -359,11 +790,10 @@ const Hero = () => {
                     </SelectContent>
                   </Select>
 
-                  {/* Model - Dynamic and dependent on Make */}
+                  {/* Model */}
                   <Select
                     value={model}
                     onValueChange={(value) => {
-                      // If "all-models" is selected, clear the model
                       if (value === "all-models") {
                         setModel('');
                       } else {
@@ -386,7 +816,6 @@ const Hero = () => {
                       />
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
-                      {/* Add "All Models" option at the top when make is selected */}
                       {make && availableModels.length > 0 && (
                         <SelectItem value="all-models">All Models</SelectItem>
                       )}
@@ -405,8 +834,6 @@ const Hero = () => {
                     </SelectContent>
                   </Select>
 
-
-                  {/* Price */}
                   {/* Price */}
                   <Select value={price} onValueChange={setPrice}>
                     <SelectTrigger className="w-full h-11 sm:h-10 bg-gray-100 dark:bg-muted border-gray-300 dark:border-gray-400 text-black dark:text-foreground text-base sm:text-sm">
@@ -423,7 +850,6 @@ const Hero = () => {
                       <SelectItem value="100000-999999">$100,000+</SelectItem>
                     </SelectContent>
                   </Select>
-
                 </div>
 
                 <Button
@@ -440,17 +866,15 @@ const Hero = () => {
               {/* AI Search Card */}
               <div className="rounded-lg bg-white dark:bg-secondary p-3 sm:p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center">
-
                   <div className="relative flex-1">
                     <Sparkles className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-muted-foreground z-10" />
 
-                    {/* Animated placeholder container - ONLY show when input is empty */}
                     {!aiInput && (
                       <div className="absolute left-10 right-3 top-0 bottom-0 flex items-center pointer-events-none overflow-hidden">
                         <span
                           className={`block w-full text-sm text-gray-500 dark:text-muted-foreground transition-all duration-300 ease-out ${isAnimating
-                            ? 'translate-y-full opacity-0'  // Old text slides DOWN
-                            : '-translate-y-full opacity-0 animate-[slideInFromTop_0.3s_ease-out_forwards]'  // New text comes from ABOVE
+                              ? 'translate-y-full opacity-0'
+                              : '-translate-y-full opacity-0 animate-[slideInFromTop_0.3s_ease-out_forwards]'
                             }`}
                         >
                           {PLACEHOLDER_SUGGESTIONS[activeIndex]}
@@ -462,17 +886,15 @@ const Hero = () => {
                       value={aiInput}
                       onChange={(e) => setAiInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAiSearch())}
-                      placeholder=" " // Empty placeholder since we show our own
+                      placeholder=" "
                       className="bg-gray-100 dark:bg-muted border-gray-300 dark:border-border pl-10 h-11 sm:h-10 text-base sm:text-sm text-black dark:text-foreground placeholder:text-transparent"
                       onFocus={() => {
-                        // Pause animation on focus
                         if (intervalRef.current) {
                           clearInterval(intervalRef.current);
                           intervalRef.current = null;
                         }
                       }}
                       onBlur={() => {
-                        // Resume animation on blur if empty
                         if (!intervalRef.current && !aiInput) {
                           intervalRef.current = setInterval(() => {
                             setIsAnimating(true);
@@ -487,17 +909,17 @@ const Hero = () => {
                   </div>
 
                   <style jsx global>{`
-  @keyframes slideInFromTop {
-    from {
-      transform: translateY(-100%);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-`}</style>
+                    @keyframes slideInFromTop {
+                      from {
+                        transform: translateY(-100%);
+                        opacity: 0;
+                      }
+                      to {
+                        transform: translateY(0);
+                        opacity: 1;
+                      }
+                    }
+                  `}</style>
 
                   <Button
                     className="bg-[#008CFF] hover:bg-[#0077d9] text-white w-full md:w-auto h-11 sm:h-10 text-base sm:text-sm shrink-0"
@@ -523,6 +945,61 @@ const Hero = () => {
                   priority
                 />
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SECOND CARD - Affordability Calculator */}
+        <div className="container relative z-10 flex items-center justify-center px-3 sm:px-4 md:px-6 lg:px-8">
+          <div className="relative w-full max-w-[95vw] rounded-2xl sm:rounded-[24px] bg-[#F7F7F7] dark:bg-card px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 pb-12 sm:pb-16 md:pb-20 lg:pb-[80px] xl:pb-[120px] pt-6 sm:pt-8 shadow-xl overflow-hidden">
+            {/* Background grid pattern */}
+            <div className="absolute inset-0 pointer-events-none opacity-30">
+              <svg
+                width="100%"
+                height="100%"
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-full h-full"
+                preserveAspectRatio="none"
+              >
+                <defs>
+                  <pattern
+                    id="grid-2"
+                    width="80"
+                    height="80"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M 80 0 L 0 0 0 80"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      className="text-gray-300 dark:text-muted"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#grid-2)" />
+              </svg>
+            </div>
+
+            <div className="relative z-10 mx-auto w-full sm:max-w-[90%] md:max-w-[85%] lg:max-w-[90%] xl:max-w-full">
+              <div className="mb-8 sm:mb-12 text-center">
+                <div className="inline-flex items-center gap-2 bg-[#007BFF] text-white px-4 py-2 rounded-full text-sm font-medium mb-4">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="currentColor" />
+                    <path d="M2 17L12 22L22 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M2 12L12 17L22 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span>Affordability Calculator</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-black dark:text-foreground mb-3">
+                  What's Your Purchasing Power?
+                </h2>
+                <p className="text-base sm:text-lg text-gray-600 dark:text-gray-400 max-w-3xl mx-auto">
+                  Know your budget before you shop. Enter your numbers and see what vehicle you can really afford.
+                </p>
+              </div>
+
+              <AffordabilityCalculator />
             </div>
           </div>
         </div>
