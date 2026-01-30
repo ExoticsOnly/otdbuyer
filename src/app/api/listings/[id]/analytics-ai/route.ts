@@ -1,19 +1,13 @@
 // app/api/listings/[id]/analytics-ai/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { Groq } from "groq-sdk";
 import {
   getVINHistory,
-  getHistoricalPriceTrends,
-  getPricePrediction,
-  getSalesData,
+  getMarketDaysSupply,
   getMarketCheckPrice,
   calculateDepreciationCurve,
   calculateMaintenanceCurve,
-  getMarketDaysSupply,
 } from "@/lib/marketcheck/service";
-
-const groq = new Groq();
 
 type Condition = "excellent" | "good" | "fair";
 
@@ -36,10 +30,7 @@ function makeIsLuxury(make?: string | null) {
   return luxuryBrands.some((x) => m.includes(x));
 }
 
-function annualMaintenanceCostUS(
-  make?: string | null,
-  bodyType?: string | null
-): number {
+function annualMaintenanceCostUS(make?: string | null, bodyType?: string | null): number {
   const bt = (bodyType || "").toLowerCase();
   const isTruck = bt.includes("truck");
   const isSuv = bt.includes("suv") || bt.includes("crossover");
@@ -128,106 +119,77 @@ export async function GET(
   const nowYear = new Date().getFullYear();
   const vehicleAge = listing.year ? clamp(nowYear - listing.year, 0, 30) : 5;
 
-  // Fetch comprehensive MarketCheck data
-  const [
-    vinHistory,
-    historicalTrends,
-    pricePrediction,
-    salesData,
-    marketCheckPrice,
-    daysSupply,
-  ] = await Promise.all([
-    listing.vin ? getVINHistory(listing.vin) : null,
-    listing.year && listing.make && listing.model
-      ? getHistoricalPriceTrends({
-          year: listing.year,
-          make: listing.make,
-          model: listing.model,
-          trim: listing.trim || undefined,
-        })
-      : null,
-    listing.vin || (listing.year && listing.make && listing.model)
-      ? getPricePrediction({
-          vin: listing.vin || undefined,
-          year: listing.year || undefined,
-          make: listing.make || undefined,
-          model: listing.model || undefined,
-          trim: listing.trim || undefined,
-          miles: listing.mileage || undefined,
-        })
-      : null,
-    listing.year && listing.make && listing.model
-      ? getSalesData({
-          year: listing.year,
-          make: listing.make,
-          model: listing.model,
-          trim: listing.trim || undefined,
-        })
-      : null,
-    listing.vin || (listing.year && listing.make && listing.model)
-      ? getMarketCheckPrice({
-          vin: listing.vin || undefined,
-          year: listing.year || undefined,
-          make: listing.make || undefined,
-          model: listing.model || undefined,
-          trim: listing.trim || undefined,
-          miles: listing.mileage || undefined,
-          zip: effectiveZip || undefined,
-        })
-      : null,
-    listing.year && listing.make && listing.model
-      ? getMarketDaysSupply({
-          year: listing.year,
-          make: listing.make,
-          model: listing.model,
-        })
-      : null,
+  console.log('Analytics request:', {
+    listingId,
+    vin: listing.vin,
+    mileage: listing.mileage,
+    zip: effectiveZip,
+  });
+
+  // Fetch APIs with proper typing
+  const vinHistoryPromise = listing.vin 
+    ? getVINHistory(listing.vin) 
+    : Promise.resolve(null);
+
+  const marketCheckPricePromise = (listing.vin && listing.mileage && effectiveZip)
+    ? getMarketCheckPrice({
+        vin: listing.vin,
+        miles: listing.mileage,
+        dealer_type: 'independent',
+        zip: effectiveZip,
+      })
+    : Promise.resolve(null);
+
+  const marketDaysSupplyPromise = (listing.year && listing.make && listing.model)
+    ? getMarketDaysSupply({
+        year: listing.year,
+        make: listing.make,
+        model: listing.model,
+        trim: listing.trim || undefined,
+      })
+    : Promise.resolve(null);
+
+  const [vinHistory, marketCheckPrice, marketDaysSupply] = await Promise.all([
+    vinHistoryPromise,
+    marketCheckPricePromise,
+    marketDaysSupplyPromise,
   ]);
 
-  // Determine best market average from available data
+  console.log('API Results:', {
+    vinHistory: vinHistory ? `${vinHistory.history.length} records` : 'null',
+    marketCheckPrice: marketCheckPrice ? `$${marketCheckPrice.marketcheck_price}` : 'null',
+    marketDaysSupply: marketDaysSupply ? `${marketDaysSupply.mds} days` : 'null',
+  });
+
+  // Determine market average
   let marketAverage = listingPrice;
-  let dataSource = "Internal";
-  
-  if (marketCheckPrice && marketCheckPrice.price) {
-    marketAverage = marketCheckPrice.price;
-    dataSource = "MarketCheck Price API";
-  } else if (pricePrediction) {
-    marketAverage = pricePrediction.predictedPrice;
-    dataSource = "MarketCheck Prediction";
-  } else if (historicalTrends && historicalTrends.avgPrices.length > 0) {
-    marketAverage = historicalTrends.avgPrices[historicalTrends.avgPrices.length - 1];
-    dataSource = "MarketCheck Historical";
+  let dataSource = "Listing Price";
+  let p25 = listingPrice * 0.90;
+  let p75 = listingPrice * 1.10;
+
+  if (marketCheckPrice?.marketcheck_price) {
+    marketAverage = marketCheckPrice.marketcheck_price;
+    p25 = marketAverage * 0.92;
+    p75 = marketAverage * 1.08;
+    dataSource = "MarketCheck";
   }
 
-  const p25 = marketCheckPrice?.price_p25 || marketAverage * 0.92;
-  const p75 = marketCheckPrice?.price_p75 || marketAverage * 1.08;
   const percentDiff = ((listingPrice - marketAverage) / marketAverage) * 100;
   const rating: "Great Deal" | "Fair Price" | "Above Market" =
     percentDiff <= -5 ? "Great Deal" : percentDiff >= 5 ? "Above Market" : "Fair Price";
 
-  // Calculate realistic depreciation curve from market data
-  const depreciationCurve = calculateDepreciationCurve(
-    historicalTrends,
-    marketAverage,
-    ownershipYears
-  );
-
-  // Calculate realistic maintenance curve
+  // Calculate curves
+  const depreciationCurve = calculateDepreciationCurve(vinHistory, marketAverage, ownershipYears);
+  
   const baseMaintCost = annualMaintenanceCostUS(listing.make, listing.bodyType);
   const adjustedMaintCost = baseMaintCost * annualMilesMultiplier(annualMiles) * conditionMultiplier(condition);
-  const maintenanceCurve = calculateMaintenanceCurve(
-    adjustedMaintCost,
-    ownershipYears,
-    vehicleAge,
-    salesData
-  );
+  const maintenanceCurve = calculateMaintenanceCurve(adjustedMaintCost, ownershipYears, vehicleAge);
 
-  // Calculate fuel costs
   const fuelCostPerYear = annualFuelCostUS(listing.mpg, annualMiles);
 
-  // Build chart data points
+  // Build chart points
   const points = Array.from({ length: ownershipYears + 1 }, (_, yearIdx) => {
-    const depreciation = Math.round(depreciationCurve[yearIdx] || 0);
+    const depreciation = depreciationCurve[yearIdx] || 0;
     const maintenance = maintenanceCurve[yearIdx] || 0;
     const fuel = Math.round(fuelCostPerYear * yearIdx);
     const totalCost = Math.round(marketAverage - depreciation + maintenance + fuel);
@@ -239,8 +201,8 @@ export async function GET(
       maintenance,
       fuel,
       totalCost,
-      depreciationLow: Math.round(depreciation * 0.88),
-      depreciationHigh: Math.round(depreciation * 1.12),
+      depreciationLow: Math.round(depreciation * 0.85),
+      depreciationHigh: Math.round(depreciation * 1.15),
     };
   });
 
@@ -258,12 +220,12 @@ export async function GET(
       p25: Math.round(p25),
       p75: Math.round(p75),
       rating,
-      percentDiff,
+      percentDiff: Number(percentDiff.toFixed(1)),
       dataSource,
-      marketDaysSupply: daysSupply || null,
-      hasVINHistory: !!vinHistory,
-      hasHistoricalTrends: !!historicalTrends,
-      hasSalesData: !!salesData,
+      marketDaysSupply: marketDaysSupply?.mds || null,
+      hasVINHistory: !!vinHistory && vinHistory.history.length > 0,
+      hasHistoricalTrends: false,
+      hasSalesData: marketDaysSupply ? marketDaysSupply.total_cars_sold_in_last_45_days > 0 : false,
     },
     summary: {
       resaleValueAtEnd: Math.round(resaleValueAtEnd),
@@ -278,29 +240,15 @@ export async function GET(
         ? {
             recordCount: vinHistory.history.length,
             priceRange: {
-              min: Math.min(...vinHistory.history.map(h => h.price)),
-              max: Math.max(...vinHistory.history.map(h => h.price)),
+              min: Math.min(...vinHistory.history.map((h) => h.price)),
+              max: Math.max(...vinHistory.history.map((h) => h.price)),
             },
+            avgDOM: Math.round(
+              vinHistory.history.reduce((sum: number, h) => sum + (h.dom || 0), 0) / vinHistory.history.length
+            ),
           }
         : null,
-      historicalTrends: historicalTrends
-        ? {
-            dataPoints: historicalTrends.dates.length,
-            avgDepreciationRate:
-              historicalTrends.avgPrices.length > 1
-                ? ((historicalTrends.avgPrices[0] - historicalTrends.avgPrices[historicalTrends.avgPrices.length - 1]) /
-                    historicalTrends.avgPrices[0]) *
-                  100
-                : 0,
-          }
-        : null,
-      salesData: salesData
-        ? {
-            avgDaysToSell: salesData.avg_dom || null,
-            avgSalePrice: salesData.avg_price || null,
-            salesVolume: salesData.count || 0,
-          }
-        : null,
+      marketDaysSupply: marketDaysSupply,
     },
     meta: {
       annualMiles,
